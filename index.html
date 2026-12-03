@@ -125,11 +125,113 @@
 
   /* Players bar */
   .players-box {
-    background: var(--surface);
-    border: 1px solid var(--border);
+    background: linear-gradient(160deg, #1d1732 0%, var(--surface) 100%);
+    border: 1.5px solid rgba(255, 46, 99, 0.35);
     border-radius: var(--radius);
-    padding: 14px 16px;
-    margin-bottom: 20px;
+    padding: 16px;
+    margin-bottom: 22px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    transition: border-color 0.25s, box-shadow 0.25s, transform 0.2s;
+  }
+
+  .players-box.needs-players {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(255, 46, 99, 0.16), 0 12px 30px rgba(255, 46, 99, 0.22);
+  }
+
+  .players-box.shake {
+    animation: shakeBox 0.38s ease;
+  }
+
+  @keyframes shakeBox {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-6px); }
+    40% { transform: translateX(6px); }
+    60% { transform: translateX(-4px); }
+    80% { transform: translateX(4px); }
+  }
+
+  .players-banner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(255, 46, 99, 0.14);
+    border: 1px dashed rgba(255, 46, 99, 0.55);
+    border-radius: 14px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+  }
+
+  .players-banner-icon {
+    font-size: 1.4rem;
+    flex-shrink: 0;
+  }
+
+  .players-banner-text strong {
+    display: block;
+    font-size: 0.9rem;
+    color: #fff;
+    margin-bottom: 2px;
+  }
+
+  .players-banner-text span {
+    display: block;
+    font-size: 0.8rem;
+    color: #ffd1df;
+    line-height: 1.3;
+  }
+
+  .btn-add-player {
+    background: linear-gradient(135deg, var(--primary), #d91e5b);
+    border: none;
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 12px;
+    font-size: 0.9rem;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: 0 4px 14px var(--primary-glow);
+  }
+
+  .btn-add-player:active {
+    transform: scale(0.96);
+  }
+
+  /* Modal warning if starting with 0 players */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(8, 6, 14, 0.82);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 50;
+  }
+
+  .modal-card {
+    background: var(--surface);
+    border: 1px solid rgba(255, 46, 99, 0.45);
+    border-radius: 24px;
+    padding: 24px 20px;
+    max-width: 380px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+  }
+
+  .modal-card h3 {
+    font-size: 1.25rem;
+    margin-bottom: 8px;
+  }
+
+  .modal-card p {
+    font-size: 0.9rem;
+    color: var(--muted);
+    line-height: 1.45;
+    margin-bottom: 18px;
   }
 
   .players-header {
@@ -529,7 +631,14 @@
       <p>Adicione os jogadores que irão participar abaixo.</p>
     </div>
 
-    <div class="players-box">
+    <div id="playersBox" class="players-box needs-players">
+      <div id="emptyPlayersBanner" class="players-banner">
+        <div class="players-banner-icon">👥</div>
+        <div class="players-banner-text">
+          <strong>Passo 1: Adicione quem vai jogar!</strong>
+          <span>Cadastre os nomes abaixo para personalizar os sorteios, alvos e desafios.</span>
+        </div>
+      </div>
       <div class="players-header">
         <span>Jogadores na roda (<span id="playerCount">0</span>)</span>
       </div>
@@ -537,7 +646,6 @@
         <select id="playerGenderInput" aria-label="Gênero">
           <option value="H">Gênero: Homem</option>
           <option value="M">Gênero: Mulher</option>
-          <option value="NB">Gênero: Não-binário</option>
         </select>
         <select id="playerOrientationInput" aria-label="Sexualidade">
           <option value="hetero">Heterossexual</option>
@@ -545,8 +653,8 @@
           <option value="bi">Bissexual / Pan</option>
         </select>
         <div class="full-row">
-          <input type="text" id="playerNameInput" placeholder="Nome do jogador..." maxlength="18" onkeydown="if(event.key==='Enter') addPlayer()">
-          <button class="btn-icon" style="background: var(--primary); border:none; white-space:nowrap;" onclick="addPlayer()">+ Add</button>
+          <input type="text" id="playerNameInput" placeholder="Digite o nome do jogador..." maxlength="18" onkeydown="if(event.key==='Enter') addPlayer()">
+          <button class="btn-add-player" onclick="addPlayer()">+ Adicionar</button>
         </div>
       </div>
       <div id="playersList" class="chips"></div>
@@ -614,6 +722,19 @@
   <!-- GAME STAGE -->
   <section id="screenGame" class="stage hidden"></section>
 </main>
+
+<!-- NO PLAYERS MODAL -->
+<div id="noPlayersModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeNoPlayersModal()">
+  <div class="modal-card">
+    <div style="font-size:2.4rem; margin-bottom:8px;">👥</div>
+    <h3>Nenhum jogador adicionado!</h3>
+    <p>Adicione os nomes da roda antes de começar para que o jogo sorteie as pessoas certas nos desafios e perguntas.</p>
+    <div class="controls">
+      <button class="btn btn-primary" onclick="focusAddPlayer()">+ Adicionar jogadores agora</button>
+      <button class="btn btn-secondary" onclick="proceedWithoutPlayers()">Jogar mesmo assim</button>
+    </div>
+  </div>
+</div>
 
 <script>
   // --- STATE ---
@@ -952,40 +1073,75 @@
   let hotPotatoCleanup = null;
 
   // --- COMPATIBILITY LOGIC (GENDER + ORIENTATION) ---
-  function isAttractedTo(personA, personB) {
-    if (personA.orientation === 'bi') return true;
-    if (personA.gender === 'NB' || personB.gender === 'NB') return true;
-    if (personA.orientation === 'hetero') {
-      return personA.gender !== personB.gender;
+  function canPairWith(personA, personB) {
+    if (personA.name === personB.name) return false;
+
+    const aMan = personA.gender === 'H';
+    const aWoman = personA.gender === 'M';
+    const bMan = personB.gender === 'H';
+    const bWoman = personB.gender === 'M';
+
+    // MULHER HOMO -> MULHER HOMO E MULHER BI
+    if (aWoman && personA.orientation === 'homo') {
+      return bWoman && (personB.orientation === 'homo' || personB.orientation === 'bi');
     }
-    if (personA.orientation === 'homo') {
-      return personA.gender === personB.gender;
+
+    // MULHER BI -> MULHER BI, MULHER HOMO, HOMEM HETERO, HOMEM BI
+    if (aWoman && personA.orientation === 'bi') {
+      return (bWoman && (personB.orientation === 'bi' || personB.orientation === 'homo')) ||
+             (bMan && (personB.orientation === 'hetero' || personB.orientation === 'bi'));
     }
+
+    // MULHER HETERO -> HOMEM HETERO E HOMEM BI
+    if (aWoman && personA.orientation === 'hetero') {
+      return bMan && (personB.orientation === 'hetero' || personB.orientation === 'bi');
+    }
+
+    // HOMEM HETERO -> MULHER BI E MULHER HETERO
+    if (aMan && personA.orientation === 'hetero') {
+      return bWoman && (personB.orientation === 'bi' || personB.orientation === 'hetero');
+    }
+
+    // HOMEM BI -> HOMEM BI, HOMEM HOMO, MULHER BI E MULHER HETERO
+    if (aMan && personA.orientation === 'bi') {
+      return (bMan && (personB.orientation === 'bi' || personB.orientation === 'homo')) ||
+             (bWoman && (personB.orientation === 'bi' || personB.orientation === 'hetero'));
+    }
+
+    // HOMEM HOMO -> HOMEM HOMO E HOMEM BI
+    if (aMan && personA.orientation === 'homo') {
+      return bMan && (personB.orientation === 'homo' || personB.orientation === 'bi');
+    }
+
     return false;
   }
 
-  function areMutuallyCompatible(p1, p2) {
-    return isAttractedTo(p1, p2) && isAttractedTo(p2, p1);
-  }
-
   function getCompatibleTargets(player, allPlayers) {
-    return allPlayers.filter(other => other.name !== player.name && areMutuallyCompatible(player, other));
+    return allPlayers.filter(other => canPairWith(player, other));
   }
 
   // --- PLAYERS MANAGEMENT ---
   function formatBadge(p) {
-    const gMap = { H: 'H', M: 'M', NB: 'NB' };
+    const gMap = { H: 'H', M: 'M' };
     const oMap = { hetero: 'Hétero', homo: 'Homo', bi: 'Bi/Pan' };
     return `${gMap[p.gender]} • ${oMap[p.orientation]}`;
   }
 
+  let pendingGameId = null;
+
   function renderPlayers() {
     const container = document.getElementById('playersList');
+    const box = document.getElementById('playersBox');
+    const banner = document.getElementById('emptyPlayersBanner');
     document.getElementById('playerCount').textContent = players.length;
     if (players.length === 0) {
-      container.innerHTML = `<span class="empty-players-hint">Nenhum jogador adicionado ainda.</span>`;
+      box.classList.add('needs-players');
+      banner.classList.remove('hidden');
+      container.innerHTML = `<span class="empty-players-hint">⚠️ Nenhum jogador na lista ainda. Digite um nome acima e toque em <strong>+ Adicionar</strong>.</span>`;
       return;
     }
+    box.classList.remove('needs-players');
+    banner.classList.add('hidden');
     container.innerHTML = players.map((p, i) => `
       <span class="chip">
         ${escapeHtml(p.name)} <small>(${formatBadge(p)})</small>
@@ -1057,12 +1213,44 @@
   }
 
   function openGame(gameId) {
+    if (players.length === 0 && gameId !== 'batataQuente') {
+      pendingGameId = gameId;
+      document.getElementById('noPlayersModal').classList.remove('hidden');
+      return;
+    }
+    launchGame(gameId);
+  }
+
+  function launchGame(gameId) {
     currentGame = gameId;
     document.getElementById('screenHome').classList.add('hidden');
     document.getElementById('screenGame').classList.remove('hidden');
     document.getElementById('btnBack').classList.remove('hidden');
     document.getElementById('btnReset').classList.remove('hidden');
     resetCurrentGame();
+  }
+
+  function closeNoPlayersModal() {
+    document.getElementById('noPlayersModal').classList.add('hidden');
+  }
+
+  function focusAddPlayer() {
+    closeNoPlayersModal();
+    const box = document.getElementById('playersBox');
+    const input = document.getElementById('playerNameInput');
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    box.classList.remove('shake');
+    void box.offsetWidth;
+    box.classList.add('shake');
+    setTimeout(() => input.focus(), 250);
+  }
+
+  function proceedWithoutPlayers() {
+    closeNoPlayersModal();
+    if (pendingGameId) {
+      launchGame(pendingGameId);
+      pendingGameId = null;
+    }
   }
 
   function resetCurrentGame() {
