@@ -1,0 +1,1391 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Party Night 18+ | Jogos para Roda</title>
+<style>
+  :root {
+    --bg: #0d0b14;
+    --surface: #171424;
+    --surface-2: #221d35;
+    --primary: #ff2e63;
+    --primary-glow: rgba(255, 46, 99, 0.35);
+    --secondary: #7b2cbf;
+    --accent: #ff9e00;
+    --text: #f8f7fc;
+    --muted: #a39ec2;
+    --success: #06d6a0;
+    --border: rgba(255,255,255,0.08);
+    --radius: 20px;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    overflow-x: hidden;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    max-width: 520px;
+    margin: 0 auto;
+    min-height: 100dvh;
+    background: radial-gradient(circle at top right, #231438 0%, var(--bg) 55%);
+  }
+
+  /* Header */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(13, 11, 20, 0.85);
+    backdrop-filter: blur(12px);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+
+  .header-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    text-align: center;
+    flex: 1;
+  }
+
+  .btn-icon {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 14px;
+    border-radius: 12px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.12s ease, background 0.2s;
+  }
+
+  .btn-icon:active {
+    transform: scale(0.95);
+  }
+
+  .hidden {
+    display: none !important;
+  }
+
+  /* Main container */
+  main {
+    flex: 1;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Home Screen */
+  .hero {
+    margin-bottom: 20px;
+  }
+
+  .badge-18 {
+    display: inline-block;
+    background: rgba(255, 46, 99, 0.16);
+    color: var(--primary);
+    border: 1px solid rgba(255, 46, 99, 0.4);
+    font-size: 0.75rem;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+  }
+
+  .hero h1 {
+    font-size: 1.65rem;
+    line-height: 1.2;
+    margin-bottom: 6px;
+  }
+
+  .hero p {
+    color: var(--muted);
+    font-size: 0.92rem;
+    line-height: 1.4;
+  }
+
+  /* Players bar */
+  .players-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-bottom: 20px;
+  }
+
+  .players-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+
+  .players-header span {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .player-form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .player-form-grid .full-row {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 8px;
+  }
+
+  input[type="text"], textarea, select {
+    width: 100%;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 12px;
+    border-radius: 12px;
+    font-size: 0.9rem;
+    outline: none;
+  }
+
+  input[type="text"]:focus, textarea:focus, select:focus {
+    border-color: var(--primary);
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .chip {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .chip small {
+    color: var(--muted);
+    font-size: 0.72rem;
+  }
+
+  .chip button {
+    background: none;
+    border: none;
+    color: var(--primary);
+    font-weight: 700;
+    cursor: pointer;
+    font-size: 0.95rem;
+  }
+
+  /* Game Grid */
+  .games-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding-bottom: 24px;
+  }
+
+  .game-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    cursor: pointer;
+    text-align: left;
+    color: var(--text);
+    transition: transform 0.14s ease, border-color 0.2s;
+  }
+
+  .game-card:active {
+    transform: scale(0.98);
+    border-color: var(--primary);
+  }
+
+  .game-emoji {
+    font-size: 1.9rem;
+    width: 50px;
+    height: 50px;
+    border-radius: 14px;
+    background: var(--surface-2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .game-info h3 {
+    font-size: 1.05rem;
+    margin-bottom: 3px;
+  }
+
+  .game-info p {
+    font-size: 0.83rem;
+    color: var(--muted);
+    line-height: 1.35;
+  }
+
+  /* Active Game Area */
+  .stage {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .prompt-card {
+    background: linear-gradient(145deg, var(--surface), #1d1730);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 26px;
+    padding: 28px 22px;
+    min-height: 270px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+    position: relative;
+  }
+
+  .prompt-tag {
+    position: absolute;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.75rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(255, 46, 99, 0.16);
+    color: var(--primary);
+    white-space: nowrap;
+  }
+
+  .prompt-text {
+    font-size: 1.38rem;
+    font-weight: 700;
+    line-height: 1.4;
+    margin-top: 12px;
+  }
+
+  .prompt-sub {
+    margin-top: 14px;
+    font-size: 0.92rem;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+
+  .highlight-player {
+    display: inline-block;
+    margin-top: 14px;
+    background: rgba(255, 158, 0, 0.16);
+    border: 1px solid rgba(255, 158, 0, 0.45);
+    color: var(--accent);
+    padding: 7px 16px;
+    border-radius: 999px;
+    font-weight: 800;
+    font-size: 1rem;
+  }
+
+  .timer-pill {
+    margin-top: 16px;
+    font-size: 2.2rem;
+    font-weight: 900;
+    color: var(--accent);
+    letter-spacing: 1px;
+  }
+
+  /* Buttons */
+  .controls {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 10px;
+  }
+
+  .btn {
+    width: 100%;
+    padding: 15px 18px;
+    border-radius: 16px;
+    border: none;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.12s ease, opacity 0.2s;
+  }
+
+  .btn:active {
+    transform: scale(0.97);
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--primary), #d91e5b);
+    color: #fff;
+    box-shadow: 0 8px 24px var(--primary-glow);
+  }
+
+  .btn-secondary {
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .btn-accent {
+    background: linear-gradient(135deg, #ff9e00, #ff6d00);
+    color: #120d1d;
+  }
+
+  /* Multi-touch Hot Potato Canvas */
+  .touch-arena {
+    flex: 1;
+    min-height: 410px;
+    background: radial-gradient(circle at center, #1e1833 0%, #100d1a 100%);
+    border: 2px dashed rgba(255, 255, 255, 0.16);
+    border-radius: 26px;
+    position: relative;
+    overflow: hidden;
+    touch-action: none;
+    user-select: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px;
+  }
+
+  .touch-timer-badge {
+    position: absolute;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(255, 46, 99, 0.22);
+    border: 1px solid rgba(255, 46, 99, 0.55);
+    color: #fff;
+    font-weight: 900;
+    font-size: 1.25rem;
+    padding: 6px 18px;
+    border-radius: 999px;
+    z-index: 6;
+    pointer-events: none;
+  }
+
+  .touch-status {
+    pointer-events: none;
+    z-index: 2;
+    max-width: 280px;
+  }
+
+  .touch-status h3 {
+    font-size: 1.25rem;
+    margin-bottom: 6px;
+  }
+
+  .touch-status p {
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+
+  .finger-puck {
+    position: absolute;
+    width: 84px;
+    height: 84px;
+    margin-left: -42px;
+    margin-top: -42px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.1);
+    border: 3px solid rgba(255, 255, 255, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.3rem;
+    pointer-events: none;
+    transition: transform 0.08s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    z-index: 5;
+  }
+
+  .finger-puck.hot {
+    border-color: #ff9e00;
+    background: rgba(255, 158, 0, 0.25);
+    box-shadow: 0 0 30px rgba(255, 115, 0, 0.85);
+    transform: scale(1.18);
+  }
+
+  .finger-puck.boom {
+    border-color: #ff2e63;
+    background: rgba(255, 46, 99, 0.38);
+    box-shadow: 0 0 45px rgba(255, 46, 99, 1);
+    transform: scale(1.32);
+  }
+
+  /* Quem bebe é o... list */
+  .assign-list {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  .assign-item {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 1rem;
+  }
+
+  .assign-item strong {
+    color: var(--accent);
+  }
+
+  .form-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .helper-chip {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 10px 12px;
+    border-radius: 12px;
+    font-size: 0.84rem;
+    text-align: left;
+    cursor: pointer;
+    line-height: 1.35;
+  }
+
+  .rules-callout {
+    background: rgba(255, 158, 0, 0.1);
+    border: 1px solid rgba(255, 158, 0, 0.32);
+    color: #ffd180;
+    border-radius: 14px;
+    padding: 12px 14px;
+    font-size: 0.85rem;
+    line-height: 1.4;
+    text-align: left;
+    margin-top: 14px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <button id="btnBack" class="btn-icon hidden" onclick="goHome()">← Jogos</button>
+  <div id="headerTitle" class="header-title">Party Night 18+</div>
+  <button id="btnReset" class="btn-icon hidden" onclick="resetCurrentGame()">Resetar</button>
+</header>
+
+<main>
+  <!-- HOME SCREEN -->
+  <section id="screenHome">
+    <div class="hero">
+      <span class="badge-18">+18 JOGOS PARA UMA RODA DE AMIGOS</span>
+      <h1>Escolha a brincadeira</h1>
+      <p>Adicione os jogadores que irão participar abaixo.</p>
+    </div>
+
+    <div class="players-box">
+      <div class="players-header">
+        <span>Jogadores na roda (<span id="playerCount">0</span>)</span>
+      </div>
+      <div class="player-form-grid">
+        <select id="playerGenderInput" aria-label="Gênero">
+          <option value="H">Gênero: Homem</option>
+          <option value="M">Gênero: Mulher</option>
+          <option value="NB">Gênero: Não-binário</option>
+        </select>
+        <select id="playerOrientationInput" aria-label="Sexualidade">
+          <option value="hetero">Heterossexual</option>
+          <option value="homo">Homossexual</option>
+          <option value="bi">Bissexual / Pan</option>
+        </select>
+        <div class="full-row">
+          <input type="text" id="playerNameInput" placeholder="Nome do jogador (ex: Pedro, Ana...)" maxlength="18" onkeydown="if(event.key==='Enter') addPlayer()">
+          <button class="btn-icon" style="background: var(--primary); border:none; white-space:nowrap;" onclick="addPlayer()">+ Add</button>
+        </div>
+      </div>
+      <div id="playersList" class="chips"></div>
+    </div>
+
+    <div class="games-grid">
+      <button class="game-card" onclick="openGame('euNunca')">
+        <div class="game-emoji">🍻</div>
+        <div class="game-info">
+          <h3>1. Eu Nunca</h3>
+          <p>Frases íntimas e picantes para descobrir segredos e histórias da roda.</p>
+        </div>
+      </button>
+
+      <button class="game-card" onclick="openGame('maisProvavel')">
+        <div class="game-emoji">👉</div>
+        <div class="game-info">
+          <h3>2. Quem é Mais Provável?</h3>
+          <p>Apontem juntos quem combina mais com cada situação sem filtro.</p>
+        </div>
+      </button>
+
+      <button class="game-card" onclick="openGame('verdadeDesafio')">
+        <div class="game-emoji">🔥</div>
+        <div class="game-info">
+          <h3>3. Verdade ou Desafio</h3>
+          <p>Perguntas diretas e desafios compatíveis com a sexualidade de cada um.</p>
+        </div>
+      </button>
+
+      <button class="game-card" onclick="openGame('roletaPerguntas')">
+        <div class="game-emoji">🎯</div>
+        <div class="game-info">
+          <h3>4. Roleta das Perguntas</h3>
+          <p>Cada jogador escreve 2 perguntas anônimas e o app sorteia quem responde.</p>
+        </div>
+      </button>
+
+      <button class="game-card" onclick="openGame('confissao')">
+        <div class="game-emoji">🤫</div>
+        <div class="game-info">
+          <h3>5. Confissão Anônima</h3>
+          <p>Envie segredos quentes, finja ser impostor no debate e revele no final.</p>
+        </div>
+      </button>
+
+      <button class="game-card" onclick="openGame('batataQuente')">
+        <div class="game-emoji">🥔</div>
+        <div class="game-info">
+          <h3>6. Batata Quente (Toque)</h3>
+          <p>Todos encostam o dedo na tela. Após 3s, o fogo pula por 3s e explode em um!</p>
+        </div>
+      </button>
+
+      <button class="game-card" onclick="openGame('quemBebe')">
+        <div class="game-emoji">🦭</div>
+        <div class="game-info">
+          <h3>7. Quem bebe é o...</h3>
+          <p>Sorteia um tema (Animais, Frutas, Cores, Objetos) e dá um item para cada um.</p>
+        </div>
+      </button>
+    </div>
+  </section>
+
+  <!-- GAME STAGE -->
+  <section id="screenGame" class="stage hidden"></section>
+</main>
+
+<script>
+  // --- STATE ---
+  let players = [
+    { name: 'Pedro', gender: 'H', orientation: 'hetero' },
+    { name: 'Ana', gender: 'M', orientation: 'hetero' },
+    { name: 'Lucas', gender: 'H', orientation: 'bi' },
+    { name: 'Mari', gender: 'M', orientation: 'bi' }
+  ];
+  let currentGame = null;
+  let activeInterval = null;
+
+  // Decks
+  const DATA = {
+    euNunca: [
+      "Eu nunca fiquei com duas pessoas no mesmo dia e escondi isso de ambas.",
+      "Eu nunca dormi ou fiquei com 2 pessoas ao mesmo tempo.",
+      "Eu nunca fiquei com alguém só para fazer ciúme em outra pessoa.",
+      "Eu nunca transei em um lugar tão arriscado que um barulho mínimo entregaria tudo.",
+      "Eu nunca mandei foto ou mensagem picante achando que estava falando com outra pessoa.",
+      "Eu nunca tive vontade de ficar com alguém que está nesta roda num momento totalmente fora de hora.",
+      "Eu nunca inventei uma desculpa para ir embora logo depois de transar.",
+      "Eu nunca guardei um segredo sexual ou de pegação de alguém daqui até hoje.",
+      "Eu nunca fingi demência no dia seguinte para evitar falar com alguém que fiquei.",
+      "Eu nunca mantive um esquema fixo só por carência ou tesão sem querer nada sério.",
+      "Eu nunca tive um sonho erótico com alguém desta roda.",
+      "Eu nunca fiquei com alguém comprometido sabendo da situação."
+    ],
+    maisProvavel: [
+      "Quem é mais provável de pegar duas pessoas próximas sem elas saberem?",
+      "Quem é mais provável de mandar mensagem para o(a) ex numa madrugada de tédio?",
+      "Quem é mais provável de ter um caso escondido com alguém do círculo próximo?",
+      "Quem é mais provável de perder a linha numa noite de bebida e amanhecer sem lembrar metade?",
+      "Quem é mais provável de ser o mais intenso e sem freio na hora H?",
+      "Quem é mais provável de sumir no meio do rolê e voltar com história duvidosa?",
+      "Quem é mais provável de esquecer o nome de quem acabou de beijar?",
+      "Quem é mais provável de ter o histórico mais proibido ou estranho do grupo?",
+      "Quem é mais provável de mandar um 'tá acordado(a)?' às 3h da manhã e se arrepender às 8h?",
+      "Quem é mais provável de se envolver em um triângulo amoroso?"
+    ],
+    verdadesSolo: [
+      "Qual foi a coisa mais ousada que você já fez na cama e nunca contou aqui?",
+      "Qual é a fantasia ou fetiche que você tem curiosidade de testar?",
+      "Qual foi a situação mais constrangedora ou engraçada que já aconteceu com você na cama?",
+      "Você já sentiu atração por alguém que, em tese, deveria ser proibido para você?",
+      "Qual segredo íntimo você nunca contou para ninguém desta roda?"
+    ],
+    verdadesPair: [
+      "Entre as pessoas aqui que combinam com você, quem você daria um beijo agora? (Sugestão: {alvo})",
+      "Se tivesse que escolher {alvo} para uma noite sem compromisso, você toparia? Por quê?",
+      "Você acha que {alvo} beija bem ou tem pegada?"
+    ],
+    desafiosSolo: [
+      "Mostre a última conversa apimentada ou flerte que você teve (pode tampar o nome).",
+      "Deixe alguém da roda escolher uma foto recente da sua galeria para mostrar ao grupo.",
+      "Mande um áudio de 5 segundos para um contato escolhido pelo grupo dizendo: 'Tô pensando naquilo ainda...'.",
+      "Conte em detalhes como seria seu encontro perfeito sem censura."
+    ],
+    desafiosPair: [
+      "Dê um beijo em {alvo}.",
+      "Dê um beijo no pescoço de {alvo}.",
+      "Sussurre no ouvido de {alvo} o que mais te atrai fisicamente nela(e).",
+      "Faça uma encarada de 15 segundos bem de perto sem rir com {alvo}.",
+      "Faça uma massagem de 30 segundos nos ombros de {alvo}."
+    ],
+    quemBebeTemas: {
+      "Animais": ["Foca", "Formiga", "Capivara", "Lobo", "Flamingo", "Tamanduá", "Pinguim", "Camaleão", "Gorila", "Coruja", "Tubarão", "Preguiça"],
+      "Frutas": ["Abacaxi", "Morango", "Kiwi", "Melancia", "Uva", "Banana", "Manga", "Maracujá", "Limão", "Cereja", "Pitaya", "Caju"],
+      "Cores": ["Vermelho", "Roxo", "Amarelo", "Verde Neon", "Azul Turquesa", "Preto", "Rosa Choque", "Laranja", "Branco", "Dourado", "Cinza", "Vinho"],
+      "Objetos": ["Torradeira", "Guardanapo", "Chave de Fenda", "Abajur", "Escova de Dente", "Ventilador", "Travesseiro", "Garrafa Térmica", "Controle Remoto", "Espelho", "Cadeado", "Chinelo"]
+    }
+  };
+
+  // Runtime state per game
+  let deckIndices = { euNunca: [], maisProvavel: [] };
+  let vdQueue = [];
+  let vdCurrentPlayer = null;
+  let roletaState = { phase: 'collect', playerIdx: 0, qNum: 1, pool: [], currentItem: null };
+  let confissaoState = { phase: 'collect', list: [], idx: 0 };
+  let hotPotatoCleanup = null;
+
+  // --- COMPATIBILITY LOGIC (GENDER + ORIENTATION) ---
+  function isAttractedTo(personA, personB) {
+    if (personA.orientation === 'bi') return true;
+    if (personA.gender === 'NB' || personB.gender === 'NB') return true;
+    if (personA.orientation === 'hetero') {
+      return personA.gender !== personB.gender;
+    }
+    if (personA.orientation === 'homo') {
+      return personA.gender === personB.gender;
+    }
+    return false;
+  }
+
+  function areMutuallyCompatible(p1, p2) {
+    return isAttractedTo(p1, p2) && isAttractedTo(p2, p1);
+  }
+
+  function getCompatibleTargets(player, allPlayers) {
+    return allPlayers.filter(other => other.name !== player.name && areMutuallyCompatible(player, other));
+  }
+
+  // --- PLAYERS MANAGEMENT ---
+  function formatBadge(p) {
+    const gMap = { H: 'H', M: 'M', NB: 'NB' };
+    const oMap = { hetero: 'Hétero', homo: 'Homo', bi: 'Bi/Pan' };
+    return `${gMap[p.gender]} • ${oMap[p.orientation]}`;
+  }
+
+  function renderPlayers() {
+    const container = document.getElementById('playersList');
+    document.getElementById('playerCount').textContent = players.length;
+    container.innerHTML = players.map((p, i) => `
+      <span class="chip">
+        ${escapeHtml(p.name)} <small>(${formatBadge(p)})</small>
+        <button onclick="removePlayer(${i})">×</button>
+      </span>
+    `).join('');
+  }
+
+  function addPlayer() {
+    const nameInput = document.getElementById('playerNameInput');
+    const genderInput = document.getElementById('playerGenderInput');
+    const orientationInput = document.getElementById('playerOrientationInput');
+    const name = nameInput.value.trim();
+    if (!name) return;
+    players.push({
+      name,
+      gender: genderInput.value,
+      orientation: orientationInput.value
+    });
+    nameInput.value = '';
+    renderPlayers();
+  }
+
+  function removePlayer(idx) {
+    players.splice(idx, 1);
+    renderPlayers();
+  }
+
+  function getActivePlayers() {
+    return players.length > 0 ? players : [
+      { name: 'Jogador 1', gender: 'H', orientation: 'bi' },
+      { name: 'Jogador 2', gender: 'M', orientation: 'bi' }
+    ];
+  }
+
+  function pickRandom(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  function shuffle(arr) {
+    const copy = [...arr];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  }
+
+  function clearActiveIntervals() {
+    if (activeInterval) {
+      clearInterval(activeInterval);
+      activeInterval = null;
+    }
+    if (hotPotatoCleanup) {
+      hotPotatoCleanup();
+      hotPotatoCleanup = null;
+    }
+  }
+
+  // --- NAVIGATION ---
+  function goHome() {
+    clearActiveIntervals();
+    currentGame = null;
+    document.getElementById('screenHome').classList.remove('hidden');
+    document.getElementById('screenGame').classList.add('hidden');
+    document.getElementById('btnBack').classList.add('hidden');
+    document.getElementById('btnReset').classList.add('hidden');
+    document.getElementById('headerTitle').textContent = 'Party Night 18+';
+  }
+
+  function openGame(gameId) {
+    currentGame = gameId;
+    document.getElementById('screenHome').classList.add('hidden');
+    document.getElementById('screenGame').classList.remove('hidden');
+    document.getElementById('btnBack').classList.remove('hidden');
+    document.getElementById('btnReset').classList.remove('hidden');
+    resetCurrentGame();
+  }
+
+  function resetCurrentGame() {
+    clearActiveIntervals();
+    const titles = {
+      euNunca: '1. Eu Nunca',
+      maisProvavel: '2. Quem é Mais Provável?',
+      verdadeDesafio: '3. Verdade ou Desafio',
+      roletaPerguntas: '4. Roleta das Perguntas',
+      confissao: '5. Confissão Anônima',
+      batataQuente: '6. Batata Quente',
+      quemBebe: '7. Quem bebe é o...'
+    };
+    document.getElementById('headerTitle').textContent = titles[currentGame];
+
+    if (currentGame === 'euNunca') {
+      deckIndices.euNunca = shuffle(DATA.euNunca.map((_, i) => i));
+      renderEuNunca();
+    } else if (currentGame === 'maisProvavel') {
+      deckIndices.maisProvavel = shuffle(DATA.maisProvavel.map((_, i) => i));
+      renderMaisProvavel();
+    } else if (currentGame === 'verdadeDesafio') {
+      vdQueue = shuffle([...getActivePlayers()]);
+      nextVerdadeDesafioTurn();
+    } else if (currentGame === 'roletaPerguntas') {
+      roletaState = { phase: 'collect', playerIdx: 0, qNum: 1, pool: [], currentItem: null };
+      renderRoleta();
+    } else if (currentGame === 'confissao') {
+      confissaoState = { phase: 'collect', list: [], idx: 0 };
+      renderConfissao();
+    } else if (currentGame === 'batataQuente') {
+      renderBatataQuente();
+    } else if (currentGame === 'quemBebe') {
+      renderQuemBebe();
+    }
+  }
+
+  // --- GAME 1: EU NUNCA ---
+  function renderEuNunca() {
+    const stage = document.getElementById('screenGame');
+    if (deckIndices.euNunca.length === 0) {
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">FIM DO BARALHO</span>
+          <div class="prompt-text">Todas as cartas desta rodada já saíram!</div>
+          <div class="prompt-sub">Toque abaixo para embaralhar tudo de novo.</div>
+        </div>
+        <div class="controls">
+          <button class="btn btn-primary" onclick="resetCurrentGame()">Embaralhar novamente</button>
+        </div>
+      `;
+      return;
+    }
+
+    const idx = deckIndices.euNunca.pop();
+    const text = DATA.euNunca[idx];
+    const remaining = deckIndices.euNunca.length;
+
+    stage.innerHTML = `
+      <div class="prompt-card">
+        <span class="prompt-tag">EU NUNCA • 18+</span>
+        <div class="prompt-text">${escapeHtml(text)}</div>
+        <div class="prompt-sub">Quem já fez bebe ou conta a história! (${remaining} restantes)</div>
+      </div>
+      <div class="controls">
+        <button class="btn btn-primary" onclick="renderEuNunca()">Próxima carta →</button>
+      </div>
+    `;
+  }
+
+  // --- GAME 2: QUEM É MAIS PROVÁVEL (COM TIMER DE 3 SEGUNDOS) ---
+  function renderMaisProvavel() {
+    clearActiveIntervals();
+    const stage = document.getElementById('screenGame');
+    if (deckIndices.maisProvavel.length === 0) {
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">FIM DO BARALHO</span>
+          <div class="prompt-text">Todas as perguntas já saíram!</div>
+          <div class="prompt-sub">Toque abaixo para embaralhar novamente.</div>
+        </div>
+        <div class="controls">
+          <button class="btn btn-primary" onclick="resetCurrentGame()">Embaralhar novamente</button>
+        </div>
+      `;
+      return;
+    }
+
+    const idx = deckIndices.maisProvavel.pop();
+    const text = DATA.maisProvavel[idx];
+    const remaining = deckIndices.maisProvavel.length;
+
+    stage.innerHTML = `
+      <div class="prompt-card">
+        <span class="prompt-tag">QUEM É MAIS PROVÁVEL?</span>
+        <div class="prompt-text">${escapeHtml(text)}</div>
+        <div id="mpTimerDisplay" class="timer-pill">3s</div>
+        <div class="prompt-sub">${remaining} perguntas restantes</div>
+      </div>
+      <div class="controls">
+        <button id="btnStartMpTimer" class="btn btn-accent" onclick="startMaisProvavelTimer()">⏱️ Iniciar timer (3s)</button>
+        <button class="btn btn-primary" onclick="renderMaisProvavel()">Próxima pergunta →</button>
+      </div>
+    `;
+  }
+
+  function startMaisProvavelTimer() {
+    clearActiveIntervals();
+    const display = document.getElementById('mpTimerDisplay');
+    const btn = document.getElementById('btnStartMpTimer');
+    if (!display) return;
+
+    let count = 3;
+    display.textContent = count + 's';
+    display.style.color = 'var(--accent)';
+    if (btn) btn.disabled = true;
+
+    activeInterval = setInterval(() => {
+      count--;
+      if (count > 0) {
+        display.textContent = count + 's';
+      } else {
+        clearInterval(activeInterval);
+        activeInterval = null;
+        display.textContent = '👉 APONTEM!';
+        display.style.color = 'var(--primary)';
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '🔄 Reiniciar timer (3s)';
+        }
+      }
+    }, 1000);
+  }
+
+  // --- GAME 3: VERDADE OU DESAFIO (FILA ALEATÓRIA TODOS JOGAM + COMPATIBILIDADE + SEM TROCA GRÁTIS) ---
+  function nextVerdadeDesafioTurn() {
+    if (vdQueue.length === 0) {
+      vdQueue = shuffle([...getActivePlayers()]);
+    }
+    vdCurrentPlayer = vdQueue.pop();
+    renderVerdadeDesafioChoice();
+  }
+
+  function renderVerdadeDesafioChoice() {
+    const stage = document.getElementById('screenGame');
+    const remainingInCycle = vdQueue.length;
+
+    stage.innerHTML = `
+      <div class="prompt-card">
+        <span class="prompt-tag">VEZ DE RESPONDER</span>
+        <div class="highlight-player" style="font-size:1.25rem; margin-bottom:10px;">${escapeHtml(vdCurrentPlayer.name)}</div>
+        <div class="prompt-text">Escolha entre Verdade ou Desafio</div>
+        <div class="prompt-sub">Todos jogam uma vez por ciclo (${remainingInCycle} ainda faltam neste ciclo).</div>
+      </div>
+      <div class="controls">
+        <div class="btn-row">
+          <button class="btn btn-secondary" onclick="showVD('verdade')">😇 Verdade</button>
+          <button class="btn btn-primary" onclick="showVD('desafio')">🔥 Desafio</button>
+        </div>
+        <button class="btn btn-accent" onclick="showVD(Math.random() < 0.5 ? 'verdade' : 'desafio')">🎲 Sortear para mim</button>
+      </div>
+    `;
+  }
+
+  function showVD(type) {
+    const stage = document.getElementById('screenGame');
+    const allPlayers = getActivePlayers();
+    const compatibleTargets = getCompatibleTargets(vdCurrentPlayer, allPlayers);
+
+    let promptText = '';
+    if (type === 'verdade') {
+      if (compatibleTargets.length > 0 && Math.random() < 0.55) {
+        const target = pickRandom(compatibleTargets);
+        promptText = pickRandom(DATA.verdadesPair).replace('{alvo}', target.name);
+      } else {
+        promptText = pickRandom(DATA.verdadesSolo);
+      }
+    } else {
+      if (compatibleTargets.length > 0 && Math.random() < 0.65) {
+        const target = pickRandom(compatibleTargets);
+        promptText = pickRandom(DATA.desafiosPair).replace('{alvo}', target.name);
+      } else {
+        promptText = pickRandom(DATA.desafiosSolo);
+      }
+    }
+
+    stage.innerHTML = `
+      <div class="prompt-card">
+        <span class="prompt-tag">${type === 'verdade' ? 'VERDADE • ' : 'DESAFIO • '}${escapeHtml(vdCurrentPlayer.name.toUpperCase())}</span>
+        <div class="prompt-text">${escapeHtml(promptText)}</div>
+        <div class="rules-callout">
+          ⚠️ Não é permitido trocar! Se não quiser cumprir ou responder, <strong>tem que beber</strong> para passar a vez.
+        </div>
+      </div>
+      <div class="controls">
+        <button class="btn btn-primary" onclick="nextVerdadeDesafioTurn()">Concluído / Próximo jogador →</button>
+        <button class="btn btn-secondary" onclick="nextVerdadeDesafioTurn()">🍺 Recusei e bebi (pular vez)</button>
+      </div>
+    `;
+  }
+
+  // --- GAME 4: ROLETA DAS PERGUNTAS ---
+  function renderRoleta() {
+    const stage = document.getElementById('screenGame');
+    const plist = getActivePlayers();
+
+    if (roletaState.phase === 'collect') {
+      const current = plist[roletaState.playerIdx];
+      stage.innerHTML = `
+        <div class="form-box">
+          <span class="badge-18" style="align-self:flex-start;">ETAPA 1 • ENVIO ANÔNIMO</span>
+          <h3>Passe o celular para: <span style="color:var(--accent)">${escapeHtml(current.name)}</span></h3>
+          <p style="color:var(--muted); font-size:0.9rem;">Escreva sua pergunta anônima <strong>${roletaState.qNum} de 2</strong>. Ninguém verá quem escreveu.</p>
+          <textarea id="roletaInput" rows="3" placeholder="Ex: Você já sentiu tesão por alguém que está aqui hoje?"></textarea>
+          <button class="btn btn-primary" onclick="submitRoletaQuestion()">Salvar e esconder</button>
+          ${roletaState.pool.length > 0 ? `<button class="btn btn-secondary" onclick="startRoletaDraw()">Ir para o sorteio (${roletaState.pool.length} perguntas)</button>` : ''}
+        </div>
+      `;
+    } else {
+      const item = roletaState.currentItem;
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">ROLETA DAS PERGUNTAS (${roletaState.pool.length} RESTANTES)</span>
+          ${item ? `
+            <div class="prompt-text">"${escapeHtml(item.question)}"</div>
+            <div class="highlight-player">Quem responde: ${escapeHtml(item.target)}</div>
+          ` : `
+            <div class="prompt-text">Todas as perguntas enviadas já foram sorteadas!</div>
+            <div class="prompt-sub">Toque em Resetar no topo para uma nova rodada.</div>
+          `}
+        </div>
+        <div class="controls">
+          ${roletaState.pool.length > 0 ? `<button class="btn btn-primary" onclick="drawNextRoleta()">🎲 Sortear próxima pergunta e alvo</button>` : `<button class="btn btn-primary" onclick="resetCurrentGame()">Nova rodada de perguntas</button>`}
+        </div>
+      `;
+    }
+  }
+
+  function submitRoletaQuestion() {
+    const input = document.getElementById('roletaInput');
+    const text = input.value.trim();
+    if (!text) return;
+
+    const plist = getActivePlayers();
+    roletaState.pool.push({ author: plist[roletaState.playerIdx].name, question: text });
+
+    if (roletaState.qNum === 1) {
+      roletaState.qNum = 2;
+    } else {
+      roletaState.qNum = 1;
+      roletaState.playerIdx++;
+    }
+
+    if (roletaState.playerIdx >= plist.length) {
+      startRoletaDraw();
+    } else {
+      renderRoleta();
+    }
+  }
+
+  function startRoletaDraw() {
+    roletaState.phase = 'draw';
+    roletaState.pool = shuffle(roletaState.pool);
+    drawNextRoleta();
+  }
+
+  function drawNextRoleta() {
+    if (roletaState.pool.length === 0) {
+      roletaState.currentItem = null;
+      renderRoleta();
+      return;
+    }
+    const qObj = roletaState.pool.pop();
+    const plist = getActivePlayers();
+    const candidates = plist.filter(p => p.name !== qObj.author);
+    const targetObj = candidates.length > 0 ? pickRandom(candidates) : pickRandom(plist);
+
+    roletaState.currentItem = { question: qObj.question, target: targetObj.name };
+    renderRoleta();
+  }
+
+  // --- GAME 5: CONFISSÃO ANÔNIMA ---
+  function renderConfissao() {
+    const stage = document.getElementById('screenGame');
+    const fixedSuggestion = "Eu já transei com gêmeos ao mesmo tempo.";
+
+    if (confissaoState.phase === 'collect') {
+      stage.innerHTML = `
+        <div class="form-box">
+          <span class="badge-18" style="align-self:flex-start;">CONFISSÕES ENVIADAS: ${confissaoState.list.length}</span>
+          <h3>Escreva uma confissão anônima</h3>
+          <p style="color:var(--muted); font-size:0.88rem;">Escreva um segredo real, uma história íntima ou algo ousado que ninguém da roda sabe. Passe o celular e ao enviar o texto some na hora.</p>
+          <button class="helper-chip" onclick="fillConfissaoHint('${escapeHtml(fixedSuggestion)}')">💡 Sugestão: "${escapeHtml(fixedSuggestion)}" (toque para usar)</button>
+          <textarea id="confissaoInput" rows="4" placeholder="Digite sua confissão ou segredo aqui..."></textarea>
+          <button class="btn btn-primary" onclick="addConfissao()">Enviar anonimamente</button>
+          ${confissaoState.list.length >= 2 ? `<button class="btn btn-accent" onclick="revealConfissoes()">Misturar e ler confissões (${confissaoState.list.length})</button>` : ''}
+        </div>
+      `;
+    } else {
+      const total = confissaoState.list.length;
+      const idx = confissaoState.idx;
+      const done = idx >= total;
+
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">${done ? 'FIM DAS CONFISSÕES' : `CONFISSÃO ${idx + 1} DE ${total}`}</span>
+          <div class="prompt-text">${done ? 'Todas as confissões foram lidas!' : `"${escapeHtml(confissaoState.list[idx])}"`}</div>
+          ${!done ? `
+            <div class="rules-callout">
+              🕵️ <strong>Regras do debate:</strong> Quem escreveu precisa se fingir de impostor(a) e tentar ao máximo convencer a roda de que <strong>não</strong> foi você. No final do debate, o(a) autor(a) deve se revelar — <strong>quem errar o palpite bebe!</strong>
+            </div>
+          ` : `
+            <div class="prompt-sub">Quem conseguiu enganar melhor a roda?</div>
+          `}
+        </div>
+        <div class="controls">
+          ${!done ? `<button class="btn btn-primary" onclick="nextConfissao()">Próxima confissão →</button>` : `<button class="btn btn-primary" onclick="resetCurrentGame()">Nova rodada de confissões</button>`}
+        </div>
+      `;
+    }
+  }
+
+  function fillConfissaoHint(text) {
+    const el = document.getElementById('confissaoInput');
+    el.value = text;
+    el.focus();
+  }
+
+  function addConfissao() {
+    const el = document.getElementById('confissaoInput');
+    const val = el.value.trim();
+    if (!val) return;
+    confissaoState.list.push(val);
+    renderConfissao();
+  }
+
+  function revealConfissoes() {
+    confissaoState.list = shuffle(confissaoState.list);
+    confissaoState.phase = 'reveal';
+    confissaoState.idx = 0;
+    renderConfissao();
+  }
+
+  function nextConfissao() {
+    confissaoState.idx++;
+    renderConfissao();
+  }
+
+  // --- GAME 6: BATATA QUENTE (3 SEGUNDOS + TIMER VISÍVEL) ---
+  function renderBatataQuente() {
+    const stage = document.getElementById('screenGame');
+    stage.innerHTML = `
+      <div id="touchArena" class="touch-arena">
+        <div id="touchTimerBadge" class="touch-timer-badge hidden">3.0s</div>
+        <div id="touchStatus" class="touch-status">
+          <h3>Encostem os dedos na tela!</h3>
+          <p>Cada dedo vira uma batata. Quando parar de entrar dedos por 3s, o fogo pula por 3s e explode em um!</p>
+        </div>
+      </div>
+    `;
+
+    const arena = document.getElementById('touchArena');
+    const statusEl = document.getElementById('touchStatus');
+    const timerBadge = document.getElementById('touchTimerBadge');
+
+    const touches = new Map();
+    let state = 'waiting'; // waiting | arming | burning | finished
+    let armInterval = null;
+    let burnInterval = null;
+    let burnCountdownInterval = null;
+    let currentHotId = null;
+
+    function clearTimers() {
+      clearInterval(armInterval);
+      clearInterval(burnInterval);
+      clearInterval(burnCountdownInterval);
+      armInterval = null;
+      burnInterval = null;
+      burnCountdownInterval = null;
+    }
+
+    function updatePosition(puck, clientX, clientY) {
+      const rect = arena.getBoundingClientRect();
+      puck.style.left = (clientX - rect.left) + 'px';
+      puck.style.top = (clientY - rect.top) + 'px';
+    }
+
+    function scheduleArming() {
+      clearTimers();
+      if (touches.size < 2) {
+        state = 'waiting';
+        timerBadge.classList.add('hidden');
+        statusEl.innerHTML = touches.size === 1
+          ? `<h3>1 dedo na tela...</h3><p>Aguardando mais jogadores encostarem.</p>`
+          : `<h3>Encostem os dedos na tela!</h3><p>Mínimo de 2 dedos para iniciar a batata quente.</p>`;
+        return;
+      }
+
+      state = 'arming';
+      let armLeft = 3.0;
+      timerBadge.classList.remove('hidden');
+      timerBadge.style.background = 'rgba(255, 158, 0, 0.22)';
+      timerBadge.style.borderColor = 'rgba(255, 158, 0, 0.55)';
+      timerBadge.textContent = `Travando: ${armLeft.toFixed(1)}s`;
+      statusEl.innerHTML = `<h3>${touches.size} jogadores prontos!</h3><p>Segurem firme... travando em 3 segundos.</p>`;
+
+      armInterval = setInterval(() => {
+        armLeft -= 0.1;
+        if (armLeft > 0) {
+          timerBadge.textContent = `Travando: ${armLeft.toFixed(1)}s`;
+        } else {
+          clearInterval(armInterval);
+          armInterval = null;
+          startBurning();
+        }
+      }, 100);
+    }
+
+    function startBurning() {
+      if (touches.size < 2) {
+        scheduleArming();
+        return;
+      }
+      state = 'burning';
+      let burnLeft = 3.0;
+      timerBadge.classList.remove('hidden');
+      timerBadge.style.background = 'rgba(255, 46, 99, 0.28)';
+      timerBadge.style.borderColor = 'rgba(255, 46, 99, 0.75)';
+      timerBadge.textContent = `🔥 ${burnLeft.toFixed(1)}s`;
+      statusEl.innerHTML = `<h3>🔥 BATATA QUENTE!</h3><p>Não tire o dedo ainda...</p>`;
+
+      const hop = () => {
+        const ids = Array.from(touches.keys());
+        if (ids.length === 0) return;
+        touches.forEach(t => {
+          t.el.classList.remove('hot');
+          t.el.textContent = '🥔';
+        });
+        currentHotId = pickRandom(ids);
+        const chosen = touches.get(currentHotId);
+        if (chosen) {
+          chosen.el.classList.add('hot');
+          chosen.el.textContent = '🔥';
+        }
+      };
+
+      hop();
+      burnInterval = setInterval(hop, 160);
+
+      burnCountdownInterval = setInterval(() => {
+        burnLeft -= 0.1;
+        if (burnLeft > 0) {
+          timerBadge.textContent = `🔥 ${burnLeft.toFixed(1)}s`;
+        } else {
+          clearTimers();
+          state = 'finished';
+          timerBadge.textContent = '💥 0.0s';
+          const ids = Array.from(touches.keys());
+          const loserId = ids.includes(currentHotId) ? currentHotId : pickRandom(ids);
+
+          touches.forEach((t, id) => {
+            if (id === loserId) {
+              t.el.classList.remove('hot');
+              t.el.classList.add('boom');
+              t.el.textContent = '🔥';
+            } else {
+              t.el.classList.remove('hot');
+              t.el.textContent = '🥔';
+              t.el.style.opacity = '0.35';
+            }
+          });
+
+          statusEl.innerHTML = `<h3>💥 EXPLODIU!</h3><p>O fogo parou! Tirem todos os dedos da tela para resetar.</p>`;
+        }
+      }, 100);
+    }
+
+    function handleTouchStart(e) {
+      e.preventDefault();
+      if (state === 'finished') return;
+
+      for (const t of e.changedTouches) {
+        if (!touches.has(t.identifier)) {
+          const puck = document.createElement('div');
+          puck.className = 'finger-puck';
+          puck.textContent = '🥔';
+          updatePosition(puck, t.clientX, t.clientY);
+          arena.appendChild(puck);
+          touches.set(t.identifier, { el: puck });
+        }
+      }
+
+      if (state === 'waiting' || state === 'arming') {
+        scheduleArming();
+      }
+    }
+
+    function handleTouchMove(e) {
+      e.preventDefault();
+      for (const t of e.changedTouches) {
+        const item = touches.get(t.identifier);
+        if (item) {
+          updatePosition(item.el, t.clientX, t.clientY);
+        }
+      }
+    }
+
+    function handleTouchEnd(e) {
+      e.preventDefault();
+      for (const t of e.changedTouches) {
+        const item = touches.get(t.identifier);
+        if (item) {
+          item.el.remove();
+          touches.delete(t.identifier);
+        }
+      }
+
+      if (touches.size === 0) {
+        clearTimers();
+        state = 'waiting';
+        timerBadge.classList.add('hidden');
+        statusEl.innerHTML = `<h3>Encostem os dedos na tela!</h3><p>Cada dedo vira uma batata. Quando parar de entrar dedos por 3s, o fogo pula por 3s e explode em um!</p>`;
+        return;
+      }
+
+      if (state === 'arming') {
+        scheduleArming();
+      }
+    }
+
+    arena.addEventListener('touchstart', handleTouchStart, { passive: false });
+    arena.addEventListener('touchmove', handleTouchMove, { passive: false });
+    arena.addEventListener('touchend', handleTouchEnd, { passive: false });
+    arena.addEventListener('touchcancel', handleTouchEnd, { passive: false });
+
+    hotPotatoCleanup = () => {
+      clearTimers();
+      arena.removeEventListener('touchstart', handleTouchStart);
+      arena.removeEventListener('touchmove', handleTouchMove);
+      arena.removeEventListener('touchend', handleTouchEnd);
+      arena.removeEventListener('touchcancel', handleTouchEnd);
+    };
+  }
+
+  // --- GAME 7: QUEM BEBE É O... ---
+  function renderQuemBebe() {
+    const stage = document.getElementById('screenGame');
+    const plist = getActivePlayers();
+    const themeNames = Object.keys(DATA.quemBebeTemas);
+    const chosenTheme = pickRandom(themeNames);
+    const pool = shuffle(DATA.quemBebeTemas[chosenTheme]);
+
+    const rows = plist.map((player, idx) => {
+      const item = pool[idx % pool.length];
+      return `
+        <div class="assign-item">
+          <span>${escapeHtml(player.name)} é um(a)</span>
+          <strong>${escapeHtml(item)}</strong>
+        </div>
+      `;
+    }).join('');
+
+    stage.innerHTML = `
+      <div class="prompt-card" style="justify-content:flex-start; padding-top:54px;">
+        <span class="prompt-tag">TEMA: ${escapeHtml(chosenTheme.toUpperCase())}</span>
+        <div class="prompt-sub" style="margin-top:0; margin-bottom:6px;">Memorizem seus personagens e façam o jogo na roda!</div>
+        <div class="assign-list">${rows}</div>
+      </div>
+      <div class="controls">
+        <button class="btn btn-primary" onclick="renderQuemBebe()">🔄 Sortear novo tema e itens</button>
+      </div>
+    `;
+  }
+
+  // Init
+  renderPlayers();
+</script>
+</body>
+</html>
