@@ -181,6 +181,12 @@
     gap: 6px;
   }
 
+  .empty-players-hint {
+    font-size: 0.82rem;
+    color: var(--muted);
+    font-style: italic;
+  }
+
   .chip {
     background: var(--surface-2);
     border: 1px solid var(--border);
@@ -297,7 +303,7 @@
   }
 
   .prompt-text {
-    font-size: 1.38rem;
+    font-size: 1.35rem;
     font-weight: 700;
     line-height: 1.4;
     margin-top: 12px;
@@ -490,15 +496,13 @@
     gap: 12px;
   }
 
-  .helper-chip {
+  .suggestion-note {
     background: var(--surface-2);
     border: 1px solid var(--border);
     color: var(--muted);
     padding: 10px 12px;
     border-radius: 12px;
     font-size: 0.84rem;
-    text-align: left;
-    cursor: pointer;
     line-height: 1.35;
   }
 
@@ -548,7 +552,7 @@
           <option value="bi">Bissexual / Pan</option>
         </select>
         <div class="full-row">
-          <input type="text" id="playerNameInput" placeholder="Nome do jogador (ex: Pedro, Ana...)" maxlength="18" onkeydown="if(event.key==='Enter') addPlayer()">
+          <input type="text" id="playerNameInput" placeholder="Nome do jogador..." maxlength="18" onkeydown="if(event.key==='Enter') addPlayer()">
           <button class="btn-icon" style="background: var(--primary); border:none; white-space:nowrap;" onclick="addPlayer()">+ Add</button>
         </div>
       </div>
@@ -560,7 +564,7 @@
         <div class="game-emoji">🍻</div>
         <div class="game-info">
           <h3>1. Eu Nunca</h3>
-          <p>Frases íntimas e picantes para descobrir segredos e histórias da roda.</p>
+          <p>40 frases íntimas e picantes para descobrir segredos e histórias da roda.</p>
         </div>
       </button>
 
@@ -568,7 +572,7 @@
         <div class="game-emoji">👉</div>
         <div class="game-info">
           <h3>2. Quem é Mais Provável?</h3>
-          <p>Apontem juntos quem combina mais com cada situação sem filtro.</p>
+          <p>40 perguntas sem filtro com timer de 3s para apontarem juntos.</p>
         </div>
       </button>
 
@@ -576,7 +580,7 @@
         <div class="game-emoji">🔥</div>
         <div class="game-info">
           <h3>3. Verdade ou Desafio</h3>
-          <p>Perguntas diretas e desafios compatíveis com a sexualidade de cada um.</p>
+          <p>40 verdades e desafios compatíveis com a sexualidade de cada um.</p>
         </div>
       </button>
 
@@ -592,7 +596,7 @@
         <div class="game-emoji">🤫</div>
         <div class="game-info">
           <h3>5. Confissão Anônima</h3>
-          <p>Envie segredos quentes, finja ser impostor no debate e revele no final.</p>
+          <p>Envie segredos (ou deixe em branco), finja ser impostor no debate e revele no final.</p>
         </div>
       </button>
 
@@ -619,17 +623,12 @@
 </main>
 
 <script>
-  // --- STATE ---
-  let players = [
-    { name: 'Pedro', gender: 'H', orientation: 'hetero' },
-    { name: 'Ana', gender: 'M', orientation: 'hetero' },
-    { name: 'Lucas', gender: 'H', orientation: 'bi' },
-    { name: 'Mari', gender: 'M', orientation: 'bi' }
-  ];
+  // --- STATE (SEM JOGADORES INICIAIS DE EXEMPLO) ---
+  let players = [];
   let currentGame = null;
   let activeInterval = null;
 
-  // Decks
+  // Decks (40 Eu Nunca, 40 Quem é Mais Provável, 40 Verdades ou Desafios)
   const DATA = {
     euNunca: [
       "Eu nunca fiquei com duas pessoas no mesmo dia e escondi isso de ambas.",
@@ -643,7 +642,35 @@
       "Eu nunca fingi demência no dia seguinte para evitar falar com alguém que fiquei.",
       "Eu nunca mantive um esquema fixo só por carência ou tesão sem querer nada sério.",
       "Eu nunca tive um sonho erótico com alguém desta roda.",
-      "Eu nunca fiquei com alguém comprometido sabendo da situação."
+      "Eu nunca fiquei com alguém comprometido sabendo da situação.",
+      "Eu nunca transei no carro em um lugar onde passava gente perto.",
+      "Eu nunca beijei mais de três pessoas na mesma noite ou festa.",
+      "Eu nunca fui para o motel ou casa de alguém sem nem saber o sobrenome da pessoa.",
+      "Eu nunca gravei ou deixei gravarem um momento íntimo meu.",
+      "Eu nunca mandei nudes logo nos primeiros minutos de conversa.",
+      "Eu nunca fiquei com ex de amigo(a) ou conhecido(a) próximo.",
+      "Eu nunca fingi prazer ou orgasmo só para a transa acabar mais rápido.",
+      "Eu nunca transei na praia, piscina ou cachoeira.",
+      "Eu nunca acordei na cama de alguém sem lembrar direito como fui parar lá.",
+      "Eu nunca usei algum acessório, fantasia ou brinquedo na hora H.",
+      "Eu nunca fiquei com duas pessoas da mesma família ou do mesmo grupo de amigos.",
+      "Eu nunca saí escondido de madrugada da casa de alguém para não ter que tomar café da manhã junto.",
+      "Eu nunca tive vontade de repetir a dose com alguém que jurei que nunca mais pegaria.",
+      "Eu nunca beijei alguém só por aposta ou pressão da roda.",
+      "Eu nunca transei enquanto tinha outras pessoas dormindo no mesmo quarto ou na sala ao lado.",
+      "Eu nunca recebi ou mandei mensagem 'tá acordado(a)?' depois das 3h da manhã e fui direto encontrar.",
+      "Eu nunca me arrependi no exato segundo em que tirei a roupa com alguém.",
+      "Eu nunca tive uma recaída pesada com ex meses depois de jurar que tinha superado.",
+      "Eu nunca fui flagrado(a) por familiares ou colegas no meio de um momento íntimo.",
+      "Eu nunca fiquei com alguém muito mais velho ou muito mais novo só pela curiosidade.",
+      "Eu nunca troquei o nome da pessoa na hora do beijo ou na cama.",
+      "Eu nunca fiquei com alguém em banheiro de festa, bar ou balada.",
+      "Eu nunca escondi uma marca no pescoço ou no corpo para ninguém perguntar quem fez.",
+      "Eu nunca dei em cima de alguém que estava acompanhado(a) no mesmo rolê.",
+      "Eu nunca fiz sexo casual no primeiro encontro em menos de uma hora de conversa.",
+      "Eu nunca menti sobre com quantas pessoas já fiquei ou transei.",
+      "Eu nunca stalkeei o perfil do(a) atual de alguém que eu já peguei.",
+      "Eu nunca saí de um encontro direto para encontrar outra pessoa na mesma noite."
     ],
     maisProvavel: [
       "Quem é mais provável de pegar duas pessoas próximas sem elas saberem?",
@@ -655,32 +682,86 @@
       "Quem é mais provável de esquecer o nome de quem acabou de beijar?",
       "Quem é mais provável de ter o histórico mais proibido ou estranho do grupo?",
       "Quem é mais provável de mandar um 'tá acordado(a)?' às 3h da manhã e se arrepender às 8h?",
-      "Quem é mais provável de se envolver em um triângulo amoroso?"
+      "Quem é mais provável de se envolver em um triângulo amoroso?",
+      "Quem é mais provável de topar um ménage sem pensar duas vezes?",
+      "Quem é mais provável de se apaixonar depois de uma única ficada casual?",
+      "Quem é mais provável de mandar nude para a pessoa errada no WhatsApp?",
+      "Quem é mais provável de ser flagrado(a) transando em lugar público?",
+      "Quem é mais provável de ter um contatinho secreto em cada bairro da cidade?",
+      "Quem é mais provável de voltar com ex mesmo sabendo que vai dar errado?",
+      "Quem é mais provável de beijar alguém desta roda antes da noite acabar?",
+      "Quem é mais provável de fazer a maior cara de santo(a), mas ser o(a) mais safado(a)?",
+      "Quem é mais provável de dar ghosting logo depois de uma noite incrível?",
+      "Quem é mais provável de aceitar um desafio absurdo só para não pagar de medroso(a)?",
+      "Quem é mais provável de ter uma pasta oculta cheia de fotos comprometidas no celular?",
+      "Quem é mais provável de ficar com alguém só pela beleza mesmo sabendo que a pessoa é insuportável?",
+      "Quem é mais provável de arrumar confusão por causa de ciúme em festa?",
+      "Quem é mais provável de casar com alguém que conheceu numa balada ou rolê aleatório?",
+      "Quem é mais provável de inventar uma desculpa esfarrapada para sair mais cedo e ir ver contatinho?",
+      "Quem é mais provável de já ter ficado com alguém daqui em segredo?",
+      "Quem é mais provável de gastar dinheiro com motel caro numa terça-feira aleatória?",
+      "Quem é mais provável de mandar áudio bêbado declarando coisas que não devia?",
+      "Quem é mais provável de ter o fetiche mais inesperado do grupo?",
+      "Quem é mais provável de pegar o(a) crush de alguém da roda sem querer (ou querendo)?",
+      "Quem é mais provável de dormir no meio do rolê depois de beber demais?",
+      "Quem é mais provável de manter três esquemas ao mesmo tempo sem nenhum desconfiar?",
+      "Quem é mais provável de propor um jogo mais pesado quando todo mundo já estiver alto?",
+      "Quem é mais provável de fugir de compromisso sério a qualquer custo?",
+      "Quem é mais provável de já ter usado app de pegação escondido?",
+      "Quem é mais provável de fazer drama depois de beber e no dia seguinte fingir que nada aconteceu?",
+      "Quem é mais provável de se envolver com alguém do trabalho ou da faculdade em segredo?",
+      "Quem é mais provável de aceitar uma viagem de última hora com alguém que acabou de conhecer?",
+      "Quem é mais provável de contar um segredo do grupo sem querer quando estiver bêbado(a)?",
+      "Quem é mais provável de sair deste rolê direto para a casa de alguém?"
     ],
+    // Total: 20 Verdades + 20 Desafios = 40 cartas de Verdade ou Desafio
     verdadesSolo: [
       "Qual foi a coisa mais ousada que você já fez na cama e nunca contou aqui?",
       "Qual é a fantasia ou fetiche que você tem curiosidade de testar?",
       "Qual foi a situação mais constrangedora ou engraçada que já aconteceu com você na cama?",
       "Você já sentiu atração por alguém que, em tese, deveria ser proibido para você?",
-      "Qual segredo íntimo você nunca contou para ninguém desta roda?"
+      "Qual segredo íntimo você nunca contou para ninguém desta roda?",
+      "Qual foi o lugar mais inusitado onde você já transou ou quase foi pego(a)?",
+      "Qual é a coisa que mais te dá tesão na hora H e pouca gente sabe?",
+      "Você já ficou com alguém desta roda ou já teve vontade real disso? Quem?",
+      "Qual foi a maior mentira que você inventou para esconder com quem estava saindo?",
+      "Qual foi a pior experiência na cama que você já teve e por quê?",
+      "Se pudesse repetir uma noite com alguém do seu passado sem consequências, quem seria?",
+      "O que faz você perder totalmente o interesse por alguém na hora H?"
     ],
     verdadesPair: [
-      "Entre as pessoas aqui que combinam com você, quem você daria um beijo agora? (Sugestão: {alvo})",
+      "Entre as pessoas aqui que combinam com você, quem você daria um beijo agora? (Alvo: {alvo})",
       "Se tivesse que escolher {alvo} para uma noite sem compromisso, você toparia? Por quê?",
-      "Você acha que {alvo} beija bem ou tem pegada?"
+      "Você acha que {alvo} beija bem ou tem pegada?",
+      "O que mais chama sua atenção fisicamente em {alvo}?",
+      "Se vocês dois ficassem presos num quarto por uma noite, o que você acha que aconteceria com {alvo}?",
+      "De 0 a 10, qual nota você dá para a química entre você e {alvo}?",
+      "Qual seria o primeiro movimento que você faria para conquistar {alvo}?",
+      "Você já olhou para {alvo} com segundas intenções alguma vez?"
     ],
     desafiosSolo: [
       "Mostre a última conversa apimentada ou flerte que você teve (pode tampar o nome).",
       "Deixe alguém da roda escolher uma foto recente da sua galeria para mostrar ao grupo.",
       "Mande um áudio de 5 segundos para um contato escolhido pelo grupo dizendo: 'Tô pensando naquilo ainda...'.",
-      "Conte em detalhes como seria seu encontro perfeito sem censura."
+      "Conte em detalhes como seria seu encontro perfeito sem censura.",
+      "Mostre suas últimas pesquisas no Instagram ou histórico recente.",
+      "Tire uma peça de roupa ou acessório (relógio, tênis, casaco ou blusa) até o fim da rodada.",
+      "Imite como você reage quando está muito a fim de alguém no rolê.",
+      "Deixe a pessoa à sua direita mandar um emoji sugestivo para o segundo contato do seu WhatsApp.",
+      "Fale qual foi sua maior loucura sexual em menos de 15 segundos sem gaguejar.",
+      "Mande um 'oi, sumido(a)' para alguém que o grupo escolher da sua lista de conversas."
     ],
     desafiosPair: [
       "Dê um beijo em {alvo}.",
       "Dê um beijo no pescoço de {alvo}.",
       "Sussurre no ouvido de {alvo} o que mais te atrai fisicamente nela(e).",
       "Faça uma encarada de 15 segundos bem de perto sem rir com {alvo}.",
-      "Faça uma massagem de 30 segundos nos ombros de {alvo}."
+      "Faça uma massagem de 30 segundos nos ombros de {alvo}.",
+      "Dê uma mordida leve no ombro ou pescoço de {alvo}.",
+      "Sente no colo de {alvo} (ou vice-versa) até a próxima jogada.",
+      "Deixe {alvo} escolher onde você deve dar um beijo nele(a) (rosto, pescoço ou boca).",
+      "Faça um elogio bem safado no ouvido de {alvo} sem deixar os outros ouvirem.",
+      "Troque de lugar e fique colado(a) com {alvo} pelas próximas duas rodadas."
     ],
     quemBebeTemas: {
       "Animais": ["Foca", "Formiga", "Capivara", "Lobo", "Flamingo", "Tamanduá", "Pinguim", "Camaleão", "Gorila", "Coruja", "Tubarão", "Preguiça"],
@@ -691,11 +772,11 @@
   };
 
   // Runtime state per game
-  let deckIndices = { euNunca: [], maisProvavel: [] };
+  let deckIndices = { euNunca: [], maisProvavel: [], verdades: [], desafios: [] };
   let vdQueue = [];
   let vdCurrentPlayer = null;
   let roletaState = { phase: 'collect', playerIdx: 0, qNum: 1, pool: [], currentItem: null };
-  let confissaoState = { phase: 'collect', list: [], idx: 0 };
+  let confissaoState = { phase: 'collect', list: [], blankCount: 0, idx: 0 };
   let hotPotatoCleanup = null;
 
   // --- COMPATIBILITY LOGIC (GENDER + ORIENTATION) ---
@@ -729,6 +810,10 @@
   function renderPlayers() {
     const container = document.getElementById('playersList');
     document.getElementById('playerCount').textContent = players.length;
+    if (players.length === 0) {
+      container.innerHTML = `<span class="empty-players-hint">Nenhum jogador adicionado ainda.</span>`;
+      return;
+    }
     container.innerHTML = players.map((p, i) => `
       <span class="chip">
         ${escapeHtml(p.name)} <small>(${formatBadge(p)})</small>
@@ -838,7 +923,7 @@
       roletaState = { phase: 'collect', playerIdx: 0, qNum: 1, pool: [], currentItem: null };
       renderRoleta();
     } else if (currentGame === 'confissao') {
-      confissaoState = { phase: 'collect', list: [], idx: 0 };
+      confissaoState = { phase: 'collect', list: [], blankCount: 0, idx: 0 };
       renderConfissao();
     } else if (currentGame === 'batataQuente') {
       renderBatataQuente();
@@ -847,14 +932,14 @@
     }
   }
 
-  // --- GAME 1: EU NUNCA ---
+  // --- GAME 1: EU NUNCA (40 CARTAS) ---
   function renderEuNunca() {
     const stage = document.getElementById('screenGame');
     if (deckIndices.euNunca.length === 0) {
       stage.innerHTML = `
         <div class="prompt-card">
           <span class="prompt-tag">FIM DO BARALHO</span>
-          <div class="prompt-text">Todas as cartas desta rodada já saíram!</div>
+          <div class="prompt-text">Todas as 40 cartas desta rodada já saíram!</div>
           <div class="prompt-sub">Toque abaixo para embaralhar tudo de novo.</div>
         </div>
         <div class="controls">
@@ -880,7 +965,7 @@
     `;
   }
 
-  // --- GAME 2: QUEM É MAIS PROVÁVEL (COM TIMER DE 3 SEGUNDOS) ---
+  // --- GAME 2: QUEM É MAIS PROVÁVEL (40 PERGUNTAS + TIMER DE 3 SEGUNDOS) ---
   function renderMaisProvavel() {
     clearActiveIntervals();
     const stage = document.getElementById('screenGame');
@@ -888,7 +973,7 @@
       stage.innerHTML = `
         <div class="prompt-card">
           <span class="prompt-tag">FIM DO BARALHO</span>
-          <div class="prompt-text">Todas as perguntas já saíram!</div>
+          <div class="prompt-text">Todas as 40 perguntas já saíram!</div>
           <div class="prompt-sub">Toque abaixo para embaralhar novamente.</div>
         </div>
         <div class="controls">
@@ -944,7 +1029,7 @@
     }, 1000);
   }
 
-  // --- GAME 3: VERDADE OU DESAFIO (FILA ALEATÓRIA TODOS JOGAM + COMPATIBILIDADE + SEM TROCA GRÁTIS) ---
+  // --- GAME 3: VERDADE OU DESAFIO (40 CARTAS TOTAL: 20 VERDADES + 20 DESAFIOS) ---
   function nextVerdadeDesafioTurn() {
     if (vdQueue.length === 0) {
       vdQueue = shuffle([...getActivePlayers()]);
@@ -1091,21 +1176,24 @@
     renderRoleta();
   }
 
-  // --- GAME 5: CONFISSÃO ANÔNIMA ---
+  // --- GAME 5: CONFISSÃO ANÔNIMA (COM OPÇÃO DE DEIXAR EM BRANCO E SEM BOTÃO DE USAR SUGESTÃO) ---
   function renderConfissao() {
     const stage = document.getElementById('screenGame');
-    const fixedSuggestion = "Eu já transei com gêmeos ao mesmo tempo.";
+    const totalSubmissions = confissaoState.list.length + confissaoState.blankCount;
 
     if (confissaoState.phase === 'collect') {
       stage.innerHTML = `
         <div class="form-box">
-          <span class="badge-18" style="align-self:flex-start;">CONFISSÕES ENVIADAS: ${confissaoState.list.length}</span>
+          <span class="badge-18" style="align-self:flex-start;">PARTICIPANTES QUE JÁ PASSARAM: ${totalSubmissions}</span>
           <h3>Escreva uma confissão anônima</h3>
-          <p style="color:var(--muted); font-size:0.88rem;">Escreva um segredo real, uma história íntima ou algo ousado que ninguém da roda sabe. Passe o celular e ao enviar o texto some na hora.</p>
-          <button class="helper-chip" onclick="fillConfissaoHint('${escapeHtml(fixedSuggestion)}')">💡 Sugestão: "${escapeHtml(fixedSuggestion)}" (toque para usar)</button>
+          <p style="color:var(--muted); font-size:0.88rem;">Escreva um segredo real, uma história íntima ou algo ousado que ninguém da roda sabe. Se não quiser confessar nada agora, você pode deixar em branco e passar o celular.</p>
+          <div class="suggestion-note">
+            💡 Exemplo de inspiração: <em>"Eu já transei com gêmeos ao mesmo tempo."</em>
+          </div>
           <textarea id="confissaoInput" rows="4" placeholder="Digite sua confissão ou segredo aqui..."></textarea>
           <button class="btn btn-primary" onclick="addConfissao()">Enviar anonimamente</button>
-          ${confissaoState.list.length >= 2 ? `<button class="btn btn-accent" onclick="revealConfissoes()">Misturar e ler confissões (${confissaoState.list.length})</button>` : ''}
+          <button class="btn btn-secondary" onclick="skipConfissaoBlank()">Deixar em branco e passar</button>
+          ${confissaoState.list.length >= 1 ? `<button class="btn btn-accent" onclick="revealConfissoes()">Misturar e ler confissões (${confissaoState.list.length})</button>` : ''}
         </div>
       `;
     } else {
@@ -1132,17 +1220,16 @@
     }
   }
 
-  function fillConfissaoHint(text) {
-    const el = document.getElementById('confissaoInput');
-    el.value = text;
-    el.focus();
-  }
-
   function addConfissao() {
     const el = document.getElementById('confissaoInput');
     const val = el.value.trim();
     if (!val) return;
     confissaoState.list.push(val);
+    renderConfissao();
+  }
+
+  function skipConfissaoBlank() {
+    confissaoState.blankCount++;
     renderConfissao();
   }
 
@@ -1176,7 +1263,7 @@
     const timerBadge = document.getElementById('touchTimerBadge');
 
     const touches = new Map();
-    let state = 'waiting'; // waiting | arming | burning | finished
+    let state = 'waiting';
     let armInterval = null;
     let burnInterval = null;
     let burnCountdownInterval = null;
@@ -1389,3 +1476,4 @@
 </script>
 </body>
 </html>
+
