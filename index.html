@@ -491,7 +491,6 @@
     justify-content: center;
     text-align: center;
     padding: 20px;
-    transition: min-height 0.2s ease;
   }
 
   .touch-arena.full-arena {
@@ -1634,6 +1633,14 @@
     let burnCountdownInterval = null;
     let currentHotId = null;
 
+    function updateAllPositions() {
+      const rect = arena.getBoundingClientRect();
+      touches.forEach(item => {
+        item.el.style.left = (item.clientX - rect.left) + 'px';
+        item.el.style.top = (item.clientY - rect.top) + 'px';
+      });
+    }
+
     function syncRulesVisibility() {
       if (touches.size > 0) {
         rulesBox.classList.add('hidden');
@@ -1642,6 +1649,8 @@
         rulesBox.classList.remove('hidden');
         arena.classList.remove('full-arena');
       }
+      // Recalcula imediatamente após a mudança de layout para a batata nascer exatamente sob o dedo
+      updateAllPositions();
     }
 
     function clearTimers() {
@@ -1651,12 +1660,6 @@
       armInterval = null;
       burnInterval = null;
       burnCountdownInterval = null;
-    }
-
-    function updatePosition(puck, clientX, clientY) {
-      const rect = arena.getBoundingClientRect();
-      puck.style.left = (clientX - rect.left) + 'px';
-      puck.style.top = (clientY - rect.top) + 'px';
     }
 
     function scheduleArming() {
@@ -1759,13 +1762,14 @@
           const puck = document.createElement('div');
           puck.className = 'finger-puck';
           puck.textContent = '🥔';
-          updatePosition(puck, t.clientX, t.clientY);
           arena.appendChild(puck);
-          touches.set(t.identifier, { el: puck });
+          touches.set(t.identifier, { el: puck, clientX: t.clientX, clientY: t.clientY });
         }
       }
 
+      // Esconde as regras primeiro e posiciona usando as coordenadas já atualizadas da arena
       syncRulesVisibility();
+
       if (state === 'waiting' || state === 'arming') {
         scheduleArming();
       }
@@ -1776,9 +1780,11 @@
       for (const t of e.changedTouches) {
         const item = touches.get(t.identifier);
         if (item) {
-          updatePosition(item.el, t.clientX, t.clientY);
+          item.clientX = t.clientX;
+          item.clientY = t.clientY;
         }
       }
+      updateAllPositions();
     }
 
     function handleTouchEnd(e) {
@@ -1871,3 +1877,4 @@
 </script>
 </body>
 </html>
+
