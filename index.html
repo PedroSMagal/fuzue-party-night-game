@@ -476,9 +476,21 @@
   }
 
   /* Multi-touch Hot Potato Canvas */
+  .batata-rules-box {
+    margin-top: 0;
+    transition: padding 0.25s ease, min-height 0.25s ease, font-size 0.25s ease, line-height 0.25s ease, background 0.25s ease, border-color 0.25s ease;
+  }
+
+  .batata-rules-box.expanded-for-touches {
+    background: rgba(255, 158, 0, 0.15);
+    border-color: rgba(255, 158, 0, 0.55);
+    font-size: 0.94rem;
+    line-height: 1.5;
+  }
+
   .touch-arena {
     flex: 1;
-    min-height: 410px;
+    min-height: 360px;
     background: radial-gradient(circle at center, #1e1833 0%, #100d1a 100%);
     border: 2px dashed rgba(255, 255, 255, 0.16);
     border-radius: 26px;
@@ -491,6 +503,7 @@
     justify-content: center;
     text-align: center;
     padding: 20px;
+    transition: min-height 0.25s ease;
   }
 
   .touch-timer-badge {
@@ -1602,11 +1615,13 @@
   // --- GAME 6: BATATA QUENTE ---
   function renderBatataQuente() {
     const stage = document.getElementById('screenGame');
+    const defaultRulesHtml = `
+      📖 <strong>Como jogar:</strong> Todos os jogadores encostam <strong>1 dedo na tela</strong> ao mesmo tempo. Assim que parar de entrar dedos por 3 segundos, o fogo começa a pular entre os dedos por 3 segundos e explode em um só — <strong>quem ficar com o fogo bebe!</strong><br><br>
+      💡 <strong>Exemplo:</strong> 4 amigos encostam o dedo → aparecem 4 batatas 🥔 → o fogo 🔥 pula rápido e para no dedo do Pedro → <strong>Pedro bebe!</strong>
+    `;
+
     stage.innerHTML = `
-      <div class="rules-callout" style="margin-top:0;">
-        📖 <strong>Como jogar:</strong> Todos os jogadores encostam <strong>1 dedo na tela</strong> ao mesmo tempo. Assim que parar de entrar dedos por 3 segundos, o fogo começa a pular entre os dedos por 3 segundos e explode em um só — <strong>quem ficar com o fogo bebe!</strong><br><br>
-        💡 <strong>Exemplo:</strong> 4 amigos encostam o dedo → aparecem 4 batatas 🥔 → o fogo 🔥 pula rápido e para no dedo do Pedro → <strong>Pedro bebe!</strong>
-      </div>
+      <div id="batataRulesBox" class="rules-callout batata-rules-box">${defaultRulesHtml}</div>
       <div id="touchArena" class="touch-arena">
         <div id="touchTimerBadge" class="touch-timer-badge hidden">3.0s</div>
         <div id="touchStatus" class="touch-status">
@@ -1616,16 +1631,60 @@
       </div>
     `;
 
+    const rulesBox = document.getElementById('batataRulesBox');
     const arena = document.getElementById('touchArena');
     const statusEl = document.getElementById('touchStatus');
     const timerBadge = document.getElementById('touchTimerBadge');
 
     const touches = new Map();
+    let maxTouchesInRound = 0;
     let state = 'waiting';
     let armInterval = null;
     let burnInterval = null;
     let burnCountdownInterval = null;
     let currentHotId = null;
+
+    function syncRulesBoxWithTouches() {
+      const activeCount = touches.size;
+      if (activeCount > maxTouchesInRound) {
+        maxTouchesInRound = activeCount;
+      }
+
+      if (activeCount === 0 && state === 'waiting') {
+        maxTouchesInRound = 0;
+        rulesBox.classList.remove('expanded-for-touches');
+        rulesBox.style.minHeight = '';
+        rulesBox.style.padding = '';
+        arena.style.minHeight = '360px';
+        rulesBox.innerHTML = defaultRulesHtml;
+        return;
+      }
+
+      const capacityCount = Math.max(activeCount, maxTouchesInRound);
+      rulesBox.classList.add('expanded-for-touches');
+      // Cresce progressivamente conforme mais dedos encostam na rodada para acomodar todos
+      const grownMinHeight = Math.min(280, 96 + capacityCount * 24);
+      const grownPadding = Math.min(24, 14 + capacityCount * 2);
+      rulesBox.style.minHeight = grownMinHeight + 'px';
+      rulesBox.style.padding = `${grownPadding}px 16px`;
+      arena.style.minHeight = Math.max(250, 420 - capacityCount * 18) + 'px';
+
+      const slots = Array.from({ length: capacityCount }, (_, i) => {
+        const occupied = i < activeCount;
+        return `<span style="display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border-radius:999px;background:${occupied ? 'rgba(255,158,0,0.24)' : 'rgba(255,255,255,0.06)'};border:1px solid ${occupied ? 'rgba(255,158,0,0.65)' : 'rgba(255,255,255,0.14)'};color:${occupied ? '#fff' : 'var(--muted)'};font-weight:700;font-size:0.8rem;">${occupied ? '🥔' : '✋'} Jogador ${i + 1}</span>`;
+      }).join(' ');
+
+      rulesBox.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+          <strong>👥 Espaço da rodada: até ${capacityCount} ${capacityCount === 1 ? 'jogador' : 'jogadores'}</strong>
+          <span style="font-size:0.78rem;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,0.1);">${activeCount} ${activeCount === 1 ? 'dedo' : 'dedos'} agora</span>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">${slots}</div>
+        <div style="font-size:0.83rem;color:#ffe0a8;">
+          Segurem na tela! Quando ninguém estiver mais apertando, as regras completas voltam.
+        </div>
+      `;
+    }
 
     function clearTimers() {
       clearInterval(armInterval);
@@ -1644,6 +1703,7 @@
 
     function scheduleArming() {
       clearTimers();
+      syncRulesBoxWithTouches();
       if (touches.size < 2) {
         state = 'waiting';
         timerBadge.classList.add('hidden');
@@ -1679,6 +1739,7 @@
         return;
       }
       state = 'burning';
+      syncRulesBoxWithTouches();
       let burnLeft = 3.0;
       timerBadge.classList.remove('hidden');
       timerBadge.style.background = 'rgba(255, 46, 99, 0.28)';
@@ -1747,6 +1808,7 @@
         }
       }
 
+      syncRulesBoxWithTouches();
       if (state === 'waiting' || state === 'arming') {
         scheduleArming();
       }
@@ -1776,10 +1838,12 @@
         clearTimers();
         state = 'waiting';
         timerBadge.classList.add('hidden');
+        syncRulesBoxWithTouches();
         statusEl.innerHTML = `<h3>Encostem os dedos na tela!</h3><p>Cada dedo vira uma batata. Quando parar de entrar dedos por 3s, o fogo pula por 3s e explode em um!</p>`;
         return;
       }
 
+      syncRulesBoxWithTouches();
       if (state === 'arming') {
         scheduleArming();
       }
