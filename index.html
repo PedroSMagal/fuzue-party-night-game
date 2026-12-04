@@ -725,9 +725,12 @@
           <option value="homo">Homossexual</option>
           <option value="bi">Bissexual / Pan</option>
         </select>
-        <select id="playerStatusInput" class="full-row" aria-label="Estado Civil">
+        <select id="playerStatusInput" class="full-row" aria-label="Estado Civil" onchange="onStatusChange()">
           <option value="solteiro">Status: Solteiro(a)</option>
           <option value="casado">Status: Casado(a) / Comprometido(a)</option>
+        </select>
+        <select id="playerPartnerInput" class="full-row hidden" aria-label="Parceiro(a) na roda">
+          <option value="">Parceiro(a): Não está na roda</option>
         </select>
         <div class="full-row">
           <input type="text" id="playerNameInput" placeholder="Digite o nome do jogador..." maxlength="18" onkeydown="if(event.key==='Enter') addPlayer()">
@@ -841,7 +844,7 @@
       "Eu nunca fiquei com alguém só para fazer ciúme em outra pessoa.",
       "Eu nunca transei em um lugar tão arriscado que um barulho mínimo entregaria tudo.",
       "Eu nunca mandei foto ou mensagem picante achando que estava falando com outra pessoa.",
-      "Eu nunca tive vontade de ficar com alguém que está nesta roda num momento totalmente fora de hora.",
+      "Eu nunca tive vontade de ficar com alguém que está nesta roda.",
       "Eu nunca inventei uma desculpa para ir embora logo depois de transar.",
       "Eu nunca guardei um segredo sexual ou de pegação de alguém daqui até hoje.",
       "Eu nunca fingi demência no dia seguinte para evitar falar com alguém que fiquei.",
@@ -863,7 +866,7 @@
       "Eu nunca tive vontade de repetir a dose com alguém que jurei que nunca mais pegaria.",
       "Eu nunca beijei alguém só por aposta ou pressão da roda.",
       "Eu nunca transei enquanto tinha outras pessoas dormindo no mesmo quarto ou na sala ao lado.",
-      "Eu nunca recebi ou mandei mensagem 'tá acordado(a)?' depois das 3h da manhã e fui direto encontrar.",
+      "Eu nunca recebi ou mandei mensagem 'tá acordado(a)?' depois das 3h da manhã e fui encontrar a pessoa.",
       "Eu nunca me arrependi no exato segundo em que tirei a roupa com alguém.",
       "Eu nunca tive uma recaída pesada com ex meses depois de jurar que tinha superado.",
       "Eu nunca fui flagrado(a) por familiares ou colegas no meio de um momento íntimo.",
@@ -882,7 +885,7 @@
       "Eu nunca transei sem tirar toda a roupa porque estávamos com pressa demais.",
       "Eu nunca fiz strip-tease ou dança sensual para alguém.",
       "Eu nunca usei gelo, comida ou bebida na hora H.",
-      "Eu nunca fiquei com alguém só porque a pessoa dirigia um carro legal ou tinha casa própria.",
+      "Eu nunca fiquei com alguém só porque a pessoa tinha carro ou casa própria.",
       "Eu nunca pedi para alguém apagar fotos ou conversas nossas depois de um arrependimento.",
       "Eu nunca transei na casa dos pais da pessoa enquanto eles estavam acordados em outro cômodo.",
       "Eu nunca beijei alguém do mesmo sexo só para testar ou por curiosidade.",
@@ -892,7 +895,7 @@
       "Eu nunca fiquei com alguém que eu falava mal antes para os meus amigos.",
       "Eu nunca mandei foto íntima para mais de uma pessoa na mesma noite.",
       "Eu nunca transei em escada de prédio, garagem ou elevador.",
-      "Eu nunca inventei que estava passando mal para encerrar um encontro ruim.",
+      "Eu nunca inventei uma desculpa para encerrar um encontro ruim.",
       "Eu nunca fui parar em outra cidade só para ficar com um contatinho.",
       "Eu nunca tive uma noite em que perdi a conta de quantas vezes fizemos.",
       "Eu nunca deixei uma peça íntima esquecida na casa ou no carro de alguém.",
@@ -907,29 +910,26 @@
       "Eu nunca recebi proposta indecente de alguém que eu considerava só amigo(a).",
       "Eu nunca transei de luz totalmente acesa encarando o espelho.",
       "Eu nunca dei um fora em alguém depois de já estarmos na cama.",
-      "Eu nunca fiquei com alguém muito mais baixo(a) ou muito mais alto(a) que eu.",
       "Eu nunca inventei um apelido secreto para falar de um contatinho na frente dos outros.",
       "Eu nunca transei dentro de barraca de camping ou no meio do mato.",
       "Eu nunca tive ciúme de um ficante sem compromisso mesmo sabendo que não tinha direito.",
       "Eu nunca usei algemas, vendas ou algo para imobilizar na cama.",
-      "Eu nunca fiquei com alguém que tinha o mesmo nome de um parente meu.",
       "Eu nunca apaguei o histórico de conversas antes de emprestar o celular para alguém.",
       "Eu nunca transei no sofá da sala de alguém que não era minha casa.",
       "Eu nunca mandei áudio gemendo ou falando safadeza de propósito.",
-      "Eu nunca fiquei com alguém depois de uma briga feia só pela tensão.",
+      "Eu nunca fiquei com alguém depois de uma briga feia só pela raiva.",
       "Eu nunca voltei para uma festa depois de dar uma escapada rápida para ficar com alguém.",
       "Eu nunca tive um crush proibido em professor(a), chefe ou colega.",
       "Eu nunca fingi que não conhecia alguém em público depois de já ter ficado com a pessoa.",
       "Eu nunca fui em festa liberal, casa de swing ou rolê parecido.",
       "Eu nunca fiz sexo no banco de trás com o carro estacionado na rua.",
-      "Eu nunca deixei alguém me filmar ou fotografar de lingerie/cueca.",
       "Eu nunca fiquei com alguém sabendo que essa pessoa gostava de um amigo(a) meu.",
       "Eu nunca acordei com dor no corpo inteiro depois de uma noite intensa.",
       "Eu nunca mandei mensagem para ex estando bêbado(a) e apaguei antes da pessoa ver.",
       "Eu nunca tive vontade de beijar alguém daqui hoje mesmo.",
-      "Eu nunca transei no chuveiro e quase escorreguei feio.",
+      "Eu nunca transei no chuveiro.",
       "Eu nunca escondi um contatinho no banheiro ou no armário quando alguém chegou.",
-      "Eu nunca fiquei com alguém que eu achava feio(a) só porque a labia era boa demais.",
+      "Eu nunca fiquei com alguém que eu achava feio(a) só porque a labia era boa demais ou porque ele(a) era gostoso(a) de corpo.",
       "Eu nunca saí com duas pessoas diferentes no mesmo fim de semana.",
       "Eu nunca fiz algo na cama que achei que nunca teria coragem de fazer.",
       "Eu nunca guardei foto ou vídeo íntimo que deveria ter apagado há muito tempo.",
@@ -944,11 +944,10 @@
       "Eu nunca beijei alguém que eu tinha jurado que nunca ia encostar.",
       "Eu nunca transei com a porta destrancada e quase alguém abriu na hora.",
       "Eu nunca mandei mensagem provocante para um contatinho estando ao lado de outra pessoa.",
-      "Eu nunca saí de um encontro achando que ia ser ruim e terminei tendo a melhor noite do mês.",
+      "Eu nunca saí de um encontro achando que ia ser ruim e terminei querendo mais.",
       "Eu nunca fiquei com alguém da mesma turma ou grupo de amigos e depois o clima ficou pesado.",
       "Eu nunca transei de madrugada com fome e fui direto comer algo pelado(a) ou só de roupa de baixo.",
       "Eu nunca inventei que não tinha camisinha só para ver qual seria a reação da pessoa.",
-      "Eu nunca recebi cantada tão ridícula que deu vontade de rir na cara da pessoa.",
       "Eu nunca fiquei com alguém que estava na minha lista de bloqueados antes.",
       "Eu nunca transei em varanda, sacada ou lugar com vista para fora.",
       "Eu nunca mandei áudio sussurrando coisa picante no meio de um lugar cheio.",
@@ -960,22 +959,17 @@
       "Eu nunca guardei um segredo de traição de um(a) amigo(a) próximo(a).",
       "Eu nunca fiquei com alguém que era ex de alguém que eu admiro ou respeito.",
       "Eu nunca transei em piscina, mar ou banheira e percebi que água atrapalha mais do que ajuda.",
-      "Eu nunca mandei 'cheguei' para alguém às 4h da manhã com segundas intenções.",
-      "Eu nunca tive vontade de beijar alguém desta roda num momento em que todo mundo estava sério.",
+      "Eu nunca mandei mensagem de madrugada para alguém com segundas intenções.",
       "Eu nunca saí com alguém só porque a pessoa me elogiou muito na internet.",
-      "Eu nunca transei sem tirar a camisa ou o sutiã por pura pressa.",
       "Eu nunca escondi o celular virado para baixo com medo de notificação comprometedora.",
       "Eu nunca fiquei com duas pessoas em lugares diferentes no mesmo dia.",
       "Eu nunca fiz ou recebi striptease improvisado num quarto.",
-      "Eu nunca fiquei com alguém mais novo(a) por vários anos e fiquei surpreso(a) com a atitude.",
-      "Eu nunca transei em casa de família com gente no andar de baixo ou no quintal.",
       "Eu nunca mandei mensagem para ex depois de ver story dele(a) arrumado(a).",
       "Eu nunca tive uma ficada que virou piada interna entre amigos.",
       "Eu nunca transei na frente de uma janela aberta ou cortina mal fechada.",
       "Eu nunca beijei alguém só para escapar de outra pessoa chata no rolê.",
       "Eu nunca tive um fetiche ou fantasia que tive vergonha de confessar em voz alta.",
       "Eu nunca fiquei com alguém que já tinha ficado com outra pessoa desta roda.",
-      "Eu nunca mandei foto íntima com temporizador ou visualização única.",
       "Eu nunca transei em cima de máquina de lavar, bancada ou pia.",
       "Eu nunca fui embora no meio da madrugada sem avisar direito para evitar conversa.",
       "Eu nunca fiquei com alguém que conheci há menos de duas horas.",
@@ -1001,7 +995,6 @@
       "Eu nunca mandei 'oi, tudo bem?' às 2h da manhã sabendo que não era só para saber como a pessoa estava.",
       "Eu nunca tive um contatinho que só servia para os fins de semana.",
       "Eu nunca fiquei com alguém que eu tinha acabado de conhecer numa roda de conversa.",
-      "Eu nunca transei em dia de chuva forte com barulho de trovão.",
       "Eu nunca deixei rastro (brinco, meia, cabelo, peça de roupa) na casa ou no carro de alguém.",
       "Eu nunca fiquei com alguém que tinha fama de galinha ou pegador(a).",
       "Eu nunca mandei mensagem de 'saudade' só por carência física.",
@@ -1011,7 +1004,6 @@
       "Eu nunca transei em área de serviço, corredor ou lugar de passagem rápida.",
       "Eu nunca fui embora da casa de alguém sem tomar café e sem olhar para trás.",
       "Eu nunca fiquei com alguém daqui que todo mundo achava que não tinha nada a ver comigo.",
-      "Eu nunca recebi ou mandei cantada por DM depois de reagir a um story.",
       "Eu nunca transei sem tirar meia ou tênis porque estávamos com pressa.",
       "Eu nunca tive uma recaída com ex mesmo estando de contatinho novo.",
       "Eu nunca fiquei com alguém que eu só via de longe antes.",
@@ -1028,9 +1020,7 @@
       "Eu nunca transei no chão de banheiro ou encostado(a) na parede.",
       "Eu nunca tive vontade de ficar com duas pessoas desta roda ao mesmo tempo.",
       "Eu nunca mandei áudio rindo de nervoso depois de falar algo ousado.",
-      "Eu nunca fiquei com alguém no estacionamento antes ou depois de um rolê.",
       "Eu nunca transei de manhã cedo logo ao acordar sem escovar os dentes.",
-      "Eu nunca tive um caso que começou em viagem e continuou depois.",
       "Eu nunca fiquei com alguém que tinha tudo para dar errado e deu mesmo.",
       "Eu nunca mandei 'tá fazendo o quê?' às 1h da manhã como isca.",
       "Eu nunca transei em cômodo onde alguém podia entrar sem bater.",
@@ -1057,10 +1047,9 @@
       "Quem é mais provável de beijar alguém desta roda antes da noite acabar?",
       "Quem é mais provável de fazer a maior cara de santo(a), mas ser o(a) mais safado(a)?",
       "Quem é mais provável de dar ghosting logo depois de uma noite incrível?",
-      "Quem é mais provável de aceitar um desafio absurdo só para não pagar de medroso(a)?",
       "Quem é mais provável de ter uma pasta oculta cheia de fotos comprometidas no celular?",
       "Quem é mais provável de ficar com alguém só pela beleza mesmo sabendo que a pessoa é insuportável?",
-      "Quem é mais provável de casar com alguém que conheceu numa balada ou rolê aleatório?",
+      "Quem é mais provável de namorar com alguém que conheceu numa balada ou rolê aleatório?",
       "Quem é mais provável de inventar uma desculpa esfarrapada para sair mais cedo e ir ver contatinho?",
       "Quem é mais provável de já ter ficado com alguém daqui em segredo?",
       "Quem é mais provável de gastar dinheiro com motel caro numa terça-feira aleatória?",
@@ -1069,7 +1058,6 @@
       "Quem é mais provável de pegar o(a) crush de alguém da roda sem querer (ou querendo)?",
       "Quem é mais provável de manter três esquemas ao mesmo tempo sem nenhum desconfiar?",
       "Quem é mais provável de fugir de compromisso sério a qualquer custo?",
-      "Quem é mais provável de já ter usado app de pegação escondido?",
       "Quem é mais provável de se envolver com alguém do trabalho ou da faculdade em segredo?",
       "Quem é mais provável de aceitar uma viagem de última hora com alguém que acabou de conhecer?",
       "Quem é mais provável de contar um segredo do grupo sem querer quando estiver bêbado(a)?",
@@ -1152,7 +1140,6 @@
       "Quem é mais provável de falar besteira na hora H?",
       "Quem é mais provável de ficar com alguém que falou mal antes?",
       "Quem é mais provável de ter o histórico de conversas mais picante?",
-      "Quem é mais provável de virar meme no grupo depois de hoje?",
       "Quem é mais provável de aceitar um convite de motel na hora?",
       "Quem é mais provável de ter atração por alguém desta roda agora?",
       "Quem é mais provável de mentir dizendo que não fez algo que todo mundo sabe que fez?",
@@ -1166,7 +1153,7 @@
       "Quem é mais provável de fugir de compromisso mas agir como namorado(a)?",
       "Quem é mais provável de provocar alguém só para ver reação?",
       "Quem é mais provável de já ter ficado com alguém mais velho(a) por interesse?",
-      "Quem é mais provável de mandar áudio gemendo na zoeira?",
+      "Quem é mais provável de mandar áudio gemendo?",
       "Quem é mais provável de ter um crush escondido em alguém daqui?",
       "Quem é mais provável de começar uma fofoca quente e fingir inocência?",
       "Quem é mais provável de transar sem tirar toda a roupa por pressa?",
@@ -1175,7 +1162,6 @@
       "Quem é mais provável de ser o(a) mais difícil de satisfazer?",
       "Quem é mais provável de fazer cara de paisagem quando o assunto fica pesado?",
       "Quem é mais provável de ter um passado cheio de histórias duvidosas?",
-      "Quem é mais provável de dar um fora épico?",
       "Quem é mais provável de pegar o(a) ex de alguém próximo?",
       "Quem é mais provável de ficar com alguém só pela aparência?",
       "Quem é mais provável de mandar foto ousada no meio do dia?",
@@ -1183,7 +1169,6 @@
       "Quem é mais provável de ter uma noite inesquecível com alguém que acabou de conhecer?",
       "Quem é mais provável de esconder marca no pescoço com gola ou cabelo?",
       "Quem é mais provável de ter ciúme de ficante sem direito nenhum?",
-      "Quem é mais provável de fazer um desafio absurdo só pela resenha?",
       "Quem é mais provável de ter o maior número de ex-contatinhos?",
       "Quem é mais provável de se meter em rolo amoroso sem querer?",
       "Quem é mais provável de mandar mensagem provocante estando ocupado(a)?",
@@ -1196,11 +1181,9 @@
       "Quem é mais provável de ficar com alguém por pura carência?",
       "Quem é mais provável de protagonizar a história mais louca da noite?",
       "Quem é mais provável de ter um caso escondido no trabalho ou faculdade?",
-      "Quem é mais provável de mandar indireta até conseguir o que quer?",
       "Quem é mais provável de ter um segredo que faria todo mundo cair para trás?",
       "Quem é mais provável de beijar alguém daqui por pura curiosidade?",
       "Quem é mais provável de inventar desculpa para sumir de um encontro?",
-      "Quem é mais provável de ter uma frase marcante (e duvidosa) na cama?",
       "Quem é mais provável de ficar com alguém só para fazer ciúme?",
       "Quem é mais provável de ter um contatinho que mora longe?",
       "Quem é mais provável de ser o(a) mais comentado(a) amanhã de manhã?",
@@ -1222,7 +1205,7 @@
       "Quem é mais provável de gravar um vídeo íntimo e guardar como troféu?",
       "Quem é mais provável de transar no banheiro de um lugar cheio sabendo que tem gente do lado?",
       "Quem é mais provável de ter um fetiche que deixaria todo mundo aqui chocado?",
-      "Quem é mais provável de mandar nude para a pessoa errada e fingir que foi o corretor?",
+      "Quem é mais provável de mandar mensagem picante para a pessoa errada e fingir que foi o corretor?",
       "Quem é mais provável de pegar o(a) ex de um amigo(a) próximo(a) e esconder até o fim?",
       "Quem é mais provável de ter o histórico de conversas mais proibido e sem noção do grupo?",
       "Quem é mais provável de se envolver com alguém casado(a) só pelo tesão e pela adrenalina?",
@@ -1337,7 +1320,7 @@
       "Você já imaginou como seria um beijo de {alvo}?",
       "Se {alvo} estivesse dando em cima de você hoje, você daria abertura?",
       "Qual é o maior charme de {alvo} na sua opinião?",
-      "Se vocês ficassem trancados num elevador por 30 minutos, o que rolaria com {alvo}?",
+      "Se vocês fizessem trancados num elevador por 30 minutos, o que rolaria com {alvo}?",
       "O que você diria para {alvo} se não tivesse ninguém ouvindo?",
       "Você acha que combina mais com {alvo} num clima romântico ou picante?",
       "Qual é a nota de sedução que você dá para {alvo} hoje?",
@@ -1386,50 +1369,39 @@
       "Deixe a pessoa à sua direita mandar um emoji sugestivo para o segundo contato do seu WhatsApp.",
       "Mande um 'oi, sumido(a)' para alguém que o grupo escolher da sua lista de conversas.",
       "Mostre quem são as três primeiras pessoas na sua lista de buscas do Instagram.",
-      "Faça uma declaração sedutora olhando para a câmera como se fosse mandar para um crush.",
+      "Faça uma declaração sedutora olhando para a câmera como se fosse mandar para um crush e mande para todos da roda salvarem.",
       "Deixe o grupo ler em voz alta a última mensagem recebida no seu direct do Instagram.",
-      "Mostre a última foto que você mandou no WhatsApp (vale pular documento ou algo íntimo explícito).",
-      "Fique sem olhar para o celular pelos próximos 15 minutos — se olhar, bebe.",
+      "Mostre a última foto que você mandou no WhatsApp.",
+      "Fique sem olhar para o celular pelos próximos 15 minutos — se olhar, bebe duas doses.",
       "Mande um 'tá acordado(a)?' para alguém que o grupo escolher.",
-      "Simule no ar como é o seu beijo quando você está realmente a fim.",
+      "Simule no ar como é o seu beijo e sua pegada, deixe qualquer um gravar.",
       "Deixe alguém da roda escrever um status ou nota curta no seu Instagram por 5 minutos.",
-      "Beba uma dose sem usar as mãos.",
+      "Beba uma dose sem usar as mãos ou vire duas doses.",
       "Faça uma dança sensual de 10 segundos no meio da roda.",
       "Escolha alguém da roda para fazer uma pergunta sem filtro que você é obrigado(a) a responder.",
-      "Faça uma cara de quem acabou de receber um nude.",
       "Mostre a última foto tirada na câmera frontal do seu celular.",
-      "Deixe alguém escolher uma música para você dançar por 10 segundos.",
-      "Fique 1 rodada inteira sem rir quando olharem para você.",
       "Mostre suas últimas 3 reações a stories no Instagram.",
       "Mande um emoji de fogo para a última pessoa que falou com você.",
-      "Faça uma pose sensual por 10 segundos sem cair na risada.",
       "Deixe o grupo ver a barra de pesquisa do seu YouTube ou TikTok.",
-      "Simule como você reage quando vê alguém muito gato(a) passando.",
       "Tire uma peça de roupa ou acessório até o final da rodada.",
       "Mande um 'precisamos conversar...' para alguém que a roda escolher.",
-      "Faça uma declaração dramática e apaixonada para um objeto da sala.",
+      "Faça uma declaração dramática e apaixonada para um objeto da sala, e depois beije ele.",
       "Mostre a última pessoa que você stalkeou hoje.",
       "Deixe alguém escrever um recado curto no seu bloco de notas.",
-      "Beba um gole olhando fixamente para a pessoa à sua frente sem piscar.",
-      "Faça uma imitação de alguém da roda flertando (sem maldade).",
       "Mostre a última mensagem enviada no WhatsApp (sem mostrar o nome).",
-      "Fique sem falar por 1 rodada inteira — se falar, bebe.",
+      "Fique sem falar por 1 rodada inteira — se falar, bebe duas doses.",
       "Escolha alguém da roda para te dar um desafio extra agora.",
       "Mostre a última foto ou vídeo ousado que você guardou ou recebeu no celular.",
       "Deixe alguém da roda escolher uma pessoa do seu WhatsApp para você mandar um emoji provocante.",
       "Tire uma peça de roupa (meia, tênis, blusa ou casaco) e deixe à vista até o fim da rodada.",
       "Deixe alguém da roda olhar a aba de conversas arquivadas ou ocultas do seu celular por 5 segundos.",
-      "Fique de joelhos no chão por 1 rodada inteira ou beba uma dose.",
-      "Deixe a pessoa à sua frente escolher o próximo gole ou dose que você vai tomar.",
+      "Deixe a pessoa à sua frente escolher o próximo gole ou dose que você vai tomar ou vire duas doses.",
       "Mostre a última pessoa com quem você trocou mensagem privada antes deste jogo.",
-      "Simule sem dizer uma única palavra como você provoca alguém que quer pegar.",
-      "Deixe alguém da roda mexer na sua galeria de fotos por 10 segundos sem bloquear a tela.",
-      "Fique encostado(a) na parede ou no sofá numa pose sensual até a próxima rodada."
+      "Deixe alguém da roda mexer na sua galeria de fotos por 10 segundos sem bloquear a tela."
     ],
     desafiosPair: [
       "Dê um beijo em {alvo}.",
       "Dê um beijo no pescoço de {alvo}.",
-      "Faça uma encarada de 15 segundos bem de perto sem rir com {alvo}.",
       "Faça uma massagem de 30 segundos nos ombros de {alvo}.",
       "Dê uma mordida leve no ombro ou pescoço de {alvo}.",
       "Sente no colo de {alvo} (ou vice-versa) até a próxima jogada.",
@@ -1439,9 +1411,8 @@
       "Passe a mão pelo cabelo ou rosto de {alvo} olhando nos olhos por 10 segundos.",
       "Dê um beijo na mão e depois no rosto bem perto da boca de {alvo}.",
       "Fique de mãos dadas ou abraçado(a) com {alvo} até chegar a sua vez novamente.",
-      "Deixe {alvo} tirar uma selfie bem próxima com você usando o seu celular.",
       "Troque uma peça de acessório ou roupa com {alvo} até o fim do jogo.",
-      "Faça um brinde olho no olho com {alvo} e bebam juntos.",
+      "{alvo} tem que virar um shot junto com você.",
       "Dê três beijos seguidos no rosto ou pescoço de {alvo}.",
       "Encoste a testa na testa de {alvo} e respirem fundo por 10 segundos sem desviar o olhar.",
       "Deixe {alvo} fazer qualquer pergunta íntima para você responder na hora.",
@@ -1449,14 +1420,12 @@
       "Dê um abraço apertado de 15 segundos em {alvo}.",
       "Escolha entre dar um beijo em {alvo} ou virar uma dose dupla agora.",
       "Dê um beijo no rosto bem perto do canto da boca de {alvo}.",
-      "Faça uma massagem rápida nos ombros de {alvo}.",
-      "Encare {alvo} nos olhos por 10 segundos sem desviar.",
+      "Faça uma massagem rápida e sedutora nos ombros de {alvo}.",
       "Dê um abraço apertado e demorado em {alvo}.",
-      "Deixe {alvo} escolher uma cantada para você mandar agora.",
+      "Deixe {alvo} escolher uma cantada para você fazer de forma sedutora para outra pessoa da roda.",
       "Aproxime o rosto do de {alvo} por 5 segundos sem encostar.",
-      "Dê um beijo na mão de {alvo} como num filme.",
+      "Simule com {alvo}, sem dizer uma única palavra, como você provoca alguém que quer pegar.",
       "Fique de mãos dadas com {alvo} até a próxima rodada.",
-      "Faça uma careta ou pose junto com {alvo} para a câmera.",
       "Troque de lugar com {alvo} para a próxima rodada.",
       "Dê um toque carinhoso no rosto ou cabelo de {alvo}.",
       "Deixe {alvo} te fazer uma pergunta direta agora.",
@@ -1467,16 +1436,18 @@
       "Deixe {alvo} escolher quem bebe uma dose agora (você ou {alvo}).",
       "Dê um beijo na testa de {alvo} bem devagar.",
       "Fique lado a lado com {alvo} até o fim desta rodada.",
-      "Olhe bem nos olhos de {alvo} por 8 segundos e dê um sorriso provocante.",
-      "Dê um beijo no pescoço de {alvo} deixando bem marcado (ou quase).",
+      "Dê um beijo (ou chupão) no pescoço de {alvo} deixando bem marcado (ou quase).",
       "Passe os dedos pelos lábios ou queixo de {alvo} olhando nos olhos por 5 segundos.",
       "Sente bem perto ou no colo de {alvo} por 1 rodada inteira.",
       "Dê um beijo demorado no canto da boca ou no pescoço de {alvo}.",
       "Puxe {alvo} pela cintura ou nuca para perto por 5 segundos.",
       "Deixe {alvo} escolher uma parte do corpo (mão, pescoço, rosto ou ombro) para você beijar.",
       "Fique abraçado(a) ou colado(a) com {alvo} até a próxima jogada.",
-      "Tire uma foto bem colado(a) com {alvo} e mostre para a roda.",
-      "Dê um beijo no rosto bem próximo da boca de {alvo} sem desviar o olhar."
+      "Dê um beijo no rosto bem próximo da boca de {alvo} sem desviar o olhar.",
+      "Fique em um lugar fechado com {alvo} por 2 minutos.",
+      "Fale algo bem picante no ouvido de {alvo}.",
+      "Morda de leve a orelha de {alvo}.",
+      "Deixe {alvo} pegar em qualquer parte do seu corpo."
     ],
     quemBebeTemas: {
       "Animais": ["Foca", "Formiga", "Capivara", "Lobo", "Flamingo", "Tamanduá", "Pinguim", "Camaleão", "Gorila", "Coruja", "Tubarão", "Preguiça", "Lontra", "Gato", "Pato", "Sapo", "Panda", "Zebra"],
@@ -1505,13 +1476,26 @@
   let hotPotatoCleanup = null;
 
   // --- COMPATIBILITY LOGIC (GENDER + ORIENTATION + RELATIONSHIP STATUS) ---
-  function canPairWith(personA, personB) {
-    if (personA.name === personB.name) return false;
+  function isSamePerson(a, b) {
+    return a.name.trim().toLowerCase() === b.name.trim().toLowerCase();
+  }
 
-    // Pessoas casadas não participam de coisas que envolvam outras pessoas,
-    // e pessoas solteiras não podem participar com pessoas casadas.
+  function arePartners(personA, personB) {
+    if (personA.status !== 'casado' || personB.status !== 'casado') return false;
+    const aPartner = (personA.partner || '').trim().toLowerCase();
+    const bPartner = (personB.partner || '').trim().toLowerCase();
+    const aName = personA.name.trim().toLowerCase();
+    const bName = personB.name.trim().toLowerCase();
+    return (aPartner && aPartner === bName) || (bPartner && bPartner === aName);
+  }
+
+  function canPairWith(personA, personB) {
+    if (isSamePerson(personA, personB)) return false;
+
+    // Se algum dos dois é casado/comprometido:
+    // Só pode cair desafio/verdade com alvo entre o próprio casal cadastrado na roda!
     if (personA.status === 'casado' || personB.status === 'casado') {
-      return false;
+      return arePartners(personA, personB);
     }
 
     const aMan = personA.gender === 'H';
@@ -1555,16 +1539,48 @@
   }
 
   function getCompatibleTargets(player, allPlayers) {
-    if (player.status === 'casado') return [];
+    if (player.status === 'casado') {
+      if (!player.partner) return [];
+      return allPlayers.filter(other => !isSamePerson(player, other) && arePartners(player, other));
+    }
     return allPlayers.filter(other => canPairWith(player, other));
   }
 
   // --- PLAYERS MANAGEMENT ---
+  function updatePartnerOptions() {
+    const partnerSelect = document.getElementById('playerPartnerInput');
+    if (!partnerSelect) return;
+    const prevValue = partnerSelect.value;
+    // Jogadores que podem ser selecionados como parceiro(a):
+    // qualquer pessoa já cadastrada na roda que ainda não esteja vinculada a outro parceiro diferente
+    const optionsHtml = ['<option value="">Parceiro(a): Não está na roda</option>']
+      .concat(players.map(p => `<option value="${escapeHtml(p.name)}">Parceiro(a) na roda: ${escapeHtml(p.name)}</option>`));
+    partnerSelect.innerHTML = optionsHtml.join('');
+    if (players.some(p => p.name === prevValue)) {
+      partnerSelect.value = prevValue;
+    }
+  }
+
+  function onStatusChange() {
+    const statusInput = document.getElementById('playerStatusInput');
+    const partnerSelect = document.getElementById('playerPartnerInput');
+    if (statusInput.value === 'casado') {
+      updatePartnerOptions();
+      partnerSelect.classList.remove('hidden');
+    } else {
+      partnerSelect.classList.add('hidden');
+      partnerSelect.value = '';
+    }
+  }
+
   function formatBadge(p) {
     const gMap = { H: 'H', M: 'M' };
     const oMap = { hetero: 'Hétero', homo: 'Homo', bi: 'Bi/Pan' };
-    const sMap = { solteiro: 'Solteiro(a)', casado: 'Casado(a)' };
-    return `${gMap[p.gender]} • ${oMap[p.orientation]} • ${sMap[p.status || 'solteiro']}`;
+    let statusLabel = 'Solteiro(a)';
+    if (p.status === 'casado') {
+      statusLabel = p.partner ? `Com ${p.partner}` : 'Comprometido(a) • fora da roda';
+    }
+    return `${gMap[p.gender]} • ${oMap[p.orientation]} • ${statusLabel}`;
   }
 
   let pendingGameId = null;
@@ -1574,6 +1590,7 @@
     const box = document.getElementById('playersBox');
     const banner = document.getElementById('emptyPlayersBanner');
     document.getElementById('playerCount').textContent = players.length;
+    updatePartnerOptions();
     if (players.length === 0) {
       box.classList.add('needs-players');
       banner.classList.remove('hidden');
@@ -1595,20 +1612,54 @@
     const genderInput = document.getElementById('playerGenderInput');
     const orientationInput = document.getElementById('playerOrientationInput');
     const statusInput = document.getElementById('playerStatusInput');
+    const partnerInput = document.getElementById('playerPartnerInput');
     const name = nameInput.value.trim();
     if (!name) return;
+
+    const status = statusInput.value;
+    const selectedPartner = status === 'casado' ? partnerInput.value.trim() : '';
+
+    // Se o jogador selecionou um parceiro que já estava na roda, vincula os dois automaticamente
+    if (selectedPartner) {
+      const existingPartner = players.find(p => p.name.trim().toLowerCase() === selectedPartner.toLowerCase());
+      if (existingPartner) {
+        existingPartner.status = 'casado';
+        existingPartner.partner = name;
+      }
+    }
+
+    // Também verifica se alguém já cadastrado antes havia indicado este novo jogador como parceiro
+    let reciprocalPartner = selectedPartner;
+    if (!reciprocalPartner && status === 'casado') {
+      const waitingPartner = players.find(p => p.status === 'casado' && p.partner && p.partner.trim().toLowerCase() === name.toLowerCase());
+      if (waitingPartner) {
+        reciprocalPartner = waitingPartner.name;
+      }
+    }
+
     players.push({
       name,
       gender: genderInput.value,
       orientation: orientationInput.value,
-      status: statusInput.value
+      status,
+      partner: status === 'casado' ? reciprocalPartner : ''
     });
+
     nameInput.value = '';
+    partnerInput.value = '';
     renderPlayers();
   }
 
   function removePlayer(idx) {
+    const removed = players[idx];
     players.splice(idx, 1);
+    if (removed) {
+      players.forEach(p => {
+        if (p.partner && p.partner.trim().toLowerCase() === removed.name.trim().toLowerCase()) {
+          p.partner = '';
+        }
+      });
+    }
     renderPlayers();
   }
 
@@ -1874,10 +1925,10 @@
     const stage = document.getElementById('screenGame');
     const allPlayers = getActivePlayers();
     const isMarried = vdCurrentPlayer.status === 'casado';
-    const compatibleTargets = isMarried ? [] : getCompatibleTargets(vdCurrentPlayer, allPlayers);
+    const compatibleTargets = getCompatibleTargets(vdCurrentPlayer, allPlayers);
 
-    // Para jogadores casados, remove também cartas solo que sugiram ficar/pegar alguém da roda
-    const marriedBlockedPattern = /(esta roda|desta roda|aqui você|pegaria|beijaria)/i;
+    // Para jogadores casados/comprometidos, remove cartas solo que sugiram pegar/beijar terceiros da roda
+    const marriedBlockedPattern = /(esta roda|desta roda|aqui você|pegaria|beijaria|outra pessoa da roda)/i;
     const availableVerdadesSolo = isMarried
       ? DATA.verdadesSolo.filter(t => !marriedBlockedPattern.test(t))
       : DATA.verdadesSolo;
@@ -1885,18 +1936,23 @@
       ? DATA.desafiosSolo.filter(t => !marriedBlockedPattern.test(t))
       : DATA.desafiosSolo;
 
+    // Para casais na roda, remove apenas a carta de desafio que manda fazer cantada para "outra pessoa da roda"
+    const availableDesafiosPair = isMarried
+      ? DATA.desafiosPair.filter(t => !/outra pessoa da roda/i.test(t))
+      : DATA.desafiosPair;
+
     let promptText = '';
     if (type === 'verdade') {
-      if (!isMarried && compatibleTargets.length > 0 && Math.random() < 0.5) {
+      if (compatibleTargets.length > 0 && Math.random() < 0.55) {
         const target = pickRandom(compatibleTargets);
-        promptText = pickRandom(DATA.verdadesPair).replace('{alvo}', target.name);
+        promptText = pickRandom(DATA.verdadesPair).replace(/\{alvo\}/g, target.name);
       } else {
         promptText = pickRandom(availableVerdadesSolo);
       }
     } else {
-      if (!isMarried && compatibleTargets.length > 0 && Math.random() < 0.6) {
+      if (compatibleTargets.length > 0 && Math.random() < 0.65) {
         const target = pickRandom(compatibleTargets);
-        promptText = pickRandom(DATA.desafiosPair).replace('{alvo}', target.name);
+        promptText = pickRandom(availableDesafiosPair).replace(/\{alvo\}/g, target.name);
       } else {
         promptText = pickRandom(availableDesafiosSolo);
       }
