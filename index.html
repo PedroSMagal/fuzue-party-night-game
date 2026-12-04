@@ -1057,10 +1057,18 @@
       "Escolha entre dar um beijo em {alvo} ou virar uma dose dupla agora."
     ],
     quemBebeTemas: {
-      "Animais": ["Foca", "Formiga", "Capivara", "Lobo", "Flamingo", "Tamanduá", "Pinguim", "Camaleão", "Gorila", "Coruja", "Tubarão", "Preguiça"],
-      "Frutas": ["Abacaxi", "Morango", "Kiwi", "Melancia", "Uva", "Banana", "Manga", "Maracujá", "Limão", "Cereja", "Pitaya", "Caju"],
-      "Cores": ["Vermelho", "Roxo", "Amarelo", "Verde Neon", "Azul Turquesa", "Preto", "Rosa Choque", "Laranja", "Branco", "Dourado", "Cinza", "Vinho"],
-      "Objetos": ["Torradeira", "Guardanapo", "Chave de Fenda", "Abajur", "Escova de Dente", "Ventilador", "Travesseiro", "Garrafa Térmica", "Controle Remoto", "Espelho", "Cadeado", "Chinelo"]
+      "Animais": ["Foca", "Formiga", "Capivara", "Lobo", "Flamingo", "Tamanduá", "Pinguim", "Camaleão", "Gorila", "Coruja", "Tubarão", "Preguiça", "Lontra", "Gato", "Pato", "Sapo", "Panda", "Zebra"],
+      "Frutas": ["Abacaxi", "Morango", "Kiwi", "Melancia", "Uva", "Banana", "Manga", "Maracujá", "Limão", "Cereja", "Pitaya", "Caju", "Amora", "Goiaba", "Pera", "Coco", "Figo", "Caqui"],
+      "Cores": ["Vermelho", "Roxo", "Amarelo", "Verde", "Azul", "Preto", "Rosa", "Laranja", "Branco", "Dourado", "Cinza", "Vinho", "Bege", "Lilás", "Ciano", "Prata", "Marrom", "Turquesa"],
+      "Objetos": ["Torradeira", "Guardanapo", "Abajur", "Ventilador", "Travesseiro", "Espelho", "Cadeado", "Chinelo", "Caneca", "Vassoura", "Martelo", "Tesoura", "Panela", "Almofada", "Balde", "Lâmpada", "Pente", "Garfo"],
+      "Personagens": ["Batman", "Shrek", "Naruto", "Goku", "Coringa", "Barbie", "Mario", "Luigi", "Pikachu", "Bob Esponja", "Homer", "Chaves", "Kiko", "Chiquinha", "Elsa", "Woody", "Buzz", "Venom"],
+      "Comidas": ["Coxinha", "Pastel", "Pizza", "Pudim", "Brigadeiro", "Tapioca", "Sushi", "Lasanha", "Paçoca", "Pipoca", "Empada", "Churros", "Açaí", "Pão de Queijo", "Bolo", "Taco", "Kibe", "Donut"],
+      "Bebidas": ["Cerveja", "Tequila", "Vodka", "Gin", "Whisky", "Cachaça", "Vinho", "Champanhe", "Rum", "Saquê", "Chopp", "Caipirinha", "Licor", "Conhaque", "Suco", "Café", "Refri", "Água"],
+      "Lugares": ["Praia", "Motel", "Padaria", "Sauna", "Favela", "Castelo", "Deserto", "Ilha", "Caverna", "Circo", "Estádio", "Museu", "Cassino", "Floresta", "Fazenda", "Cinema", "Parque", "Bar"],
+      "Profissões": ["Bombeiro", "Dentista", "Piloto", "Padeiro", "Mágico", "Palhaço", "Juiz", "Médico", "Chef", "Pintor", "Pirata", "Ninja", "Policial", "Ator", "Cantor", "Barman", "Mecânico", "Surfista"],
+      "Superpoderes": ["Invisível", "Teleporte", "Voo", "Superforça", "Raio-X", "Telepatia", "Fogo", "Gelo", "Velocidade", "Elástico", "Imortal", "Magneto", "Sônico", "Sombra", "Veneno", "Clone", "Cura", "Trovão"],
+      "Instrumentos": ["Violão", "Bateria", "Piano", "Flauta", "Saxofone", "Trompete", "Violino", "Sanfona", "Pandeiro", "Harpa", "Guitarra", "Baixo", "Triângulo", "Tambor", "Teclado", "Gaita", "Berimbau", "Ukulele"],
+      "Esportes": ["Futebol", "Surf", "Boxe", "Tênis", "Judô", "Vôlei", "Basquete", "Skate", "Natação", "Golfe", "Xadrez", "Karatê", "Ciclismo", "Remo", "Esgrima", "Sinuca", "Boliche", "Corrida"]
     }
   };
 
@@ -1284,6 +1292,7 @@
     } else if (currentGame === 'batataQuente') {
       renderBatataQuente();
     } else if (currentGame === 'quemBebe') {
+      usedQuemBebeThemes = [];
       renderQuemBebe();
     }
   }
@@ -1743,31 +1752,47 @@
   }
 
   // --- GAME 7: QUEM BEBE É O... ---
+  let usedQuemBebeThemes = [];
+
   function renderQuemBebe() {
     const stage = document.getElementById('screenGame');
     const plist = getActivePlayers();
     const themeNames = Object.keys(DATA.quemBebeTemas);
-    const chosenTheme = pickRandom(themeNames);
-    const pool = shuffle(DATA.quemBebeTemas[chosenTheme]);
+    let availableThemes = themeNames.filter(t => !usedQuemBebeThemes.includes(t));
+    if (availableThemes.length === 0) {
+      usedQuemBebeThemes = [];
+      availableThemes = themeNames;
+    }
+    const chosenTheme = pickRandom(availableThemes);
+    usedQuemBebeThemes.push(chosenTheme);
 
-    const rows = plist.map((player, idx) => {
-      const item = pool[idx % pool.length];
-      return `
-        <div class="assign-item">
-          <span>${escapeHtml(player.name)} é um(a)</span>
-          <strong>${escapeHtml(item)}</strong>
-        </div>
-      `;
-    }).join('');
+    const pool = shuffle(DATA.quemBebeTemas[chosenTheme]);
+    const assigned = plist.map((player, idx) => ({
+      playerName: player.name,
+      newName: pool[idx % pool.length]
+    }));
+
+    const ex1 = assigned[0] ? assigned[0].newName : pool[0];
+    const ex2 = assigned[1] ? assigned[1].newName : pool[1];
+
+    const rows = assigned.map(a => `
+      <div class="assign-item">
+        <span>${escapeHtml(a.playerName)} agora é</span>
+        <strong>${escapeHtml(a.newName)}</strong>
+      </div>
+    `).join('');
 
     stage.innerHTML = `
       <div class="prompt-card" style="justify-content:flex-start; padding-top:54px;">
         <span class="prompt-tag">TEMA: ${escapeHtml(chosenTheme.toUpperCase())}</span>
-        <div class="prompt-sub" style="margin-top:0; margin-bottom:6px; color:var(--muted); font-weight:400;">Memorizem seus personagens e façam o jogo na roda!</div>
+        <div class="rules-callout" style="margin-top:0; margin-bottom:10px; width:100%;">
+          📖 <strong>Como jogar:</strong> Todo mundo recebe um novo nome. O primeiro participante diz: <em>"Quem bebe é o(a) [novo nome de alguém]"</em>. A pessoa chamada responde na hora: <em>"[Seu novo nome] mesmo não, quem bebe é o(a) [novo nome de outra pessoa]"</em> — quem gaguejar, errar ou demorar <strong>bebe!</strong><br><br>
+          💡 <strong>Exemplo:</strong> <em>"Quem bebe é o(a) <strong>${escapeHtml(ex1)}</strong>."</em> → <em>"<strong>${escapeHtml(ex1)}</strong> mesmo não, quem bebe é o(a) <strong>${escapeHtml(ex2)}</strong>!"</em>
+        </div>
         <div class="assign-list">${rows}</div>
       </div>
       <div class="controls">
-        <button class="btn btn-primary" onclick="renderQuemBebe()">🔄 Sortear novo tema e itens</button>
+        <button class="btn btn-primary" onclick="renderQuemBebe()">🔄 Sortear novo tema e nomes</button>
       </div>
     `;
   }
