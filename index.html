@@ -729,12 +729,28 @@
           <option value="solteiro">Status: Solteiro(a)</option>
           <option value="casado">Status: Casado(a) / Comprometido(a)</option>
         </select>
-        <select id="playerPartnerInput" class="full-row hidden" aria-label="Parceiro(a) na roda">
+        <select id="playerPartnerModeInput" class="full-row hidden" aria-label="Parceiro(a) na roda" onchange="onPartnerModeChange()">
+          <option value="__new__">Parceiro(a): Cadastrar junto agora</option>
           <option value="">Parceiro(a): Não está na roda</option>
         </select>
+        <div id="newPartnerFields" class="full-row hidden" style="flex-direction: column; gap: 8px; background: rgba(255, 46, 99, 0.08); border: 1px dashed rgba(255, 46, 99, 0.35); padding: 10px; border-radius: 14px;">
+          <span style="font-size: 0.78rem; font-weight: 700; color: #ffd1df;">Dados do(a) parceiro(a):</span>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+            <select id="partnerGenderInput" aria-label="Gênero do parceiro(a)">
+              <option value="M">Gênero: Mulher</option>
+              <option value="H">Gênero: Homem</option>
+            </select>
+            <select id="partnerOrientationInput" aria-label="Sexualidade do parceiro(a)">
+              <option value="hetero">Heterossexual</option>
+              <option value="homo">Homossexual</option>
+              <option value="bi">Bissexual / Pan</option>
+            </select>
+          </div>
+          <input type="text" id="partnerNameInput" placeholder="Digite o nome do(a) parceiro(a)..." maxlength="18" onkeydown="if(event.key==='Enter') addPlayer()">
+        </div>
         <div class="full-row">
           <input type="text" id="playerNameInput" placeholder="Digite o nome do jogador..." maxlength="18" onkeydown="if(event.key==='Enter') addPlayer()">
-          <button class="btn-add-player" onclick="addPlayer()">+ Adicionar</button>
+          <button id="btnAddPlayer" class="btn-add-player" onclick="addPlayer()">+ Adicionar</button>
         </div>
       </div>
       <div id="playersList" class="chips"></div>
@@ -1548,28 +1564,60 @@
 
   // --- PLAYERS MANAGEMENT ---
   function updatePartnerOptions() {
-    const partnerSelect = document.getElementById('playerPartnerInput');
-    if (!partnerSelect) return;
-    const prevValue = partnerSelect.value;
-    // Jogadores que podem ser selecionados como parceiro(a):
-    // qualquer pessoa já cadastrada na roda que ainda não esteja vinculada a outro parceiro diferente
-    const optionsHtml = ['<option value="">Parceiro(a): Não está na roda</option>']
-      .concat(players.map(p => `<option value="${escapeHtml(p.name)}">Parceiro(a) na roda: ${escapeHtml(p.name)}</option>`));
-    partnerSelect.innerHTML = optionsHtml.join('');
-    if (players.some(p => p.name === prevValue)) {
-      partnerSelect.value = prevValue;
+    const partnerModeSelect = document.getElementById('playerPartnerModeInput');
+    if (!partnerModeSelect) return;
+    const prevValue = partnerModeSelect.value;
+    const baseOptions = [
+      '<option value="__new__">Parceiro(a): Cadastrar junto agora</option>',
+      '<option value="">Parceiro(a): Não está na roda</option>'
+    ];
+    const existingOptions = players.map(p =>
+      `<option value="${escapeHtml(p.name)}">Parceiro(a) já na roda: ${escapeHtml(p.name)}</option>`
+    );
+    partnerModeSelect.innerHTML = baseOptions.concat(existingOptions).join('');
+    if (prevValue === '__new__' || prevValue === '' || players.some(p => p.name === prevValue)) {
+      partnerModeSelect.value = prevValue;
+    } else {
+      partnerModeSelect.value = '__new__';
+    }
+    onPartnerModeChange();
+  }
+
+  function onPartnerModeChange() {
+    const statusInput = document.getElementById('playerStatusInput');
+    const partnerModeSelect = document.getElementById('playerPartnerModeInput');
+    const newPartnerFields = document.getElementById('newPartnerFields');
+    const btnAdd = document.getElementById('btnAddPlayer');
+    if (!partnerModeSelect || !newPartnerFields) return;
+
+    const isRegisteringTogether = statusInput.value === 'casado' && partnerModeSelect.value === '__new__';
+    if (isRegisteringTogether) {
+      newPartnerFields.classList.remove('hidden');
+      if (btnAdd) btnAdd.textContent = '+ Adicionar casal';
+    } else {
+      newPartnerFields.classList.add('hidden');
+      if (btnAdd) btnAdd.textContent = '+ Adicionar';
     }
   }
 
   function onStatusChange() {
     const statusInput = document.getElementById('playerStatusInput');
-    const partnerSelect = document.getElementById('playerPartnerInput');
+    const partnerModeSelect = document.getElementById('playerPartnerModeInput');
+    const genderInput = document.getElementById('playerGenderInput');
+    const partnerGenderInput = document.getElementById('partnerGenderInput');
     if (statusInput.value === 'casado') {
       updatePartnerOptions();
-      partnerSelect.classList.remove('hidden');
+      partnerModeSelect.classList.remove('hidden');
+      partnerModeSelect.value = '__new__';
+      // Sugere gênero oposto por padrão apenas para facilitar, mantendo livre para alterar
+      if (partnerGenderInput) {
+        partnerGenderInput.value = genderInput.value === 'H' ? 'M' : 'H';
+      }
+      onPartnerModeChange();
     } else {
-      partnerSelect.classList.add('hidden');
-      partnerSelect.value = '';
+      partnerModeSelect.classList.add('hidden');
+      partnerModeSelect.value = '__new__';
+      onPartnerModeChange();
     }
   }
 
@@ -1612,14 +1660,56 @@
     const genderInput = document.getElementById('playerGenderInput');
     const orientationInput = document.getElementById('playerOrientationInput');
     const statusInput = document.getElementById('playerStatusInput');
-    const partnerInput = document.getElementById('playerPartnerInput');
+    const partnerModeSelect = document.getElementById('playerPartnerModeInput');
+    const partnerNameInput = document.getElementById('partnerNameInput');
+    const partnerGenderInput = document.getElementById('partnerGenderInput');
+    const partnerOrientationInput = document.getElementById('partnerOrientationInput');
+
     const name = nameInput.value.trim();
-    if (!name) return;
+    if (!name) {
+      nameInput.focus();
+      return;
+    }
 
     const status = statusInput.value;
-    const selectedPartner = status === 'casado' ? partnerInput.value.trim() : '';
 
-    // Se o jogador selecionou um parceiro que já estava na roda, vincula os dois automaticamente
+    // Caso 1: Casado/Comprometido e cadastrando o(a) parceiro(a) junto agora
+    if (status === 'casado' && partnerModeSelect.value === '__new__') {
+      const partnerName = partnerNameInput.value.trim();
+      if (!partnerName) {
+        partnerNameInput.focus();
+        return;
+      }
+      if (partnerName.toLowerCase() === name.toLowerCase()) {
+        partnerNameInput.focus();
+        return;
+      }
+
+      players.push({
+        name,
+        gender: genderInput.value,
+        orientation: orientationInput.value,
+        status: 'casado',
+        partner: partnerName
+      });
+
+      players.push({
+        name: partnerName,
+        gender: partnerGenderInput.value,
+        orientation: partnerOrientationInput.value,
+        status: 'casado',
+        partner: name
+      });
+
+      nameInput.value = '';
+      partnerNameInput.value = '';
+      renderPlayers();
+      return;
+    }
+
+    // Caso 2: Casado/Comprometido selecionando alguém já na roda ou "Não está na roda"
+    const selectedPartner = status === 'casado' ? partnerModeSelect.value.trim() : '';
+
     if (selectedPartner) {
       const existingPartner = players.find(p => p.name.trim().toLowerCase() === selectedPartner.toLowerCase());
       if (existingPartner) {
@@ -1628,7 +1718,6 @@
       }
     }
 
-    // Também verifica se alguém já cadastrado antes havia indicado este novo jogador como parceiro
     let reciprocalPartner = selectedPartner;
     if (!reciprocalPartner && status === 'casado') {
       const waitingPartner = players.find(p => p.status === 'casado' && p.partner && p.partner.trim().toLowerCase() === name.toLowerCase());
@@ -1646,7 +1735,7 @@
     });
 
     nameInput.value = '';
-    partnerInput.value = '';
+    partnerNameInput.value = '';
     renderPlayers();
   }
 
