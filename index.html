@@ -1308,9 +1308,13 @@
     const text = DATA.euNunca[idx];
 
     stage.innerHTML = `
-      <div class="prompt-card">
+      <div class="prompt-card" style="justify-content:flex-start; padding-top:54px;">
         <span class="prompt-tag">EU NUNCA • 18+</span>
-        <div class="prompt-text">${escapeHtml(text)}</div>
+        <div class="rules-callout" style="margin-top:0; margin-bottom:18px; width:100%;">
+          📖 <strong>Como jogar:</strong> Leia a frase em voz alta para a roda. Todo mundo que <strong>NUNCA</strong> fez o que está escrito toma um gole!<br><br>
+          💡 <strong>Exemplo:</strong> Se aparecer <em>"Eu nunca beijei duas pessoas na mesma noite"</em> e você nunca fez isso, <strong>você bebe!</strong> Quem já fez passa ileso.
+        </div>
+        <div class="prompt-text" style="margin-top:auto; margin-bottom:auto;">${escapeHtml(text)}</div>
         <div class="prompt-sub">🍺 Quem NUNCA fez terá que beber!</div>
       </div>
       <div class="controls">
@@ -1330,9 +1334,13 @@
     const text = DATA.maisProvavel[idx];
 
     stage.innerHTML = `
-      <div class="prompt-card">
+      <div class="prompt-card" style="justify-content:flex-start; padding-top:54px;">
         <span class="prompt-tag">QUEM É MAIS PROVÁVEL?</span>
-        <div class="prompt-text">${escapeHtml(text)}</div>
+        <div class="rules-callout" style="margin-top:0; margin-bottom:18px; width:100%;">
+          📖 <strong>Como jogar:</strong> Leia a pergunta, contem <strong>"1, 2, 3!"</strong> e todo mundo aponta ao mesmo tempo para a pessoa da roda que mais combina com a frase. A pessoa mais votada <strong>bebe!</strong><br><br>
+          💡 <strong>Exemplo:</strong> <em>"Quem é mais provável de mandar mensagem pro ex às 3h?"</em> → No 3, todos apontam juntos; quem receber mais dedos apontados toma uma dose.
+        </div>
+        <div class="prompt-text" style="margin-top:auto; margin-bottom:auto;">${escapeHtml(text)}</div>
         <div class="prompt-sub">🍺 Quem for escolhido pela roda terá que beber!</div>
       </div>
       <div class="controls">
@@ -1354,10 +1362,14 @@
     const stage = document.getElementById('screenGame');
 
     stage.innerHTML = `
-      <div class="prompt-card">
+      <div class="prompt-card" style="justify-content:flex-start; padding-top:54px;">
         <span class="prompt-tag">VEZ DE RESPONDER</span>
+        <div class="rules-callout" style="margin-top:0; margin-bottom:16px; width:100%;">
+          📖 <strong>Como jogar:</strong> O jogador sorteado escolhe entre responder uma <strong>Verdade</strong> sem mentir ou cumprir um <strong>Desafio</strong> (com alvos compatíveis com seu gênero e sexualidade). Não pode trocar — se recusar, <strong>bebe!</strong><br><br>
+          💡 <strong>Exemplo:</strong> <em>${escapeHtml(vdCurrentPlayer.name)}</em> escolhe <strong>Desafio</strong> → se não quiser cumprir a tarefa sorteada, vira uma dose para passar a vez.
+        </div>
         <div class="highlight-player" style="font-size:1.25rem; margin-bottom:10px;">${escapeHtml(vdCurrentPlayer.name)}</div>
-        <div class="prompt-text">Escolha entre Verdade ou Desafio</div>
+        <div class="prompt-text" style="margin-top:6px;">Escolha entre Verdade ou Desafio</div>
       </div>
       <div class="controls">
         <div class="btn-row">
@@ -1416,6 +1428,10 @@
       stage.innerHTML = `
         <div class="form-box">
           <span class="badge-18" style="align-self:flex-start;">ETAPA 1 • ENVIO ANÔNIMO</span>
+          <div class="rules-callout" style="margin-top:0;">
+            📖 <strong>Como jogar:</strong> Cada pessoa escreve <strong>2 perguntas anônimas</strong> sem ninguém ver. Depois, o app sorteia uma pergunta e escolhe alguém da roda (nunca o autor) para responder na lata ou <strong>beber</strong>!<br><br>
+            💡 <strong>Exemplo:</strong> Ana escreve <em>"Quem aqui você beijaria hoje?"</em> → O app sorteia essa pergunta para <strong>Lucas</strong> responder ou beber.
+          </div>
           <h3>Passe o celular para: <span style="color:var(--accent)">${escapeHtml(current.name)}</span></h3>
           <p style="color:var(--muted); font-size:0.9rem;">Escreva sua pergunta anônima <strong>${roletaState.qNum} de 2</strong>. Ninguém verá quem escreveu.</p>
           <textarea id="roletaInput" rows="3" placeholder="Ex: Você já sentiu tesão por alguém que está aqui hoje?"></textarea>
@@ -1426,14 +1442,17 @@
     } else {
       const item = roletaState.currentItem;
       stage.innerHTML = `
-        <div class="prompt-card">
+        <div class="prompt-card" style="justify-content:flex-start; padding-top:54px;">
           <span class="prompt-tag">ROLETA DAS PERGUNTAS</span>
           ${item ? `
-            <div class="prompt-text">"${escapeHtml(item.question)}"</div>
-            <div class="highlight-player">Quem responde: ${escapeHtml(item.target)}</div>
+            <div class="rules-callout" style="margin-top:0; margin-bottom:16px; width:100%;">
+              📖 <strong>Regra:</strong> A pessoa sorteada deve responder com sinceridade em voz alta. Se fugir da resposta ou recusar, <strong>toma uma dose!</strong>
+            </div>
+            <div class="prompt-text" style="margin-top:auto;">"${escapeHtml(item.question)}"</div>
+            <div class="highlight-player" style="margin-bottom:auto;">Quem responde: ${escapeHtml(item.target)}</div>
           ` : `
-            <div class="prompt-text">Todas as perguntas enviadas já foram sorteadas!</div>
-            <div class="prompt-sub" style="color:var(--muted); font-weight:400;">Toque abaixo para iniciar uma nova rodada.</div>
+            <div class="prompt-text" style="margin-top:auto;">Todas as perguntas enviadas já foram sorteadas!</div>
+            <div class="prompt-sub" style="color:var(--muted); font-weight:400; margin-bottom:auto;">Toque abaixo para iniciar uma nova rodada.</div>
           `}
         </div>
         <div class="controls">
@@ -1495,12 +1514,13 @@
       stage.innerHTML = `
         <div class="form-box">
           <span class="badge-18" style="align-self:flex-start;">PARTICIPANTES QUE JÁ PASSARAM: ${totalSubmissions}</span>
-          <h3>Escreva uma confissão anônima</h3>
-          <p style="color:var(--muted); font-size:0.88rem;">Escreva um segredo real, uma história íntima ou algo ousado que ninguém da roda sabe. Se não quiser confessar nada agora, você pode deixar em branco e passar o celular.</p>
-          <div class="suggestion-note">
-            💡 Exemplo de inspiração: <em>"Eu já transei com gêmeos ao mesmo tempo."</em>
+          <div class="rules-callout" style="margin-top:0;">
+            📖 <strong>Como jogar:</strong> Passe o celular pela roda para cada um digitar um segredo real (ou deixar em branco para despistar). Na leitura, o grupo debate quem escreveu cada confissão — o autor precisa fingir que não foi ele e se revelar no fim. <strong>Quem errar o palpite bebe!</strong><br><br>
+            💡 <strong>Exemplo de confissão:</strong> <em>"Eu já transei com gêmeos ao mesmo tempo."</em> → Todos chutam quem foi; quem não acertar o autor toma uma dose.
           </div>
-          <textarea id="confissaoInput" rows="4" placeholder="Digite sua confissão ou segredo aqui..."></textarea>
+          <h3>Escreva uma confissão anônima</h3>
+          <p style="color:var(--muted); font-size:0.88rem;">Digite seu segredo abaixo ou toque em <em>Deixar em branco</em> antes de passar o celular.</p>
+          <textarea id="confissaoInput" rows="3" placeholder="Digite sua confissão ou segredo aqui..."></textarea>
           <button class="btn btn-primary" onclick="addConfissao()">Enviar anonimamente</button>
           <button class="btn btn-secondary" onclick="skipConfissaoBlank()">Deixar em branco e passar</button>
           ${confissaoState.list.length >= 1 ? `<button class="btn btn-accent" onclick="revealConfissoes()">Misturar e ler confissões</button>` : ''}
@@ -1559,11 +1579,15 @@
   function renderBatataQuente() {
     const stage = document.getElementById('screenGame');
     stage.innerHTML = `
+      <div class="rules-callout" style="margin-top:0;">
+        📖 <strong>Como jogar:</strong> Todos os jogadores encostam <strong>1 dedo na tela</strong> ao mesmo tempo. Assim que parar de entrar dedos por 3 segundos, o fogo começa a pular entre os dedos por 3 segundos e explode em um só — <strong>quem ficar com o fogo bebe!</strong><br><br>
+        💡 <strong>Exemplo:</strong> 4 amigos encostam o dedo → aparecem 4 batatas 🥔 → o fogo 🔥 pula rápido e para no dedo do Pedro → <strong>Pedro bebe!</strong>
+      </div>
       <div id="touchArena" class="touch-arena">
         <div id="touchTimerBadge" class="touch-timer-badge hidden">3.0s</div>
         <div id="touchStatus" class="touch-status">
           <h3>Encostem os dedos na tela!</h3>
-          <p>Cada dedo vira uma batata. Quando parar de entrar dedos por 3s, o fogo pula por 3s e explode em um!</p>
+          <p>Cada jogador coloca 1 dedo na área abaixo ao mesmo tempo.</p>
         </div>
       </div>
     `;
