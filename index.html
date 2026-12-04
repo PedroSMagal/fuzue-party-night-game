@@ -652,6 +652,10 @@
           <option value="homo">Homossexual</option>
           <option value="bi">Bissexual / Pan</option>
         </select>
+        <select id="playerStatusInput" class="full-row" aria-label="Estado Civil">
+          <option value="solteiro">Status: Solteiro(a)</option>
+          <option value="casado">Status: Casado(a) / Comprometido(a)</option>
+        </select>
         <div class="full-row">
           <input type="text" id="playerNameInput" placeholder="Digite o nome do jogador..." maxlength="18" onkeydown="if(event.key==='Enter') addPlayer()">
           <button class="btn-add-player" onclick="addPlayer()">+ Adicionar</button>
@@ -1080,9 +1084,15 @@
   let confissaoState = { phase: 'collect', list: [], blankCount: 0, idx: 0 };
   let hotPotatoCleanup = null;
 
-  // --- COMPATIBILITY LOGIC (GENDER + ORIENTATION) ---
+  // --- COMPATIBILITY LOGIC (GENDER + ORIENTATION + RELATIONSHIP STATUS) ---
   function canPairWith(personA, personB) {
     if (personA.name === personB.name) return false;
+
+    // Pessoas casadas não participam de coisas que envolvam outras pessoas,
+    // e pessoas solteiras não podem participar com pessoas casadas.
+    if (personA.status === 'casado' || personB.status === 'casado') {
+      return false;
+    }
 
     const aMan = personA.gender === 'H';
     const aWoman = personA.gender === 'M';
@@ -1125,6 +1135,7 @@
   }
 
   function getCompatibleTargets(player, allPlayers) {
+    if (player.status === 'casado') return [];
     return allPlayers.filter(other => canPairWith(player, other));
   }
 
@@ -1132,7 +1143,8 @@
   function formatBadge(p) {
     const gMap = { H: 'H', M: 'M' };
     const oMap = { hetero: 'Hétero', homo: 'Homo', bi: 'Bi/Pan' };
-    return `${gMap[p.gender]} • ${oMap[p.orientation]}`;
+    const sMap = { solteiro: 'Solteiro(a)', casado: 'Casado(a)' };
+    return `${gMap[p.gender]} • ${oMap[p.orientation]} • ${sMap[p.status || 'solteiro']}`;
   }
 
   let pendingGameId = null;
@@ -1162,12 +1174,14 @@
     const nameInput = document.getElementById('playerNameInput');
     const genderInput = document.getElementById('playerGenderInput');
     const orientationInput = document.getElementById('playerOrientationInput');
+    const statusInput = document.getElementById('playerStatusInput');
     const name = nameInput.value.trim();
     if (!name) return;
     players.push({
       name,
       gender: genderInput.value,
-      orientation: orientationInput.value
+      orientation: orientationInput.value,
+      status: statusInput.value
     });
     nameInput.value = '';
     renderPlayers();
@@ -1180,8 +1194,8 @@
 
   function getActivePlayers() {
     return players.length > 0 ? players : [
-      { name: 'Jogador 1', gender: 'H', orientation: 'bi' },
-      { name: 'Jogador 2', gender: 'M', orientation: 'bi' }
+      { name: 'Jogador 1', gender: 'H', orientation: 'bi', status: 'solteiro' },
+      { name: 'Jogador 2', gender: 'M', orientation: 'bi', status: 'solteiro' }
     ];
   }
 
@@ -1384,22 +1398,32 @@
   function showVD(type) {
     const stage = document.getElementById('screenGame');
     const allPlayers = getActivePlayers();
-    const compatibleTargets = getCompatibleTargets(vdCurrentPlayer, allPlayers);
+    const isMarried = vdCurrentPlayer.status === 'casado';
+    const compatibleTargets = isMarried ? [] : getCompatibleTargets(vdCurrentPlayer, allPlayers);
+
+    // Para jogadores casados, remove também cartas solo que sugiram ficar/pegar alguém da roda
+    const marriedBlockedPattern = /(esta roda|desta roda|aqui você|pegaria|beijaria)/i;
+    const availableVerdadesSolo = isMarried
+      ? DATA.verdadesSolo.filter(t => !marriedBlockedPattern.test(t))
+      : DATA.verdadesSolo;
+    const availableDesafiosSolo = isMarried
+      ? DATA.desafiosSolo.filter(t => !marriedBlockedPattern.test(t))
+      : DATA.desafiosSolo;
 
     let promptText = '';
     if (type === 'verdade') {
-      if (compatibleTargets.length > 0 && Math.random() < 0.5) {
+      if (!isMarried && compatibleTargets.length > 0 && Math.random() < 0.5) {
         const target = pickRandom(compatibleTargets);
         promptText = pickRandom(DATA.verdadesPair).replace('{alvo}', target.name);
       } else {
-        promptText = pickRandom(DATA.verdadesSolo);
+        promptText = pickRandom(availableVerdadesSolo);
       }
     } else {
-      if (compatibleTargets.length > 0 && Math.random() < 0.6) {
+      if (!isMarried && compatibleTargets.length > 0 && Math.random() < 0.6) {
         const target = pickRandom(compatibleTargets);
         promptText = pickRandom(DATA.desafiosPair).replace('{alvo}', target.name);
       } else {
-        promptText = pickRandom(DATA.desafiosSolo);
+        promptText = pickRandom(availableDesafiosSolo);
       }
     }
 
