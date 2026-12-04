@@ -478,7 +478,7 @@
   /* Multi-touch Hot Potato Canvas */
   .touch-arena {
     flex: 1;
-    min-height: calc(100dvh - 105px);
+    min-height: 340px;
     background: radial-gradient(circle at center, #1e1833 0%, #100d1a 100%);
     border: 2px dashed rgba(255, 255, 255, 0.16);
     border-radius: 26px;
@@ -491,6 +491,11 @@
     justify-content: center;
     text-align: center;
     padding: 20px;
+    transition: min-height 0.2s ease;
+  }
+
+  .touch-arena.full-arena {
+    min-height: calc(100dvh - 105px);
   }
 
   .touch-timer-badge {
@@ -1604,6 +1609,10 @@
     const stage = document.getElementById('screenGame');
 
     stage.innerHTML = `
+      <div id="batataRulesBox" class="rules-callout" style="margin-top:0;">
+        📖 <strong>Como jogar:</strong> Todos os jogadores encostam <strong>1 dedo na tela</strong> ao mesmo tempo. Assim que parar de entrar dedos por 3 segundos, o fogo começa a pular entre os dedos por 3 segundos e explode em um só — <strong>quem ficar com o fogo bebe!</strong><br><br>
+        💡 <strong>Exemplo:</strong> 4 amigos encostam o dedo → aparecem 4 batatas 🥔 → o fogo 🔥 pula rápido e para no dedo do Pedro → <strong>Pedro bebe!</strong>
+      </div>
       <div id="touchArena" class="touch-arena">
         <div id="touchTimerBadge" class="touch-timer-badge hidden">3.0s</div>
         <div id="touchStatus" class="touch-status">
@@ -1613,6 +1622,7 @@
       </div>
     `;
 
+    const rulesBox = document.getElementById('batataRulesBox');
     const arena = document.getElementById('touchArena');
     const statusEl = document.getElementById('touchStatus');
     const timerBadge = document.getElementById('touchTimerBadge');
@@ -1623,6 +1633,16 @@
     let burnInterval = null;
     let burnCountdownInterval = null;
     let currentHotId = null;
+
+    function syncRulesVisibility() {
+      if (touches.size > 0) {
+        rulesBox.classList.add('hidden');
+        arena.classList.add('full-arena');
+      } else {
+        rulesBox.classList.remove('hidden');
+        arena.classList.remove('full-arena');
+      }
+    }
 
     function clearTimers() {
       clearInterval(armInterval);
@@ -1641,12 +1661,13 @@
 
     function scheduleArming() {
       clearTimers();
+      syncRulesVisibility();
       if (touches.size < 2) {
         state = 'waiting';
         timerBadge.classList.add('hidden');
         statusEl.innerHTML = touches.size === 1
           ? `<h3>1 dedo na tela...</h3><p>Aguardando mais jogadores encostarem.</p>`
-          : `<h3>Encostem os dedos na tela!</h3><p>Mínimo de 2 dedos para iniciar a batata quente.</p>`;
+          : `<h3>Encostem os dedos na tela!</h3><p>Cada jogador coloca 1 dedo aqui ao mesmo tempo.</p>`;
         return;
       }
 
@@ -1744,6 +1765,7 @@
         }
       }
 
+      syncRulesVisibility();
       if (state === 'waiting' || state === 'arming') {
         scheduleArming();
       }
@@ -1773,10 +1795,12 @@
         clearTimers();
         state = 'waiting';
         timerBadge.classList.add('hidden');
+        syncRulesVisibility();
         statusEl.innerHTML = `<h3>Encostem os dedos na tela!</h3><p>Cada jogador coloca 1 dedo aqui ao mesmo tempo.</p>`;
         return;
       }
 
+      syncRulesVisibility();
       if (state === 'arming') {
         scheduleArming();
       }
@@ -1847,4 +1871,3 @@
 </script>
 </body>
 </html>
-
