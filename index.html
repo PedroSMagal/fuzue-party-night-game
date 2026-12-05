@@ -647,6 +647,36 @@
     color: var(--accent);
   }
 
+  .num-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(58px, 1fr));
+    gap: 10px;
+    margin: 8px 0;
+  }
+
+  .num-btn {
+    background: var(--surface-2);
+    border: 2px solid var(--border);
+    color: var(--text);
+    border-radius: 14px;
+    padding: 14px 8px;
+    font-size: 1.25rem;
+    font-weight: 900;
+    cursor: pointer;
+    transition: transform 0.1s ease, border-color 0.15s, background 0.15s;
+  }
+
+  .num-btn:active {
+    transform: scale(0.95);
+  }
+
+  .num-btn.selected {
+    background: rgba(255, 46, 99, 0.24);
+    border-color: var(--primary);
+    color: #fff;
+    box-shadow: 0 0 16px rgba(255, 46, 99, 0.35);
+  }
+
   .form-box {
     background: var(--surface);
     border: 1px solid var(--border);
@@ -665,6 +695,88 @@
     border-radius: 12px;
     font-size: 0.84rem;
     line-height: 1.35;
+  }
+
+
+  /* Rei do Copo Card Styles */
+  .playing-card {
+    width: 170px;
+    height: 240px;
+    background: linear-gradient(155deg, #ffffff 0%, #f1eef9 100%);
+    border-radius: 18px;
+    border: 3px solid rgba(255, 255, 255, 0.9);
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(0,0,0,0.12);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 14px 16px;
+    position: relative;
+    margin: 6px auto 14px;
+    user-select: none;
+    animation: cardFlipIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @keyframes cardFlipIn {
+    0% { transform: scale(0.84) rotateY(35deg); opacity: 0.4; }
+    100% { transform: scale(1) rotateY(0deg); opacity: 1; }
+  }
+
+  .playing-card.red {
+    color: #e11d48;
+  }
+
+  .playing-card.black {
+    color: #181425;
+  }
+
+  .card-corner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1;
+    font-weight: 900;
+    font-size: 1.45rem;
+    align-self: flex-start;
+  }
+
+  .card-corner.bottom {
+    align-self: flex-end;
+    transform: rotate(180deg);
+  }
+
+  .card-corner small {
+    font-size: 1.15rem;
+    margin-top: 2px;
+  }
+
+  .card-center-suit {
+    font-size: 3.6rem;
+    line-height: 1;
+    text-align: center;
+  }
+
+  .rei-deck-pill {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--muted);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    padding: 4px 12px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+
+  .custom-rule-badge {
+    display: inline-block;
+    background: rgba(255, 158, 0, 0.2);
+    border: 1px solid rgba(255, 158, 0, 0.5);
+    color: var(--accent);
+    font-size: 0.72rem;
+    font-weight: 800;
+    padding: 3px 10px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+    text-transform: uppercase;
   }
 
   .rules-callout {
@@ -790,10 +902,10 @@
       </button>
 
       <button class="game-card" onclick="openGame('confissao')">
-        <div class="game-emoji">🤫</div>
+        <div class="game-emoji">🎭</div>
         <div class="game-info">
-          <h3>5. Confissão Anônima</h3>
-          <p>Envie segredos (ou deixe em branco), finja ser impostor no debate e revele no final.</p>
+          <h3>5. Assuma</h3>
+          <p>Um jogador conta uma confissão ou história e a roda vota se é verdade ou mentira. Quem errar bebe 1 shot!</p>
         </div>
       </button>
 
@@ -801,7 +913,7 @@
         <div class="game-emoji">🥔</div>
         <div class="game-info">
           <h3>6. Batata Quente (Toque)</h3>
-          <p>Todos encostam o dedo na tela. Após 3s, o fogo pula por 3s e explode em um!</p>
+          <p>Todos encostam o dedo na tela. Após 1,5s, o fogo pula por 3s e explode em um!</p>
         </div>
       </button>
 
@@ -810,6 +922,30 @@
         <div class="game-info">
           <h3>7. Quem bebe é o...</h3>
           <p>Sorteia um tema (Animais, Frutas, Cores, Objetos) e dá um item para cada um.</p>
+        </div>
+      </button>
+
+      <button class="game-card" onclick="openGame('mestreMandou')">
+        <div class="game-emoji">👑</div>
+        <div class="game-info">
+          <h3>8. O Mestre Mandou</h3>
+          <p>Números secretos por rodada! O Mestre escolhe os números e dá a ordem — podendo acertar a si mesmo.</p>
+        </div>
+      </button>
+
+      <button class="game-card" onclick="openGame('reiDoCopo')">
+        <div class="game-emoji">🃏</div>
+        <div class="game-info">
+          <h3>9. Rei do Copo</h3>
+          <p>Baralho de 52 cartas com um copo no centro da roda. Puxe uma carta e cumpra a regra (com K você muda regras!).</p>
+        </div>
+      </button>
+
+      <button class="game-card" onclick="openGame('paranoia')">
+        <div class="game-emoji">👀</div>
+        <div class="game-info">
+          <h3>10. Paranóia</h3>
+          <p>Cada um envia 1 pergunta secreta para quem quiser (sem limite por pessoa). Quem recebe fala só a resposta e abre o leilão para a roda!</p>
         </div>
       </button>
     </div>
@@ -1821,16 +1957,28 @@
       💡 <strong>Exemplo:</strong> Ana escreve <em>"Quem aqui você beijaria hoje?"</em> → O app sorteia essa pergunta para <strong>Lucas</strong> responder ou beber.
     `,
     confissao: `
-      <strong>Objetivo:</strong> Passe o celular pela roda para cada um digitar um segredo real (ou deixar em branco para despistar). Na leitura, o grupo debate quem escreveu cada confissão — o autor precisa fingir que não foi ele e se revelar no fim. <strong>Quem errar o palpite bebe!</strong><br><br>
-      💡 <strong>Exemplo:</strong> Aparece <em>"Eu já transei com gêmeos ao mesmo tempo."</em> → Todos chutam quem foi; quem não acertar o autor toma uma dose.
+      <strong>Objetivo:</strong> Na sua vez, conte em voz alta uma confissão ou história pessoal (pode ser <strong>verdade</strong> ou <strong>mentira</strong>). Todos da roda debatem e votam se é verdadeira ou mentirosa. Depois que todos votarem, você revela a verdade — <strong>quem errar bebe 1 shot!</strong><br><br>
+      💡 <strong>Exemplo:</strong> Você conta uma história absurda que aconteceu numa viagem → A roda aposta se é verdade ou blefe; quem errar o palpite vira <strong>1 shot</strong>.
     `,
     batataQuente: `
-      <strong>Objetivo:</strong> Todos os jogadores encostam <strong>1 dedo na tela</strong> ao mesmo tempo. Assim que parar de entrar dedos por 3 segundos, o fogo começa a pular entre os dedos por 3 segundos e explode em um só — <strong>quem ficar com o fogo bebe!</strong><br><br>
+      <strong>Objetivo:</strong> Todos os jogadores encostam <strong>1 dedo na tela</strong> ao mesmo tempo. Assim que parar de entrar dedos por 1,5 segundo, o fogo começa a pular entre os dedos por 3 segundos e explode em um só — <strong>quem ficar com o fogo bebe!</strong><br><br>
       💡 <strong>Exemplo:</strong> 4 amigos encostam o dedo → aparecem 4 batatas 🥔 → o fogo 🔥 pula rápido e para no dedo do Pedro → <strong>Pedro bebe!</strong>
     `,
     quemBebe: `
       <strong>Objetivo:</strong> Todo mundo recebe um novo nome dentro de um tema. O primeiro participante diz: <em>"Quem bebe é o(a) [novo nome de alguém]"</em>. A pessoa chamada responde na hora: <em>"[Seu novo nome] mesmo não, quem bebe é o(a) [novo nome de outra pessoa]"</em> — quem gaguejar, errar ou demorar <strong>bebe!</strong><br><br>
       💡 <strong>Exemplo:</strong> <em>"Quem bebe é o(a) <strong>Foca</strong>."</em> → <em>"<strong>Foca</strong> mesmo não, quem bebe é o(a) <strong>Capivara</strong>!"</em>
+    `,
+    mestreMandou: `
+      <strong>Objetivo:</strong> A cada rodada, todo mundo ganha um <strong>número aleatório</strong> (de 1 até o total de jogadores) e <strong>ninguém sabe qual número é o seu</strong>! O Mestre da rodada escolhe quantos números quiser às cegas e escreve o que eles têm que fazer. Ao enviar, o app revela quem é cada número escolhido — inclusive se o próprio Mestre cair no sorteio. <strong>Quem não cumprir bebe 1 shot!</strong><br><br>
+      💡 <strong>Exemplo:</strong> O Mestre escolhe os números <strong>1 e 2</strong> e escreve: <em>"Darem um selinho"</em>. Ao enviar, aparece quem é o #1 e quem é o #2 — quem recusar vira <strong>1 shot</strong>!
+    `,
+    reiDoCopo: `
+      <strong>Objetivo:</strong> Coloquem um <strong>copo grande</strong> no centro da roda com alguma bebida. Na sua vez, puxe uma carta aleatória do baralho de 52 cartas e cumpra a regra dela.<br><br>
+      🃏 <strong>Cartas:</strong> A (todos bebem) • 2 (escolhe quem bebe) • 3 (você bebe) • 4 (último mão no chão) • 5 (último mão pro alto) • 6 (parceiro de copo) • 7 (categoria) • 8 (bebe 1 shot) • 9 (coloca vodka no copo) • 10 (coloca bebida livre no copo) • J (homens bebem) • Q (mulheres bebem) • <strong>K (muda a regra de qualquer carta no app!)</strong>
+    `,
+    paranoia: `
+      <strong>Objetivo:</strong> Cada pessoa da roda envia <strong>1 pergunta secreta</strong> para quem quiser — sem limite de perguntas por pessoa e sem obrigação de todo mundo receber. Depois que todos enviarem, cada destinatário lê sua pergunta em segredo e fala <strong>apenas a resposta em voz alta</strong>.<br><br>
+      🔨 <strong>Leilão:</strong> Ao responder, o jogador clica em <strong>Começar leilão</strong>: a pergunta some da tela e ficam apenas os botões <strong>Mostrar pergunta</strong> e <strong>Próxima pergunta</strong>. O leilão rola entre os jogadores na roda (quem respondeu também pode dar lance para esconder)!
     `
   };
 
@@ -1905,9 +2053,12 @@
       maisProvavel: '2. Quem é Mais Provável?',
       verdadeDesafio: '3. Verdade ou Desafio',
       roletaPerguntas: '4. Roleta das Perguntas',
-      confissao: '5. Confissão Anônima',
+      confissao: '5. Assuma',
       batataQuente: '6. Batata Quente',
-      quemBebe: '7. Quem bebe é o...'
+      quemBebe: '7. Quem bebe é o...',
+      mestreMandou: '8. O Mestre Mandou',
+      reiDoCopo: '9. Rei do Copo',
+      paranoia: '10. Paranóia'
     };
     document.getElementById('headerTitle').textContent = titles[currentGame];
 
@@ -1924,13 +2075,18 @@
       roletaState = { phase: 'collect', playerIdx: 0, qNum: 1, pool: [], currentItem: null };
       renderRoleta();
     } else if (currentGame === 'confissao') {
-      confissaoState = { phase: 'collect', list: [], blankCount: 0, idx: 0 };
-      renderConfissao();
+      initAssuma();
     } else if (currentGame === 'batataQuente') {
       renderBatataQuente();
     } else if (currentGame === 'quemBebe') {
       usedQuemBebeThemes = [];
       renderQuemBebe();
+    } else if (currentGame === 'mestreMandou') {
+      initMestreMandou();
+    } else if (currentGame === 'reiDoCopo') {
+      initReiDoCopo();
+    } else if (currentGame === 'paranoia') {
+      initParanoia();
     }
   }
 
@@ -2141,68 +2297,73 @@
     renderRoleta();
   }
 
-  // --- GAME 5: CONFISSÃO ANÔNIMA ---
-  function renderConfissao() {
-    const stage = document.getElementById('screenGame');
-    const totalSubmissions = confissaoState.list.length + confissaoState.blankCount;
+  // --- GAME 5: ASSUMA ---
+  let assumaState = {
+    queue: [],
+    currentPlayer: null,
+    roundNum: 1,
+    revealedAnswer: null // null | 'verdade' | 'mentira'
+  };
 
-    if (confissaoState.phase === 'collect') {
+  function initAssuma() {
+    assumaState.queue = shuffle([...getActivePlayers()]);
+    assumaState.roundNum = 1;
+    nextAssumaTurn();
+  }
+
+  function nextAssumaTurn() {
+    if (assumaState.queue.length === 0) {
+      assumaState.queue = shuffle([...getActivePlayers()]);
+    }
+    assumaState.currentPlayer = assumaState.queue.pop();
+    assumaState.revealedAnswer = null;
+    renderAssuma();
+  }
+
+  function revealAssuma(answer) {
+    assumaState.revealedAnswer = answer;
+    renderAssuma();
+  }
+
+  function renderAssuma() {
+    const stage = document.getElementById('screenGame');
+    const player = assumaState.currentPlayer;
+
+    if (!assumaState.revealedAnswer) {
       stage.innerHTML = `
-        <div class="form-box">
-          <span class="badge-18" style="align-self:flex-start;">PARTICIPANTES QUE JÁ PASSARAM: ${totalSubmissions}</span>
-          <h3>Escreva uma confissão anônima</h3>
-          <p style="color:var(--muted); font-size:0.88rem;">Digite seu segredo abaixo ou toque em <em>Deixar em branco</em> antes de passar o celular.</p>
-          <textarea id="confissaoInput" rows="3" placeholder="Digite sua confissão ou segredo aqui..."></textarea>
-          <button class="btn btn-primary" onclick="addConfissao()">Enviar anonimamente</button>
-          <button class="btn btn-secondary" onclick="skipConfissaoBlank()">Deixar em branco e passar</button>
-          ${confissaoState.list.length >= 1 ? `<button class="btn btn-accent" onclick="revealConfissoes()">Misturar e ler confissões</button>` : ''}
+        <div class="prompt-card">
+          <span class="prompt-tag">🎭 ASSUMA • RODADA ${assumaState.roundNum}</span>
+          <div class="highlight-player" style="font-size:1.3rem; margin-bottom:14px;">Vez de: ${escapeHtml(player.name)}</div>
+          <div class="prompt-text" style="font-size:1.45rem; margin:10px 0;">Conte uma confissão ou história sua para a roda!</div>
+          <div class="prompt-sub">🗣️ A roda vota se é <strong>VERDADE</strong> ou <strong>MENTIRA</strong>.<br>🥃 Quem errar bebe 1 shot!</div>
+        </div>
+        <div class="controls">
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="revealAssuma('verdade')">✅ Era VERDADE!</button>
+            <button class="btn btn-secondary" onclick="revealAssuma('mentira')">🤥 Era MENTIRA!</button>
+          </div>
+          <button class="btn btn-accent" onclick="assumaState.roundNum++; nextAssumaTurn()">⏭️ Pular jogador</button>
         </div>
       `;
     } else {
-      const total = confissaoState.list.length;
-      const idx = confissaoState.idx;
-      const done = idx >= total;
-
+      const isTruth = assumaState.revealedAnswer === 'verdade';
       stage.innerHTML = `
         <div class="prompt-card">
-          <span class="prompt-tag">${done ? 'FIM DAS CONFISSÕES' : 'CONFISSÃO ANÔNIMA'}</span>
-          <div class="prompt-text">${done ? 'Todas as confissões foram lidas!' : `"${escapeHtml(confissaoState.list[idx])}"`}</div>
-          ${!done ? `
-            <div class="prompt-sub">🕵️ Debatam quem escreveu! Quem errar o palpite bebe.</div>
-          ` : `
-            <div class="prompt-sub" style="color:var(--muted); font-weight:400;">Quem conseguiu enganar melhor a roda?</div>
-          `}
+          <span class="prompt-tag">🎭 VEREDITO DE ${escapeHtml(player.name.toUpperCase())}</span>
+          <div class="prompt-text" style="font-size:1.75rem; margin:12px 0; color:${isTruth ? 'var(--success)' : 'var(--primary)'};">
+            ${isTruth ? '✅ ERA VERDADE!' : '🤥 ERA MENTIRA!'}
+          </div>
+          <div class="prompt-sub" style="font-size:1.05rem;">
+            ${isTruth
+              ? '🥃 Quem disse que era <strong>MENTIRA</strong> errou e bebe <strong>1 shot</strong>!'
+              : '🥃 Quem acreditou que era <strong>VERDADE</strong> caiu no blefe e bebe <strong>1 shot</strong>!'}
+          </div>
         </div>
         <div class="controls">
-          ${!done ? `<button class="btn btn-primary" onclick="nextConfissao()">Próxima confissão →</button>` : `<button class="btn btn-primary" onclick="resetCurrentGame()">Nova rodada de confissões</button>`}
+          <button class="btn btn-primary" onclick="assumaState.roundNum++; nextAssumaTurn()">Próximo jogador →</button>
         </div>
       `;
     }
-  }
-
-  function addConfissao() {
-    const el = document.getElementById('confissaoInput');
-    const val = el.value.trim();
-    if (!val) return;
-    confissaoState.list.push(val);
-    renderConfissao();
-  }
-
-  function skipConfissaoBlank() {
-    confissaoState.blankCount++;
-    renderConfissao();
-  }
-
-  function revealConfissoes() {
-    confissaoState.list = shuffle(confissaoState.list);
-    confissaoState.phase = 'reveal';
-    confissaoState.idx = 0;
-    renderConfissao();
-  }
-
-  function nextConfissao() {
-    confissaoState.idx++;
-    renderConfissao();
   }
 
   // --- GAME 6: BATATA QUENTE ---
@@ -2257,12 +2418,12 @@
       }
 
       state = 'arming';
-      let armLeft = 3.0;
+      let armLeft = 1.5;
       timerBadge.classList.remove('hidden');
       timerBadge.style.background = 'rgba(255, 158, 0, 0.22)';
       timerBadge.style.borderColor = 'rgba(255, 158, 0, 0.55)';
       timerBadge.textContent = `Travando: ${armLeft.toFixed(1)}s`;
-      statusEl.innerHTML = `<h3>${touches.size} jogadores prontos!</h3><p>Segurem firme... travando em 3 segundos.</p>`;
+      statusEl.innerHTML = `<h3>${touches.size} jogadores prontos!</h3><p>Segurem firme... travando em 1,5 segundo.</p>`;
 
       armInterval = setInterval(() => {
         armLeft -= 0.1;
@@ -2443,6 +2604,502 @@
         <button class="btn btn-primary" onclick="renderQuemBebe()">🔄 Sortear novo tema e nomes</button>
       </div>
     `;
+  }
+
+  // --- GAME 8: O MESTRE MANDOU ---
+  let mestreState = {
+    masterOrder: [],
+    masterIdx: 0,
+    roundNum: 1,
+    assignments: [], // [{ player, num }]
+    phase: 'master', // 'master' | 'result'
+    selectedNums: [],
+    commandText: ''
+  };
+
+  function initMestreMandou() {
+    const plist = getActivePlayers();
+    mestreState.masterOrder = shuffle([...plist]);
+    mestreState.masterIdx = 0;
+    mestreState.roundNum = 1;
+    startMestreMandouRound();
+  }
+
+  function startMestreMandouRound() {
+    const plist = getActivePlayers();
+    const nums = shuffle(plist.map((_, i) => i + 1));
+    mestreState.assignments = plist.map((p, i) => ({
+      player: p,
+      num: nums[i]
+    }));
+    mestreState.phase = 'master';
+    mestreState.selectedNums = [];
+    mestreState.commandText = '';
+    renderMestreMandou();
+  }
+
+  function nextMestreMandouRound() {
+    mestreState.masterIdx++;
+    mestreState.roundNum++;
+    if (mestreState.masterIdx >= mestreState.masterOrder.length) {
+      mestreState.masterOrder = shuffle([...getActivePlayers()]);
+      mestreState.masterIdx = 0;
+    }
+    startMestreMandouRound();
+  }
+
+  function toggleMestreNum(n) {
+    const idx = mestreState.selectedNums.indexOf(n);
+    if (idx >= 0) {
+      mestreState.selectedNums.splice(idx, 1);
+    } else {
+      mestreState.selectedNums.push(n);
+      mestreState.selectedNums.sort((a, b) => a - b);
+    }
+    const inputEl = document.getElementById('mestreCommandInput');
+    if (inputEl) mestreState.commandText = inputEl.value;
+    renderMestreMandou();
+  }
+
+  function submitMestreOrder() {
+    const inputEl = document.getElementById('mestreCommandInput');
+    const cmd = inputEl ? inputEl.value.trim() : '';
+    if (mestreState.selectedNums.length === 0) {
+      alert('Escolha pelo menos 1 número para cumprir a ordem!');
+      return;
+    }
+    if (!cmd) {
+      if (inputEl) inputEl.focus();
+      return;
+    }
+    mestreState.commandText = cmd;
+    mestreState.phase = 'result';
+    renderMestreMandou();
+  }
+
+  function formatNumsList(nums) {
+    if (nums.length === 1) return `o número ${nums[0]}`;
+    const parts = nums.map(n => `o número ${n}`);
+    const last = parts.pop();
+    return `${parts.join(', ')} e ${last}`;
+  }
+
+  function renderMestreMandou() {
+    const stage = document.getElementById('screenGame');
+    const currentMaster = mestreState.masterOrder[mestreState.masterIdx];
+
+    if (mestreState.phase === 'master') {
+      const totalNums = mestreState.assignments.length;
+      let buttonsHtml = '';
+      for (let n = 1; n <= totalNums; n++) {
+        const isSel = mestreState.selectedNums.includes(n);
+        buttonsHtml += `<button type="button" class="num-btn ${isSel ? 'selected' : ''}" onclick="toggleMestreNum(${n})">${n}</button>`;
+      }
+
+      stage.innerHTML = `
+        <div class="form-box" style="flex:1; justify-content:space-between;">
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <span class="badge-18" style="align-self:flex-start;">👑 RODADA ${mestreState.roundNum} • MESTRE: ${escapeHtml(currentMaster.name.toUpperCase())}</span>
+            <h3>Vez de: <span style="color:var(--accent);">${escapeHtml(currentMaster.name)}</span></h3>
+            <p style="color:var(--muted); font-size:0.88rem;">Cada um recebeu um número aleatório nesta rodada e <strong>ninguém sabe o seu</strong>! Escolha quantos números quiser às cegas (você também pode ser um deles) e digite a ordem:</p>
+            <div class="num-grid">${buttonsHtml}</div>
+            <textarea id="mestreCommandInput" rows="3" placeholder="Ex: darem um selinho... ou se prendam no quarto por 1 minuto...">${escapeHtml(mestreState.commandText)}</textarea>
+          </div>
+          <button class="btn btn-primary" onclick="submitMestreOrder()">📢 Enviar ordem e revelar!</button>
+        </div>
+      `;
+      return;
+    }
+
+    if (mestreState.phase === 'result') {
+      const chosenAssignments = mestreState.selectedNums
+        .map(n => mestreState.assignments.find(a => a.num === n))
+        .filter(Boolean);
+
+      const chosenNames = chosenAssignments.map(a => a.player.name);
+      let namesPhrase = '';
+      if (chosenNames.length === 1) {
+        namesPhrase = chosenNames[0];
+      } else if (chosenNames.length > 1) {
+        const copyNames = [...chosenNames];
+        const lastName = copyNames.pop();
+        namesPhrase = `${copyNames.join(', ')} e ${lastName}`;
+      }
+
+      const masterPickedSelf = chosenAssignments.some(a => isSamePerson(a.player, currentMaster));
+      const masterNoticeHtml = masterPickedSelf
+        ? `<div class="highlight-player" style="margin-top:12px;">👑 O próprio Mestre ${escapeHtml(currentMaster.name)} também caiu no sorteio!</div>`
+        : '';
+
+      stage.innerHTML = `
+        <div class="prompt-card" style="justify-content:center; padding-top:58px;">
+          <span class="prompt-tag">👑 O MESTRE ${escapeHtml(currentMaster.name.toUpperCase())} MANDOU</span>
+          <div class="prompt-text" style="font-size:1.42rem; margin:14px 0 12px;">"O Mestre mandou ${escapeHtml(namesPhrase)} ${escapeHtml(mestreState.commandText)}"</div>
+          ${masterNoticeHtml}
+          <div class="prompt-sub">🥃 Quem não quiser cumprir bebe 1 shot!</div>
+        </div>
+        <div class="controls">
+          <button class="btn btn-primary" onclick="nextMestreMandouRound()">🔄 Próxima rodada (novos números)</button>
+        </div>
+      `;
+    }
+  }
+
+  // --- GAME 9: REI DO COPO ---
+  const REI_DEFAULT_RULES = {
+    'A': 'Todo mundo da roda bebe um pouco do copo!',
+    '2': 'Você escolhe alguém da roda para beber do copo.',
+    '3': 'Você bebe do copo!',
+    '4': 'A última pessoa a botar a mão no chão bebe do copo!',
+    '5': 'A última pessoa a levantar a mão bebe do copo!',
+    '6': 'Você escolhe um parceiro de copo: sempre que você beber, ele tem que beber também!',
+    '7': 'Você escolhe uma categoria e todo mundo fala algo dela em ordem até alguém perder (ex: Frutas). Quem perder bebe!',
+    '8': 'Você bebe um shot!',
+    '9': 'Você coloca vodka no copo do centro!',
+    '10': 'Você coloca a bebida que quiser no copo do centro!',
+    'J': 'Todos os homens bebem do copo!',
+    'Q': 'Todas as mulheres bebem do copo!',
+    'K': 'Rei! Você pode mudar a regra de qualquer carta do jogo (ou manter como está).'
+  };
+
+  const REI_RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+  const REI_SUITS = [
+    { symbol: '♠', color: 'black' },
+    { symbol: '♥', color: 'red' },
+    { symbol: '♦', color: 'red' },
+    { symbol: '♣', color: 'black' }
+  ];
+
+  let reiState = {
+    deck: [],
+    rules: {},
+    customEdited: {},
+    playerOrder: [],
+    playerIdx: 0,
+    currentCard: null,
+    editingK: false
+  };
+
+  function buildReiDeck() {
+    const cards = [];
+    for (const rank of REI_RANKS) {
+      for (const suit of REI_SUITS) {
+        cards.push({ rank, suit: suit.symbol, color: suit.color });
+      }
+    }
+    return shuffle(cards);
+  }
+
+  function initReiDoCopo() {
+    reiState.deck = buildReiDeck();
+    reiState.rules = { ...REI_DEFAULT_RULES };
+    reiState.customEdited = {};
+    reiState.playerOrder = [...getActivePlayers()];
+    reiState.playerIdx = 0;
+    reiState.currentCard = null;
+    reiState.editingK = false;
+    renderReiDoCopo();
+  }
+
+  function drawReiCard() {
+    if (reiState.deck.length === 0) {
+      reiState.deck = buildReiDeck();
+    }
+    if (reiState.currentCard !== null) {
+      reiState.playerIdx = (reiState.playerIdx + 1) % reiState.playerOrder.length;
+    }
+    reiState.currentCard = reiState.deck.pop();
+    reiState.editingK = false;
+    renderReiDoCopo();
+  }
+
+  function openReiRuleEditor() {
+    reiState.editingK = true;
+    renderReiDoCopo();
+  }
+
+  function cancelReiRuleEditor() {
+    reiState.editingK = false;
+    renderReiDoCopo();
+  }
+
+  function saveReiCustomRule() {
+    const rankSel = document.getElementById('reiEditRankSelect');
+    const ruleInput = document.getElementById('reiEditRuleInput');
+    if (!rankSel || !ruleInput) return;
+    const targetRank = rankSel.value;
+    const newText = ruleInput.value.trim();
+    if (!newText) {
+      ruleInput.focus();
+      return;
+    }
+    reiState.rules[targetRank] = newText;
+    reiState.customEdited[targetRank] = true;
+    reiState.editingK = false;
+    renderReiDoCopo();
+  }
+
+  function onReiEditRankChange() {
+    const rankSel = document.getElementById('reiEditRankSelect');
+    const ruleInput = document.getElementById('reiEditRuleInput');
+    if (!rankSel || !ruleInput) return;
+    ruleInput.value = reiState.rules[rankSel.value] || '';
+  }
+
+  function renderReiDoCopo() {
+    const stage = document.getElementById('screenGame');
+    const currentPlayer = reiState.playerOrder[reiState.playerIdx];
+    const remaining = reiState.deck.length;
+
+    if (reiState.editingK) {
+      const optionsHtml = REI_RANKS.map(r =>
+        `<option value="${r}">Carta ${r} — ${escapeHtml(reiState.rules[r]).slice(0, 42)}...</option>`
+      ).join('');
+
+      stage.innerHTML = `
+        <div class="form-box" style="flex:1; justify-content:space-between;">
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <span class="badge-18" style="align-self:flex-start;">👑 PODER DO REI (K)</span>
+            <h3>Mudar regra de uma carta</h3>
+            <p style="color:var(--muted); font-size:0.88rem;">Escolha qual carta terá a regra alterada para o resto da partida:</p>
+            <select id="reiEditRankSelect" onchange="onReiEditRankChange()">
+              ${optionsHtml}
+            </select>
+            <textarea id="reiEditRuleInput" rows="4" placeholder="Digite a nova regra para essa carta...">${escapeHtml(reiState.rules['A'])}</textarea>
+          </div>
+          <div class="controls">
+            <button class="btn btn-primary" onclick="saveReiCustomRule()">✅ Salvar nova regra</button>
+            <button class="btn btn-secondary" onclick="cancelReiRuleEditor()">Cancelar</button>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    if (!reiState.currentCard) {
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">🃏 REI DO COPO • ${remaining} CARTAS</span>
+          <div class="highlight-player" style="font-size:1.25rem; margin-bottom:14px;">Vez de: ${escapeHtml(currentPlayer.name)}</div>
+          <div class="prompt-text" style="font-size:1.45rem; margin:8px 0;">Coloquem o copo grande no centro da roda e puxem a primeira carta!</div>
+          <div class="prompt-sub">🥃 Baralho completo de 52 cartas embaralhado.</div>
+        </div>
+        <div class="controls">
+          <button class="btn btn-primary" onclick="drawReiCard()">🃏 Puxar carta</button>
+        </div>
+      `;
+      return;
+    }
+
+    const card = reiState.currentCard;
+    const ruleText = reiState.rules[card.rank];
+    const isModified = !!reiState.customEdited[card.rank];
+
+    stage.innerHTML = `
+      <div class="prompt-card" style="padding-top:52px; padding-bottom:24px;">
+        <span class="prompt-tag">VEZ DE: ${escapeHtml(currentPlayer.name.toUpperCase())}</span>
+        <div class="rei-deck-pill">Restam ${remaining} carta${remaining === 1 ? '' : 's'} no baralho</div>
+
+        <div class="playing-card ${card.color}">
+          <div class="card-corner">
+            <span>${card.rank}</span>
+            <small>${card.suit}</small>
+          </div>
+          <div class="card-center-suit">${card.suit}</div>
+          <div class="card-corner bottom">
+            <span>${card.rank}</span>
+            <small>${card.suit}</small>
+          </div>
+        </div>
+
+        ${isModified ? '<span class="custom-rule-badge">👑 Regra alterada pelo Rei</span>' : ''}
+        <div class="prompt-text" style="font-size:1.3rem; margin:6px 0;">${escapeHtml(ruleText)}</div>
+      </div>
+
+      <div class="controls">
+        ${card.rank === 'K' ? `<button class="btn btn-accent" onclick="openReiRuleEditor()">👑 Mudar regra de uma carta</button>` : ''}
+        <button class="btn btn-primary" onclick="drawReiCard()">🃏 Próximo jogador • Puxar carta →</button>
+      </div>
+    `;
+  }
+
+  // --- GAME 10: PARANÓIA ---
+  let paranoiaState = {
+    roundNum: 1,
+    senders: [],
+    senderIdx: 0,
+    messages: [], // [{ from, to, question }]
+    revealQueue: [],
+    revealIdx: 0,
+    subPhase: 'send' // 'send' | 'pass_to_answerer' | 'reading' | 'auction' | 'revealed'
+  };
+
+  function initParanoia() {
+    paranoiaState.roundNum = 1;
+    startParanoiaRound();
+  }
+
+  function startParanoiaRound() {
+    const plist = getActivePlayers();
+    paranoiaState.senders = shuffle([...plist]);
+    paranoiaState.senderIdx = 0;
+    paranoiaState.messages = [];
+    paranoiaState.revealQueue = [];
+    paranoiaState.revealIdx = 0;
+    paranoiaState.subPhase = 'send';
+    renderParanoia();
+  }
+
+  function submitParanoiaQuestion() {
+    const targetSel = document.getElementById('paranoiaTargetSelect');
+    const qInput = document.getElementById('paranoiaQuestionInput');
+    if (!targetSel || !qInput) return;
+
+    const toName = targetSel.value;
+    const question = qInput.value.trim();
+    if (!toName) return;
+    if (!question) {
+      qInput.focus();
+      return;
+    }
+
+    const sender = paranoiaState.senders[paranoiaState.senderIdx];
+    paranoiaState.messages.push({
+      from: sender.name,
+      to: toName,
+      question
+    });
+
+    paranoiaState.senderIdx++;
+    if (paranoiaState.senderIdx >= paranoiaState.senders.length) {
+      paranoiaState.revealQueue = [...paranoiaState.messages];
+      paranoiaState.revealIdx = 0;
+      paranoiaState.subPhase = 'pass_to_answerer';
+    }
+    renderParanoia();
+  }
+
+  function openParanoiaSecretQuestion() {
+    paranoiaState.subPhase = 'reading';
+    renderParanoia();
+  }
+
+  function startParanoiaAuction() {
+    paranoiaState.subPhase = 'auction';
+    renderParanoia();
+  }
+
+  function showParanoiaQuestionInAuction() {
+    paranoiaState.subPhase = 'revealed';
+    renderParanoia();
+  }
+
+  function nextParanoiaReveal() {
+    paranoiaState.revealIdx++;
+    if (paranoiaState.revealIdx >= paranoiaState.revealQueue.length) {
+      paranoiaState.roundNum++;
+      startParanoiaRound();
+      return;
+    }
+    paranoiaState.subPhase = 'pass_to_answerer';
+    renderParanoia();
+  }
+
+  function renderParanoia() {
+    const stage = document.getElementById('screenGame');
+    const plist = getActivePlayers();
+
+    // FASE 1: Envio secreto (1 pergunta por pessoa da roda, sem limite de recebimento por pessoa)
+    if (paranoiaState.subPhase === 'send') {
+      const sender = paranoiaState.senders[paranoiaState.senderIdx];
+      const others = plist.filter(p => p.name.toLowerCase() !== sender.name.toLowerCase());
+      const targets = others.length > 0 ? others : plist;
+
+      const optionsHtml = targets.map(t =>
+        `<option value="${escapeHtml(t.name)}">${escapeHtml(t.name)}</option>`
+      ).join('');
+
+      stage.innerHTML = `
+        <div class="form-box" style="flex:1; justify-content:space-between;">
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <span class="badge-18" style="align-self:flex-start;">👀 RODADA ${paranoiaState.roundNum} • ENVIO ${paranoiaState.senderIdx + 1}/${paranoiaState.senders.length}</span>
+            <h3>Passe o celular para: <span style="color:var(--accent);">${escapeHtml(sender.name)}</span></h3>
+            <p style="color:var(--muted); font-size:0.88rem;">Escolha quem vai receber sua mensagem secreta e escreva a pergunta:</p>
+            <select id="paranoiaTargetSelect" aria-label="Destinatário">
+              ${optionsHtml}
+            </select>
+            <textarea id="paranoiaQuestionInput" rows="3" placeholder="Ex: Quem desta roda você jamais ficaria de jeito nenhum?"></textarea>
+          </div>
+          <button class="btn btn-primary" onclick="submitParanoiaQuestion()">🔒 Enviar pergunta secreta</button>
+        </div>
+      `;
+      return;
+    }
+
+    const currentMsg = paranoiaState.revealQueue[paranoiaState.revealIdx];
+    const progressLabel = `${paranoiaState.revealIdx + 1}/${paranoiaState.revealQueue.length}`;
+
+    // FASE 2A: Passar celular para quem recebeu a pergunta ler em segredo
+    if (paranoiaState.subPhase === 'pass_to_answerer') {
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">👀 PARANÓIA • PERGUNTA ${progressLabel}</span>
+          <div class="highlight-player" style="font-size:1.35rem; margin-bottom:14px;">Passe para: ${escapeHtml(currentMsg.to)}</div>
+          <div class="prompt-text" style="font-size:1.38rem; margin:10px 0;">Só <strong>${escapeHtml(currentMsg.to)}</strong> pode olhar a tela agora!</div>
+          <div class="prompt-sub">🤫 Leia a pergunta em segredo e fale apenas a resposta em voz alta.</div>
+        </div>
+        <div class="controls">
+          <button class="btn btn-primary" onclick="openParanoiaSecretQuestion()">👁️ Sou ${escapeHtml(currentMsg.to)} • Ver pergunta</button>
+        </div>
+      `;
+      return;
+    }
+
+    // FASE 2B: Jogador vê a pergunta em segredo, responde em voz alta e clica em "Começar leilão"
+    if (paranoiaState.subPhase === 'reading') {
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">🤫 SÓ ${escapeHtml(currentMsg.to.toUpperCase())} VÊ</span>
+          <div class="prompt-text" style="font-size:1.45rem; margin:12px 0;">"${escapeHtml(currentMsg.question)}"</div>
+          <div class="prompt-sub">🗣️ Fale <strong>apenas a resposta</strong> em voz alta e depois inicie o leilão!</div>
+        </div>
+        <div class="controls">
+          <button class="btn btn-primary" onclick="startParanoiaAuction()">🔨 Começar leilão</button>
+        </div>
+      `;
+      return;
+    }
+
+    // FASE 2C: Leilão em andamento (pergunta oculta, apenas 2 botões)
+    if (paranoiaState.subPhase === 'auction') {
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">🔨 LEILÃO • ${progressLabel}</span>
+          <div class="prompt-text" style="font-size:1.45rem; margin:12px 0;">Pergunta oculta • Leilão na roda!</div>
+          <div class="prompt-sub">Quem responder também pode dar lance para esconder.</div>
+        </div>
+        <div class="controls">
+          <button class="btn btn-primary" onclick="showParanoiaQuestionInAuction()">Mostrar pergunta</button>
+          <button class="btn btn-secondary" onclick="nextParanoiaReveal()">Próxima pergunta</button>
+        </div>
+      `;
+      return;
+    }
+
+    // FASE 2D: Pergunta revelada após clique em "Mostrar pergunta"
+    if (paranoiaState.subPhase === 'revealed') {
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">🔓 PERGUNTA REVELADA • ${progressLabel}</span>
+          <div class="prompt-text" style="font-size:1.42rem; margin:12px 0;">"${escapeHtml(currentMsg.question)}"</div>
+          <div class="prompt-sub">Para <strong>${escapeHtml(currentMsg.to)}</strong></div>
+        </div>
+        <div class="controls">
+          <button class="btn btn-secondary" onclick="startParanoiaAuction()">Esconder pergunta</button>
+          <button class="btn btn-primary" onclick="nextParanoiaReveal()">Próxima pergunta</button>
+        </div>
+      `;
+    }
   }
 
   // Init
