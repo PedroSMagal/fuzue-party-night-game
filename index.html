@@ -697,7 +697,6 @@
     line-height: 1.35;
   }
 
-
   /* Rei do Copo Card Styles */
   .playing-card {
     width: 170px;
@@ -790,6 +789,169 @@
     text-align: left;
     margin-top: 14px;
   }
+
+  /* Multiplayer Room Bar & Cards */
+  .mode-switch-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 6px;
+    border-radius: 16px;
+  }
+
+  .mode-tab {
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+  }
+
+  .mode-tab.active {
+    background: linear-gradient(135deg, var(--secondary), var(--primary));
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(123, 44, 191, 0.35);
+  }
+
+  .room-panel {
+    background: linear-gradient(155deg, #1b1530 0%, var(--surface) 100%);
+    border: 1.5px solid rgba(123, 44, 191, 0.45);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 18px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.38);
+  }
+
+  .room-top-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+
+  .room-code-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255, 158, 0, 0.14);
+    border: 1px solid rgba(255, 158, 0, 0.45);
+    color: var(--accent);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 900;
+    letter-spacing: 1px;
+  }
+
+  .sync-status {
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--success);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .sync-status.warn {
+    color: var(--accent);
+  }
+
+  .room-join-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .room-invite-box {
+    margin-top: 12px;
+    background: rgba(13, 11, 20, 0.55);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .qr-canvas {
+    width: 84px;
+    height: 84px;
+    border-radius: 10px;
+    background: #fff;
+    padding: 4px;
+    flex-shrink: 0;
+  }
+
+  .invite-meta {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .invite-url {
+    font-size: 0.78rem;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 8px;
+  }
+
+  .toast-banner {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--surface-2);
+    border: 1px solid rgba(255, 46, 99, 0.6);
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    z-index: 80;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.55);
+  }
+
+  .hot-pad-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 12px;
+    width: 100%;
+    margin: 14px 0;
+  }
+
+  .hot-pad-btn {
+    padding: 20px 12px;
+    border-radius: 18px;
+    border: 2px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-weight: 800;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: transform 0.1s, border-color 0.15s, box-shadow 0.15s;
+  }
+
+  .hot-pad-btn.active-hand {
+    border-color: var(--accent);
+    background: rgba(255, 158, 0, 0.18);
+  }
+
+  .hot-pad-btn.hot {
+    border-color: var(--primary);
+    background: rgba(255, 46, 99, 0.28);
+    box-shadow: 0 0 24px var(--primary-glow);
+    transform: scale(1.04);
+  }
 </style>
 </head>
 <body>
@@ -813,15 +975,63 @@
     <div class="hero">
       <span class="badge-18">+18 JOGOS PARA UMA RODA DE AMIGOS</span>
       <h1>Escolha a brincadeira</h1>
-      <p>Adicione os jogadores que irão participar abaixo.</p>
+      <p>Jogue cada um no seu celular (Wi-Fi ou rede móvel) ou passe o aparelho na roda.</p>
+    </div>
+
+    <!-- Mode Switcher: Online Room vs Local Same-Screen -->
+    <div class="mode-switch-bar" role="tablist" aria-label="Modo de jogo">
+      <button id="tabOnlineMode" class="mode-tab active" onclick="switchPlayMode('online')">🌐 Sala Online (Cada 1 no seu)</button>
+      <button id="tabLocalMode" class="mode-tab" onclick="switchPlayMode('local')">📱 Mesma Tela / Local</button>
+    </div>
+
+    <!-- Online Room Panel -->
+    <div id="onlineRoomPanel" class="room-panel">
+      <div id="roomDisconnectedView">
+        <div class="room-top-row">
+          <span class="badge-18" style="margin:0;">SALA EM TEMPO REAL</span>
+          <span id="roomAuthStatus" class="sync-status warn">Conectando...</span>
+        </div>
+        <p style="font-size:0.86rem; color:var(--muted); line-height:1.4;">
+          Crie uma sala e envie o link ou código de 5 letras para quem está na roda (mesmo Wi-Fi ou 4G/5G), ou entre em uma sala existente.
+        </p>
+        <div class="controls" style="margin-top:12px;">
+          <button class="btn btn-primary" onclick="createOnlineRoom()">✨ Criar nova sala</button>
+        </div>
+        <div class="room-join-row">
+          <input type="text" id="joinRoomCodeInput" placeholder="Código da sala (ex: FUZUE)" maxlength="8" style="text-transform:uppercase; font-weight:800; letter-spacing:1.5px;" onkeydown="if(event.key==='Enter') joinOnlineRoom()">
+          <button class="btn-add-player" onclick="joinOnlineRoom()">Entrar</button>
+        </div>
+      </div>
+
+      <div id="roomConnectedView" class="hidden">
+        <div class="room-top-row">
+          <div class="room-code-pill">SALA: <span id="activeRoomCodeBadge">----</span></div>
+          <span id="roomHostBadge" class="sync-status">● Sincronizado</span>
+        </div>
+
+        <div class="room-invite-box">
+          <canvas id="roomQrCanvas" class="qr-canvas" width="84" height="84"></canvas>
+          <div class="invite-meta">
+            <div style="font-size:0.82rem; font-weight:800; margin-bottom:2px;">Convide a roda:</div>
+            <div id="roomInviteLinkText" class="invite-url"></div>
+            <div class="btn-row">
+              <button type="button" class="btn-icon" style="flex:1;" onclick="copyRoomLink()">🔗 Copiar link</button>
+              <button type="button" class="btn-icon" onclick="copyRoomCode()"># Código</button>
+              <button type="button" class="btn-icon" style="color:var(--primary);" onclick="leaveOnlineRoom()">Sair</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="myProfileCard" class="suggestion-note" style="margin-top:12px;"></div>
+      </div>
     </div>
 
     <div id="playersBox" class="players-box needs-players">
       <div id="emptyPlayersBanner" class="players-banner">
         <div class="players-banner-icon">👥</div>
         <div class="players-banner-text">
-          <strong>Passo 1: Adicione quem vai jogar!</strong>
-          <span>Cadastre os nomes abaixo para personalizar os sorteios, alvos e desafios.</span>
+          <strong id="playersBannerTitle">Passo 1: Adicione quem vai jogar!</strong>
+          <span id="playersBannerDesc">Cadastre os nomes abaixo para personalizar os sorteios, alvos e desafios.</span>
         </div>
       </div>
       <div class="players-header">
@@ -913,7 +1123,7 @@
         <div class="game-emoji">🥔</div>
         <div class="game-info">
           <h3>6. Batata Quente (Toque)</h3>
-          <p>Todos encostam o dedo na tela. Após 1,5s, o fogo pula por 3s e explode em um!</p>
+          <p>Todos encostam na tela (online ou multitouch). Após 1,5s, o fogo pula por 3s e explode em um!</p>
         </div>
       </button>
 
@@ -957,6 +1167,8 @@
 
 <footer class="app-footer">Feito por Magal</footer>
 
+<div id="toastBanner" class="toast-banner hidden"></div>
+
 <!-- NO PLAYERS MODAL -->
 <div id="noPlayersModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeNoPlayersModal()">
   <div class="modal-card">
@@ -983,10 +1195,374 @@
   </div>
 </div>
 
-<script>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+  import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+  import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+  // --- FIREBASE REAL-TIME MULTIPLAYER SETUP ---
+  const appId = typeof __app_id !== 'undefined' ? __app_id : 'fuzue-party-v1';
+  let db = null;
+  let auth = null;
+  let currentUserId = null;
+  let firebaseReady = false;
+  let roomUnsubscribe = null;
+
+  const onlineState = {
+    mode: 'online', // 'online' | 'local'
+    roomCode: null,
+    roomData: null,
+    myPlayerId: null
+  };
+
+  function showToast(msg) {
+    const el = document.getElementById('toastBanner');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.add('hidden'), 2400);
+  }
+
+  function updateAuthBadge(text, isWarn = false) {
+    const badge = document.getElementById('roomAuthStatus');
+    if (!badge) return;
+    badge.textContent = text;
+    badge.classList.toggle('warn', isWarn);
+  }
+
+  async function initMultiplayerAuth() {
+    try {
+      if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+        updateAuthBadge('Modo local pronto • Sem config cloud', true);
+        return;
+      }
+      const cfg = JSON.parse(__firebase_config);
+      const app = initializeApp(cfg);
+      auth = getAuth(app);
+      db = getFirestore(app);
+
+      if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+        await signInWithCustomToken(auth, __initial_auth_token);
+      } else {
+        await signInAnonymously(auth);
+      }
+
+      currentUserId = auth.currentUser?.uid || ('guest_' + Math.random().toString(36).slice(2, 9));
+      firebaseReady = true;
+      updateAuthBadge('Online pronto', false);
+
+      // Check invite query param ?room=XXXX
+      const params = new URLSearchParams(window.location.search);
+      const urlRoom = (params.get('room') || '').trim().toUpperCase();
+      if (urlRoom) {
+        const joinInput = document.getElementById('joinRoomCodeInput');
+        if (joinInput) joinInput.value = urlRoom;
+        await joinOnlineRoom(urlRoom, true);
+      }
+    } catch (err) {
+      console.error('Auth error:', err);
+      updateAuthBadge('Erro ao conectar online', true);
+    }
+  }
+
+  function generateRoomCode() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let code = '';
+    for (let i = 0; i < 5; i++) {
+      code += chars[Math.floor(Math.random() * chars.length)];
+    }
+    return code;
+  }
+
+  function getRoomDocRef(code) {
+    return doc(db, 'artifacts', appId, 'public', 'data', 'fuzue_rooms', code.toUpperCase());
+  }
+
+  function getInviteUrl(code) {
+    const url = new URL(window.location.href);
+    url.searchParams.set('room', code.toUpperCase());
+    return url.toString();
+  }
+
+  function drawSimpleQr(canvas, text) {
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const size = canvas.width;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, size, size);
+
+    // Deterministic matrix from text for clean visual invite badge
+    const cells = 21;
+    const cellSize = Math.floor((size - 8) / cells);
+    const offset = Math.floor((size - cells * cellSize) / 2);
+
+    let hash = 2166136261;
+    for (let i = 0; i < text.length; i++) {
+      hash ^= text.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+
+    function isFinder(r, c) {
+      const inTopLeft = r < 7 && c < 7;
+      const inTopRight = r < 7 && c >= cells - 7;
+      const inBottomLeft = r >= cells - 7 && c < 7;
+      return inTopLeft || inTopRight || inBottomLeft;
+    }
+
+    function finderDark(r, c) {
+      const br = r >= cells - 7 ? r - (cells - 7) : r;
+      const bc = c >= cells - 7 ? c - (cells - 7) : c;
+      if (br === 0 || br === 6 || bc === 0 || bc === 6) return true;
+      if (br >= 2 && br <= 4 && bc >= 2 && bc <= 4) return true;
+      return false;
+    }
+
+    ctx.fillStyle = '#110d1c';
+    for (let r = 0; r < cells; r++) {
+      for (let c = 0; c < cells; c++) {
+        let dark = false;
+        if (isFinder(r, c)) {
+          dark = finderDark(r, c);
+        } else {
+          const bitSeed = (hash ^ Math.imul(r + 1, 73856093) ^ Math.imul(c + 1, 19349663)) >>> 0;
+          dark = (bitSeed % 10) < 5;
+        }
+        if (dark) {
+          ctx.fillRect(offset + c * cellSize, offset + r * cellSize, cellSize, cellSize);
+        }
+      }
+    }
+  }
+
+  function isOnlineActive() {
+    return onlineState.mode === 'online' && !!onlineState.roomCode && !!onlineState.roomData;
+  }
+
+  function isRoomHost() {
+    if (!isOnlineActive()) return true;
+    return onlineState.roomData.hostUid === currentUserId;
+  }
+
+  function getMyOnlinePlayer() {
+    if (!isOnlineActive()) return null;
+    const plist = onlineState.roomData.players || [];
+    return plist.find(p => p.uid === currentUserId || p.id === onlineState.myPlayerId) || null;
+  }
+
+  async function pushRoomUpdate(patch) {
+    if (!isOnlineActive() || !firebaseReady || !db) return;
+    try {
+      const ref = getRoomDocRef(onlineState.roomCode);
+      await updateDoc(ref, {
+        ...patch,
+        updatedAt: Date.now()
+      });
+    } catch (err) {
+      console.error('Room update error:', err);
+    }
+  }
+
+  function subscribeToRoom(code) {
+    if (roomUnsubscribe) {
+      roomUnsubscribe();
+      roomUnsubscribe = null;
+    }
+    const ref = getRoomDocRef(code);
+    roomUnsubscribe = onSnapshot(ref, (snap) => {
+      if (!snap.exists()) {
+        showToast('Sala encerrada ou não encontrada.');
+        leaveOnlineRoom(false);
+        return;
+      }
+      const data = snap.data();
+      onlineState.roomCode = code.toUpperCase();
+      onlineState.roomData = data;
+      window.players = Array.isArray(data.players) ? data.players : [];
+      players = window.players;
+
+      syncRoomUi();
+      renderPlayers();
+
+      if (data.screen === 'game' && data.gameId) {
+        if (window.currentGame !== data.gameId || document.getElementById('screenGame').classList.contains('hidden')) {
+          window.currentGame = data.gameId;
+          currentGame = data.gameId;
+          document.getElementById('screenWelcome').classList.add('hidden');
+          document.getElementById('screenHome').classList.add('hidden');
+          document.getElementById('appHeader').classList.remove('hidden');
+          document.getElementById('screenGame').classList.remove('hidden');
+          document.getElementById('btnBack').classList.remove('hidden');
+          document.getElementById('btnReset').classList.remove('hidden');
+        }
+        renderSyncedGameState(data);
+      } else if (data.screen === 'home') {
+        if (!document.getElementById('screenGame').classList.contains('hidden')) {
+          window.currentGame = null;
+          currentGame = null;
+          document.getElementById('screenGame').classList.add('hidden');
+          document.getElementById('screenHome').classList.remove('hidden');
+          document.getElementById('btnBack').classList.add('hidden');
+          document.getElementById('btnReset').classList.add('hidden');
+          document.getElementById('headerTitle').textContent = '🔥 FUZUÊ 🔥';
+        }
+      }
+    }, (err) => {
+      console.error('Room snapshot error:', err);
+      updateAuthBadge('Reconectando...', true);
+    });
+  }
+
+  function syncRoomUi() {
+    const discView = document.getElementById('roomDisconnectedView');
+    const connView = document.getElementById('roomConnectedView');
+    const bannerTitle = document.getElementById('playersBannerTitle');
+    const bannerDesc = document.getElementById('playersBannerDesc');
+    const btnAdd = document.getElementById('btnAddPlayer');
+    const myCard = document.getElementById('myProfileCard');
+
+    if (!isOnlineActive()) {
+      discView.classList.remove('hidden');
+      connView.classList.add('hidden');
+      if (bannerTitle) bannerTitle.textContent = 'Passo 1: Adicione quem vai jogar!';
+      if (bannerDesc) bannerDesc.textContent = 'Cadastre os nomes abaixo para personalizar os sorteios, alvos e desafios.';
+      if (btnAdd && btnAdd.textContent === 'Entrar na sala') btnAdd.textContent = '+ Adicionar';
+      return;
+    }
+
+    discView.classList.add('hidden');
+    connView.classList.remove('hidden');
+
+    const code = onlineState.roomCode;
+    const inviteUrl = getInviteUrl(code);
+    document.getElementById('activeRoomCodeBadge').textContent = code;
+    document.getElementById('roomInviteLinkText').textContent = inviteUrl;
+    document.getElementById('roomHostBadge').textContent = isRoomHost() ? '👑 Você é o Host' : '● Conectado à sala';
+    drawSimpleQr(document.getElementById('roomQrCanvas'), inviteUrl);
+
+    const me = getMyOnlinePlayer();
+    if (me) {
+      if (bannerTitle) bannerTitle.textContent = `Você está na sala como ${me.name}`;
+      if (bannerDesc) bannerDesc.textContent = 'Seu perfil está sincronizado. Outros jogadores na roda também podem entrar.';
+      if (myCard) {
+        myCard.innerHTML = `✅ Seu perfil na roda: <strong>${escapeHtml(me.name)}</strong> (${formatBadge(me)})${isRoomHost() ? ' • 👑 Host' : ''}`;
+      }
+    } else {
+      if (bannerTitle) bannerTitle.textContent = 'Entre na sala com seu perfil!';
+      if (bannerDesc) bannerDesc.textContent = 'Preencha seu nome, gênero, sexualidade e status para aparecer na roda.';
+      if (btnAdd && !document.getElementById('newPartnerFields').classList.contains('hidden') === false) {
+        btnAdd.textContent = 'Entrar na sala';
+      }
+      if (myCard) {
+        myCard.innerHTML = `⚠️ Você ainda não cadastrou seu nome nesta sala. Preencha abaixo e toque em <strong>Entrar na sala</strong>.`;
+      }
+    }
+  }
+
+  window.switchPlayMode = function(mode) {
+    onlineState.mode = mode;
+    document.getElementById('tabOnlineMode').classList.toggle('active', mode === 'online');
+    document.getElementById('tabLocalMode').classList.toggle('active', mode === 'local');
+    document.getElementById('onlineRoomPanel').classList.toggle('hidden', mode !== 'online');
+    if (mode === 'local' && roomUnsubscribe) {
+      roomUnsubscribe();
+      roomUnsubscribe = null;
+      onlineState.roomCode = null;
+      onlineState.roomData = null;
+    }
+    syncRoomUi();
+    renderPlayers();
+  };
+
+  window.createOnlineRoom = async function() {
+    if (!firebaseReady || !db || !currentUserId) {
+      showToast('Conexão online indisponível. Use "Mesma Tela / Local".');
+      return;
+    }
+    const code = generateRoomCode();
+    const initialState = {
+      code,
+      hostUid: currentUserId,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+      screen: 'home',
+      gameId: null,
+      players: [],
+      gameState: {}
+    };
+    await setDoc(getRoomDocRef(code), initialState);
+    subscribeToRoom(code);
+    showToast(`Sala ${code} criada!`);
+  };
+
+  window.joinOnlineRoom = async function(forcedCode = null, silentIfMissing = false) {
+    if (!firebaseReady || !db || !currentUserId) {
+      if (!silentIfMissing) showToast('Conexão online indisponível.');
+      return;
+    }
+    const input = document.getElementById('joinRoomCodeInput');
+    const code = (forcedCode || (input ? input.value : '') || '').trim().toUpperCase();
+    if (!code) {
+      if (input) input.focus();
+      return;
+    }
+    const snap = await getDoc(getRoomDocRef(code));
+    if (!snap.exists()) {
+      if (!silentIfMissing) showToast(`Sala "${code}" não encontrada.`);
+      return;
+    }
+    subscribeToRoom(code);
+    showToast(`Entrou na sala ${code}!`);
+  };
+
+  window.leaveOnlineRoom = function(clearUrl = true) {
+    if (roomUnsubscribe) {
+      roomUnsubscribe();
+      roomUnsubscribe = null;
+    }
+    onlineState.roomCode = null;
+    onlineState.roomData = null;
+    if (clearUrl) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('room');
+      window.history.replaceState({}, '', url.toString());
+    }
+    syncRoomUi();
+    renderPlayers();
+  };
+
+  window.copyRoomLink = function() {
+    if (!onlineState.roomCode) return;
+    const text = getInviteUrl(onlineState.roomCode);
+    copyTextFallback(text, 'Link da sala copiado!');
+  };
+
+  window.copyRoomCode = function() {
+    if (!onlineState.roomCode) return;
+    copyTextFallback(onlineState.roomCode, `Código ${onlineState.roomCode} copiado!`);
+  };
+
+  function copyTextFallback(text, toastMsg) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      showToast(toastMsg);
+    } catch (e) {
+      showToast('Copie o código na tela.');
+    }
+    document.body.removeChild(ta);
+  }
+
   // --- STATE ---
   let players = [];
   let currentGame = null;
+  window.players = players;
+  window.currentGame = currentGame;
 
   // Decks (100 Eu Nunca, 100 Quem é Mais Provável, 100 Verdade ou Desafio: 50 Verdades + 50 Desafios)
   const DATA = {
@@ -1372,7 +1948,6 @@
       "Quem é mais provável de ter o maior número de ficadas escondidas que ninguém daqui sabe?",
       "Quem é mais provável de provocar alguém desta roda até o clima ficar quente de verdade?"
     ],
-    // 100 cartas no total: 50 Verdades (30 solo + 20 dupla) + 50 Desafios (25 solo + 25 dupla)
     verdadesSolo: [
       "Qual foi a coisa mais ousada que você já fez na cama e nunca contou aqui?",
       "Qual é a fantasia ou fetiche que você tem curiosidade de testar?",
@@ -1472,7 +2047,7 @@
       "Você já imaginou como seria um beijo de {alvo}?",
       "Se {alvo} estivesse dando em cima de você hoje, você daria abertura?",
       "Qual é o maior charme de {alvo} na sua opinião?",
-      "Se vocês fizessem trancados num elevador por 30 minutos, o que rolaria com {alvo}?",
+      "Se vocês ficassem trancados num elevador por 30 minutos, o que rolaria com {alvo}?",
       "O que você diria para {alvo} se não tivesse ninguém ouvindo?",
       "Você acha que combina mais com {alvo} num clima romântico ou picante?",
       "Qual é a nota de sedução que você dá para {alvo} hoje?",
@@ -1617,18 +2192,17 @@
     }
   };
 
-  // Runtime state per game
+  // Local runtime state per game
   let deckIndices = { euNunca: [], maisProvavel: [] };
-  let euNuncaMode = 'nunca'; // 'nunca' = quem NUNCA fez bebe | 'ja' = quem JÁ fez bebe
-  let euNuncaCurrentText = '';
   let vdQueue = [];
   let vdCurrentPlayer = null;
   let roletaState = { phase: 'collect', playerIdx: 0, qNum: 1, pool: [], currentItem: null };
-  let confissaoState = { phase: 'collect', list: [], blankCount: 0, idx: 0 };
   let hotPotatoCleanup = null;
 
   // --- COMPATIBILITY LOGIC (GENDER + ORIENTATION + RELATIONSHIP STATUS) ---
   function isSamePerson(a, b) {
+    if (!a || !b) return false;
+    if (a.uid && b.uid && a.uid === b.uid) return true;
     return a.name.trim().toLowerCase() === b.name.trim().toLowerCase();
   }
 
@@ -1644,8 +2218,6 @@
   function canPairWith(personA, personB) {
     if (isSamePerson(personA, personB)) return false;
 
-    // Se algum dos dois é casado/comprometido:
-    // Só pode cair desafio/verdade com alvo entre o próprio casal cadastrado na roda!
     if (personA.status === 'casado' || personB.status === 'casado') {
       return arePartners(personA, personB);
     }
@@ -1655,38 +2227,26 @@
     const bMan = personB.gender === 'H';
     const bWoman = personB.gender === 'M';
 
-    // MULHER HOMO -> MULHER HOMO E MULHER BI
     if (aWoman && personA.orientation === 'homo') {
       return bWoman && (personB.orientation === 'homo' || personB.orientation === 'bi');
     }
-
-    // MULHER BI -> MULHER BI, MULHER HOMO, HOMEM HETERO, HOMEM BI
     if (aWoman && personA.orientation === 'bi') {
       return (bWoman && (personB.orientation === 'bi' || personB.orientation === 'homo')) ||
              (bMan && (personB.orientation === 'hetero' || personB.orientation === 'bi'));
     }
-
-    // MULHER HETERO -> HOMEM HETERO E HOMEM BI
     if (aWoman && personA.orientation === 'hetero') {
       return bMan && (personB.orientation === 'hetero' || personB.orientation === 'bi');
     }
-
-    // HOMEM HETERO -> MULHER BI E MULHER HETERO
     if (aMan && personA.orientation === 'hetero') {
       return bWoman && (personB.orientation === 'bi' || personB.orientation === 'hetero');
     }
-
-    // HOMEM BI -> HOMEM BI, HOMEM HOMO, MULHER BI E MULHER HETERO
     if (aMan && personA.orientation === 'bi') {
       return (bMan && (personB.orientation === 'bi' || personB.orientation === 'homo')) ||
              (bWoman && (personB.orientation === 'bi' || personB.orientation === 'hetero'));
     }
-
-    // HOMEM HOMO -> HOMEM HOMO E HOMEM BI
     if (aMan && personA.orientation === 'homo') {
       return bMan && (personB.orientation === 'homo' || personB.orientation === 'bi');
     }
-
     return false;
   }
 
@@ -1699,7 +2259,7 @@
   }
 
   // --- PLAYERS MANAGEMENT ---
-  function updatePartnerOptions() {
+  window.updatePartnerOptions = function() {
     const partnerModeSelect = document.getElementById('playerPartnerModeInput');
     if (!partnerModeSelect) return;
     const prevValue = partnerModeSelect.value;
@@ -1716,10 +2276,10 @@
     } else {
       partnerModeSelect.value = '__new__';
     }
-    onPartnerModeChange();
-  }
+    window.onPartnerModeChange();
+  };
 
-  function onPartnerModeChange() {
+  window.onPartnerModeChange = function() {
     const statusInput = document.getElementById('playerStatusInput');
     const partnerModeSelect = document.getElementById('playerPartnerModeInput');
     const newPartnerFields = document.getElementById('newPartnerFields');
@@ -1732,30 +2292,29 @@
       if (btnAdd) btnAdd.textContent = '+ Adicionar casal';
     } else {
       newPartnerFields.classList.add('hidden');
-      if (btnAdd) btnAdd.textContent = '+ Adicionar';
+      if (btnAdd) btnAdd.textContent = isOnlineActive() && !getMyOnlinePlayer() ? 'Entrar na sala' : '+ Adicionar';
     }
-  }
+  };
 
-  function onStatusChange() {
+  window.onStatusChange = function() {
     const statusInput = document.getElementById('playerStatusInput');
     const partnerModeSelect = document.getElementById('playerPartnerModeInput');
     const genderInput = document.getElementById('playerGenderInput');
     const partnerGenderInput = document.getElementById('partnerGenderInput');
     if (statusInput.value === 'casado') {
-      updatePartnerOptions();
+      window.updatePartnerOptions();
       partnerModeSelect.classList.remove('hidden');
       partnerModeSelect.value = '__new__';
-      // Sugere gênero oposto por padrão apenas para facilitar, mantendo livre para alterar
       if (partnerGenderInput) {
         partnerGenderInput.value = genderInput.value === 'H' ? 'M' : 'H';
       }
-      onPartnerModeChange();
+      window.onPartnerModeChange();
     } else {
       partnerModeSelect.classList.add('hidden');
       partnerModeSelect.value = '__new__';
-      onPartnerModeChange();
+      window.onPartnerModeChange();
     }
-  }
+  };
 
   function formatBadge(p) {
     const gMap = { H: 'H', M: 'M' };
@@ -1774,7 +2333,7 @@
     const box = document.getElementById('playersBox');
     const banner = document.getElementById('emptyPlayersBanner');
     document.getElementById('playerCount').textContent = players.length;
-    updatePartnerOptions();
+    window.updatePartnerOptions();
     if (players.length === 0) {
       box.classList.add('needs-players');
       banner.classList.remove('hidden');
@@ -1783,15 +2342,18 @@
     }
     box.classList.remove('needs-players');
     banner.classList.add('hidden');
-    container.innerHTML = players.map((p, i) => `
-      <span class="chip">
-        ${escapeHtml(p.name)} <small>(${formatBadge(p)})</small>
-        <button onclick="removePlayer(${i})">×</button>
-      </span>
-    `).join('');
+    container.innerHTML = players.map((p, i) => {
+      const canRemove = !isOnlineActive() || isRoomHost() || p.uid === currentUserId;
+      return `
+        <span class="chip">
+          ${escapeHtml(p.name)} <small>(${formatBadge(p)})</small>
+          ${canRemove ? `<button onclick="removePlayer(${i})">×</button>` : ''}
+        </span>
+      `;
+    }).join('');
   }
 
-  function addPlayer() {
+  window.addPlayer = async function() {
     const nameInput = document.getElementById('playerNameInput');
     const genderInput = document.getElementById('playerGenderInput');
     const orientationInput = document.getElementById('playerOrientationInput');
@@ -1808,20 +2370,19 @@
     }
 
     const status = statusInput.value;
+    const ownerUid = isOnlineActive() ? currentUserId : null;
+    const nextList = [...players];
 
-    // Caso 1: Casado/Comprometido e cadastrando o(a) parceiro(a) junto agora
     if (status === 'casado' && partnerModeSelect.value === '__new__') {
       const partnerName = partnerNameInput.value.trim();
-      if (!partnerName) {
-        partnerNameInput.focus();
-        return;
-      }
-      if (partnerName.toLowerCase() === name.toLowerCase()) {
+      if (!partnerName || partnerName.toLowerCase() === name.toLowerCase()) {
         partnerNameInput.focus();
         return;
       }
 
-      players.push({
+      nextList.push({
+        id: 'p_' + Math.random().toString(36).slice(2, 9),
+        uid: ownerUid,
         name,
         gender: genderInput.value,
         orientation: orientationInput.value,
@@ -1829,7 +2390,9 @@
         partner: partnerName
       });
 
-      players.push({
+      nextList.push({
+        id: 'p_' + Math.random().toString(36).slice(2, 9),
+        uid: null,
         name: partnerName,
         gender: partnerGenderInput.value,
         orientation: partnerOrientationInput.value,
@@ -1839,15 +2402,14 @@
 
       nameInput.value = '';
       partnerNameInput.value = '';
-      renderPlayers();
+      await commitPlayersList(nextList);
       return;
     }
 
-    // Caso 2: Casado/Comprometido selecionando alguém já na roda ou "Não está na roda"
     const selectedPartner = status === 'casado' ? partnerModeSelect.value.trim() : '';
 
     if (selectedPartner) {
-      const existingPartner = players.find(p => p.name.trim().toLowerCase() === selectedPartner.toLowerCase());
+      const existingPartner = nextList.find(p => p.name.trim().toLowerCase() === selectedPartner.toLowerCase());
       if (existingPartner) {
         existingPartner.status = 'casado';
         existingPartner.partner = name;
@@ -1856,13 +2418,18 @@
 
     let reciprocalPartner = selectedPartner;
     if (!reciprocalPartner && status === 'casado') {
-      const waitingPartner = players.find(p => p.status === 'casado' && p.partner && p.partner.trim().toLowerCase() === name.toLowerCase());
+      const waitingPartner = nextList.find(p => p.status === 'casado' && p.partner && p.partner.trim().toLowerCase() === name.toLowerCase());
       if (waitingPartner) {
         reciprocalPartner = waitingPartner.name;
       }
     }
 
-    players.push({
+    const newId = 'p_' + Math.random().toString(36).slice(2, 9);
+    if (isOnlineActive()) onlineState.myPlayerId = newId;
+
+    nextList.push({
+      id: newId,
+      uid: ownerUid,
       name,
       gender: genderInput.value,
       orientation: orientationInput.value,
@@ -1872,21 +2439,32 @@
 
     nameInput.value = '';
     partnerNameInput.value = '';
+    await commitPlayersList(nextList);
+  };
+
+  async function commitPlayersList(nextList) {
+    players = nextList;
+    window.players = players;
     renderPlayers();
+    syncRoomUi();
+    if (isOnlineActive()) {
+      await pushRoomUpdate({ players: nextList });
+    }
   }
 
-  function removePlayer(idx) {
-    const removed = players[idx];
-    players.splice(idx, 1);
+  window.removePlayer = async function(idx) {
+    const nextList = [...players];
+    const removed = nextList[idx];
+    nextList.splice(idx, 1);
     if (removed) {
-      players.forEach(p => {
+      nextList.forEach(p => {
         if (p.partner && p.partner.trim().toLowerCase() === removed.name.trim().toLowerCase()) {
           p.partner = '';
         }
       });
     }
-    renderPlayers();
-  }
+    await commitPlayersList(nextList);
+  };
 
   function getActivePlayers() {
     return players.length > 0 ? players : [
@@ -1920,16 +2498,18 @@
   }
 
   // --- NAVIGATION ---
-  function enterLobby() {
+  window.enterLobby = function() {
     document.getElementById('screenWelcome').classList.add('hidden');
     document.getElementById('appHeader').classList.remove('hidden');
     document.getElementById('screenHome').classList.remove('hidden');
     document.getElementById('headerTitle').textContent = '🔥 FUZUÊ 🔥';
-  }
+    syncRoomUi();
+  };
 
-  function goHome() {
+  window.goHome = async function() {
     clearActiveHandlers();
     currentGame = null;
+    window.currentGame = null;
     document.getElementById('screenWelcome').classList.add('hidden');
     document.getElementById('appHeader').classList.remove('hidden');
     document.getElementById('screenHome').classList.remove('hidden');
@@ -1937,7 +2517,10 @@
     document.getElementById('btnBack').classList.add('hidden');
     document.getElementById('btnReset').classList.add('hidden');
     document.getElementById('headerTitle').textContent = '🔥 FUZUÊ 🔥';
-  }
+    if (isOnlineActive()) {
+      await pushRoomUpdate({ screen: 'home', gameId: null });
+    }
+  };
 
   const GAME_RULES = {
     euNunca: `
@@ -1961,8 +2544,8 @@
       💡 <strong>Exemplo:</strong> Você conta uma história absurda que aconteceu numa viagem → A roda aposta se é verdade ou blefe; quem errar o palpite vira <strong>1 shot</strong>.
     `,
     batataQuente: `
-      <strong>Objetivo:</strong> Todos os jogadores encostam <strong>1 dedo na tela</strong> ao mesmo tempo. Assim que parar de entrar dedos por 1,5 segundo, o fogo começa a pular entre os dedos por 3 segundos e explode em um só — <strong>quem ficar com o fogo bebe!</strong><br><br>
-      💡 <strong>Exemplo:</strong> 4 amigos encostam o dedo → aparecem 4 batatas 🥔 → o fogo 🔥 pula rápido e para no dedo do Pedro → <strong>Pedro bebe!</strong>
+      <strong>Objetivo:</strong> Todos encostam para entrar na batata! Na sala online cada um ativa/segura seu botão no próprio celular; no modo local, encostam 1 dedo na tela. Após 1,5s, o fogo pula por 3s e explode em um — <strong>quem ficar com o fogo bebe!</strong><br><br>
+      💡 <strong>Exemplo:</strong> 4 amigos entram na rodada → aparecem 4 batatas 🥔 → o fogo 🔥 pula rápido e para em um → <strong>quem ficou com o fogo bebe!</strong>
     `,
     quemBebe: `
       <strong>Objetivo:</strong> Todo mundo recebe um novo nome dentro de um tema. O primeiro participante diz: <em>"Quem bebe é o(a) [novo nome de alguém]"</em>. A pessoa chamada responde na hora: <em>"[Seu novo nome] mesmo não, quem bebe é o(a) [novo nome de outra pessoa]"</em> — quem gaguejar, errar ou demorar <strong>bebe!</strong><br><br>
@@ -1977,21 +2560,21 @@
       🃏 <strong>Cartas:</strong> A (todos bebem) • 2 (escolhe quem bebe) • 3 (você bebe) • 4 (último mão no chão) • 5 (último mão pro alto) • 6 (parceiro de copo) • 7 (categoria) • 8 (bebe 1 shot) • 9 (coloca vodka no copo) • 10 (coloca bebida livre no copo) • J (homens bebem) • Q (mulheres bebem) • <strong>K (muda a regra de qualquer carta no app!)</strong>
     `,
     paranoia: `
-      <strong>Objetivo:</strong> Cada pessoa da roda envia <strong>1 pergunta secreta</strong> para quem quiser — sem limite de perguntas por pessoa e sem obrigação de todo mundo receber. Depois que todos enviarem, cada destinatário lê sua pergunta em segredo e fala <strong>apenas a resposta em voz alta</strong>.<br><br>
+      <strong>Objetivo:</strong> Cada pessoa da roda envia <strong>1 pergunta secreta</strong> para quem quiser — sem limite de perguntas por pessoa e sem obrigação de todo mundo receber. Depois que todos enviarem, cada destinatário lê sua pergunta em segredo (só no celular dele na sala online!) e fala <strong>apenas a resposta em voz alta</strong>.<br><br>
       🔨 <strong>Leilão:</strong> Ao responder, o jogador clica em <strong>Começar leilão</strong>: a pergunta some da tela e ficam apenas os botões <strong>Mostrar pergunta</strong> e <strong>Próxima pergunta</strong>. O leilão rola entre os jogadores na roda (quem respondeu também pode dar lance para esconder)!
     `
   };
 
   let gameAfterRulesId = null;
 
-  function openGame(gameId) {
+  window.openGame = function(gameId) {
     if (players.length === 0 && gameId !== 'batataQuente') {
       pendingGameId = gameId;
       document.getElementById('noPlayersModal').classList.remove('hidden');
       return;
     }
     showHowToPlayModal(gameId);
-  }
+  };
 
   function showHowToPlayModal(gameId) {
     gameAfterRulesId = gameId;
@@ -1999,35 +2582,36 @@
     document.getElementById('howToPlayModal').classList.remove('hidden');
   }
 
-  function closeHowToPlayModal() {
+  window.closeHowToPlayModal = function() {
     document.getElementById('howToPlayModal').classList.add('hidden');
     gameAfterRulesId = null;
-  }
+  };
 
-  function confirmHowToPlay() {
+  window.confirmHowToPlay = async function() {
     document.getElementById('howToPlayModal').classList.add('hidden');
     if (gameAfterRulesId) {
       const id = gameAfterRulesId;
       gameAfterRulesId = null;
-      launchGame(id);
+      await launchGame(id);
     }
-  }
+  };
 
-  function launchGame(gameId) {
+  async function launchGame(gameId) {
     currentGame = gameId;
+    window.currentGame = gameId;
     document.getElementById('screenHome').classList.add('hidden');
     document.getElementById('screenGame').classList.remove('hidden');
     document.getElementById('btnBack').classList.remove('hidden');
     document.getElementById('btnReset').classList.remove('hidden');
-    resetCurrentGame();
+    await resetCurrentGame(true);
   }
 
-  function closeNoPlayersModal() {
+  window.closeNoPlayersModal = function() {
     document.getElementById('noPlayersModal').classList.add('hidden');
-  }
+  };
 
-  function focusAddPlayer() {
-    closeNoPlayersModal();
+  window.focusAddPlayer = function() {
+    window.closeNoPlayersModal();
     const box = document.getElementById('playersBox');
     const input = document.getElementById('playerNameInput');
     box.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -2035,19 +2619,18 @@
     void box.offsetWidth;
     box.classList.add('shake');
     setTimeout(() => input.focus(), 250);
-  }
+  };
 
-  function proceedWithoutPlayers() {
-    closeNoPlayersModal();
+  window.proceedWithoutPlayers = function() {
+    window.closeNoPlayersModal();
     if (pendingGameId) {
       const id = pendingGameId;
       pendingGameId = null;
       showHowToPlayModal(id);
     }
-  }
+  };
 
-  function resetCurrentGame() {
-    clearActiveHandlers();
+  function getGameTitle(gameId) {
     const titles = {
       euNunca: '1. Eu Nunca',
       maisProvavel: '2. Quem é Mais Provável?',
@@ -2060,7 +2643,22 @@
       reiDoCopo: '9. Rei do Copo',
       paranoia: '10. Paranóia'
     };
-    document.getElementById('headerTitle').textContent = titles[currentGame];
+    return titles[gameId] || '🔥 FUZUÊ 🔥';
+  }
+
+  window.resetCurrentGame = async function(isInitialLaunch = false) {
+    clearActiveHandlers();
+    document.getElementById('headerTitle').textContent = getGameTitle(currentGame);
+
+    if (isOnlineActive()) {
+      const freshState = buildInitialOnlineGameState(currentGame);
+      await pushRoomUpdate({
+        screen: 'game',
+        gameId: currentGame,
+        gameState: freshState
+      });
+      return;
+    }
 
     if (currentGame === 'euNunca') {
       deckIndices.euNunca = shuffle(DATA.euNunca.map((_, i) => i));
@@ -2088,7 +2686,836 @@
     } else if (currentGame === 'paranoia') {
       initParanoia();
     }
+  };
+
+  // --- ONLINE SYNCED STATE BUILDERS & RENDERERS ---
+  function buildInitialOnlineGameState(gameId) {
+    const plist = getActivePlayers();
+    if (gameId === 'euNunca') {
+      const deck = shuffle(DATA.euNunca.map((_, i) => i));
+      const idx = deck.pop();
+      return { deck, currentText: DATA.euNunca[idx], whoDrinks: Math.random() < 0.5 ? 'nunca' : 'ja' };
+    }
+    if (gameId === 'maisProvavel') {
+      const deck = shuffle(DATA.maisProvavel.map((_, i) => i));
+      const idx = deck.pop();
+      return { deck, currentText: DATA.maisProvavel[idx] };
+    }
+    if (gameId === 'verdadeDesafio') {
+      const q = shuffle([...plist]);
+      const cur = q.pop();
+      return { queue: q, currentPlayer: cur, choiceType: null, promptText: '' };
+    }
+    if (gameId === 'roletaPerguntas') {
+      return {
+        phase: 'collect',
+        submittedUids: [],
+        pool: [],
+        currentItem: null
+      };
+    }
+    if (gameId === 'confissao') {
+      const q = shuffle([...plist]);
+      const cur = q.pop();
+      return { queue: q, currentPlayer: cur, roundNum: 1, revealedAnswer: null };
+    }
+    if (gameId === 'batataQuente') {
+      return {
+        phase: 'waiting', // 'waiting' | 'burning' | 'finished'
+        activeUids: [],
+        hotUid: null,
+        loserUid: null,
+        burnEndsAt: null
+      };
+    }
+    if (gameId === 'quemBebe') {
+      const themeNames = Object.keys(DATA.quemBebeTemas);
+      const chosenTheme = pickRandom(themeNames);
+      const pool = shuffle(DATA.quemBebeTemas[chosenTheme]);
+      const assigned = plist.map((p, idx) => ({
+        playerName: p.name,
+        newName: pool[idx % pool.length]
+      }));
+      return { theme: chosenTheme, assigned };
+    }
+    if (gameId === 'mestreMandou') {
+      const masterOrder = shuffle([...plist]);
+      const curMaster = masterOrder[0];
+      const nums = shuffle(plist.map((_, i) => i + 1));
+      const assignments = plist.map((p, i) => ({
+        uid: p.uid || null,
+        name: p.name,
+        num: nums[i]
+      }));
+      return {
+        masterOrder,
+        masterIdx: 0,
+        roundNum: 1,
+        assignments,
+        phase: 'master',
+        selectedNums: [],
+        commandText: ''
+      };
+    }
+    if (gameId === 'reiDoCopo') {
+      const deck = buildReiDeck();
+      return {
+        deck,
+        rules: { ...REI_DEFAULT_RULES },
+        customEdited: {},
+        playerOrder: [...plist],
+        playerIdx: 0,
+        currentCard: null,
+        editingK: false
+      };
+    }
+    if (gameId === 'paranoia') {
+      const senders = shuffle([...plist]);
+      return {
+        roundNum: 1,
+        senders,
+        senderIdx: 0,
+        messages: [],
+        revealIdx: 0,
+        subPhase: 'send' // 'send' | 'reading' | 'auction' | 'revealed'
+      };
+    }
+    return {};
   }
+
+  function renderSyncedGameState(roomData) {
+    const gid = roomData.gameId;
+    const gs = roomData.gameState || {};
+    document.getElementById('headerTitle').textContent = getGameTitle(gid);
+    const stage = document.getElementById('screenGame');
+    const me = getMyOnlinePlayer();
+
+    if (gid === 'euNunca') {
+      const subText = gs.whoDrinks === 'nunca'
+        ? '🍺 Quem <strong>NUNCA FEZ</strong> terá que beber!'
+        : '🍺 Quem <strong>JÁ FEZ</strong> terá que beber!';
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">EU NUNCA • 18+</span>
+          <div class="prompt-text">${escapeHtml(gs.currentText || '')}</div>
+          <div class="prompt-sub">${subText}</div>
+        </div>
+        <div class="controls">
+          <button class="btn btn-primary" onclick="onlineNextEuNunca()">Próxima →</button>
+        </div>
+      `;
+    } else if (gid === 'maisProvavel') {
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">QUEM É MAIS PROVÁVEL?</span>
+          <div class="prompt-text">${escapeHtml(gs.currentText || '')}</div>
+          <div class="prompt-sub">🍺 Quem for escolhido pela roda terá que beber!</div>
+        </div>
+        <div class="controls">
+          <button class="btn btn-primary" onclick="onlineNextMaisProvavel()">Próxima →</button>
+        </div>
+      `;
+    } else if (gid === 'verdadeDesafio') {
+      const curP = gs.currentPlayer || getActivePlayers()[0];
+      const isMyTurn = me && curP && isSamePerson(me, curP);
+      if (!gs.choiceType) {
+        stage.innerHTML = `
+          <div class="prompt-card">
+            <span class="prompt-tag">VEZ DE RESPONDER</span>
+            <div class="highlight-player" style="font-size:1.4rem; margin-bottom:16px;">${escapeHtml(curP.name)}</div>
+            <div class="prompt-text" style="margin:0;">${isMyTurn ? 'Escolha entre Verdade ou Desafio' : `Aguardando ${escapeHtml(curP.name)} escolher...`}</div>
+          </div>
+          <div class="controls">
+            ${(isMyTurn || isRoomHost()) ? `
+              <div class="btn-row">
+                <button class="btn btn-secondary" onclick="onlineChooseVD('verdade')">😇 Verdade</button>
+                <button class="btn btn-primary" onclick="onlineChooseVD('desafio')">🔥 Desafio</button>
+              </div>
+              <button class="btn btn-accent" onclick="onlineChooseVD(Math.random() < 0.5 ? 'verdade' : 'desafio')">🎲 Sortear para mim</button>
+            ` : `<div class="suggestion-note">Apenas <strong>${escapeHtml(curP.name)}</strong> pode escolher Verdade ou Desafio neste turno.</div>`}
+          </div>
+        `;
+      } else {
+        stage.innerHTML = `
+          <div class="prompt-card">
+            <span class="prompt-tag">${gs.choiceType === 'verdade' ? 'VERDADE • ' : 'DESAFIO • '}${escapeHtml(curP.name.toUpperCase())}</span>
+            <div class="prompt-text">${escapeHtml(gs.promptText || '')}</div>
+            <div class="prompt-sub">⚠️ Não pode trocar! Se recusar, bebe.</div>
+          </div>
+          <div class="controls">
+            <button class="btn btn-primary" onclick="onlineNextVDTurn()">Concluído / Próximo jogador →</button>
+            <button class="btn btn-secondary" onclick="onlineNextVDTurn()">🍺 Recusei e bebi (pular vez)</button>
+          </div>
+        `;
+      }
+    } else if (gid === 'roletaPerguntas') {
+      const submittedUids = gs.submittedUids || [];
+      const alreadyDone = me && submittedUids.includes(me.uid || me.id);
+      if (gs.phase === 'collect') {
+        stage.innerHTML = `
+          <div class="form-box">
+            <span class="badge-18" style="align-self:flex-start;">ETAPA 1 • ENVIO SECRETO NO SEU CELULAR</span>
+            <h3>${me ? `Olá, <span style="color:var(--accent)">${escapeHtml(me.name)}</span>` : 'Envie suas 2 perguntas anônimas'}</h3>
+            <p style="color:var(--muted); font-size:0.88rem;">Enviaram: <strong>${submittedUids.length}/${players.length}</strong> jogadores. Ninguém vê quem escreveu.</p>
+            ${!alreadyDone ? `
+              <textarea id="onlineRoletaQ1" rows="2" placeholder="Pergunta anônima 1 de 2..."></textarea>
+              <textarea id="onlineRoletaQ2" rows="2" placeholder="Pergunta anônima 2 de 2..."></textarea>
+              <button class="btn btn-primary" onclick="onlineSubmitRoletaQuestions()">🔒 Enviar minhas 2 perguntas</button>
+            ` : `<div class="suggestion-note">✅ Suas 2 perguntas anônimas já foram enviadas! Aguardando os demais ou inicie o sorteio.</div>`}
+            <button class="btn btn-secondary" onclick="onlineStartRoletaDraw()">🎲 Ir para o sorteio agora</button>
+          </div>
+        `;
+      } else {
+        const item = gs.currentItem;
+        stage.innerHTML = `
+          <div class="prompt-card">
+            <span class="prompt-tag">ROLETA DAS PERGUNTAS</span>
+            ${item ? `
+              <div class="prompt-text">"${escapeHtml(item.question)}"</div>
+              <div class="highlight-player" style="font-size:1.15rem; margin-top:18px;">Quem responde: ${escapeHtml(item.target)}</div>
+              <div class="prompt-sub">🍺 Responda com sinceridade ou tome uma dose!</div>
+            ` : `
+              <div class="prompt-text">Todas as perguntas enviadas já foram sorteadas!</div>
+              <div class="prompt-sub" style="color:var(--muted); font-weight:400;">Toque abaixo para iniciar uma nova rodada.</div>
+            `}
+          </div>
+          <div class="controls">
+            ${item ? `<button class="btn btn-primary" onclick="onlineDrawNextRoleta()">🎲 Sortear próxima pergunta e alvo</button>` : `<button class="btn btn-primary" onclick="resetCurrentGame()">Nova rodada de perguntas</button>`}
+          </div>
+        `;
+      }
+    } else if (gid === 'confissao') {
+      const curP = gs.currentPlayer || getActivePlayers()[0];
+      if (!gs.revealedAnswer) {
+        stage.innerHTML = `
+          <div class="prompt-card">
+            <span class="prompt-tag">🎭 ASSUMA • RODADA ${gs.roundNum || 1}</span>
+            <div class="highlight-player" style="font-size:1.3rem; margin-bottom:14px;">Vez de: ${escapeHtml(curP.name)}</div>
+            <div class="prompt-text" style="font-size:1.45rem; margin:10px 0;">Conte uma confissão ou história sua para a roda!</div>
+            <div class="prompt-sub">🗣️ A roda vota se é <strong>VERDADE</strong> ou <strong>MENTIRA</strong>.<br>🥃 Quem errar bebe 1 shot!</div>
+          </div>
+          <div class="controls">
+            <div class="btn-row">
+              <button class="btn btn-primary" onclick="onlineRevealAssuma('verdade')">✅ Era VERDADE!</button>
+              <button class="btn btn-secondary" onclick="onlineRevealAssuma('mentira')">🤥 Era MENTIRA!</button>
+            </div>
+            <button class="btn btn-accent" onclick="onlineNextAssumaTurn()">⏭️ Pular jogador</button>
+          </div>
+        `;
+      } else {
+        const isTruth = gs.revealedAnswer === 'verdade';
+        stage.innerHTML = `
+          <div class="prompt-card">
+            <span class="prompt-tag">🎭 VEREDITO DE ${escapeHtml(curP.name.toUpperCase())}</span>
+            <div class="prompt-text" style="font-size:1.75rem; margin:12px 0; color:${isTruth ? 'var(--success)' : 'var(--primary)'};">
+              ${isTruth ? '✅ ERA VERDADE!' : '🤥 ERA MENTIRA!'}
+            </div>
+            <div class="prompt-sub" style="font-size:1.05rem;">
+              ${isTruth
+                ? '🥃 Quem disse que era <strong>MENTIRA</strong> errou e bebe <strong>1 shot</strong>!'
+                : '🥃 Quem acreditou que era <strong>VERDADE</strong> caiu no blefe e bebe <strong>1 shot</strong>!'}
+            </div>
+          </div>
+          <div class="controls">
+            <button class="btn btn-primary" onclick="onlineNextAssumaTurn()">Próximo jogador →</button>
+          </div>
+        `;
+      }
+    } else if (gid === 'batataQuente') {
+      const activeIds = gs.activeUids || [];
+      const myKey = me ? (me.uid || me.id) : currentUserId;
+      const iAmIn = activeIds.includes(myKey);
+      const loserObj = players.find(p => (p.uid || p.id) === gs.loserUid);
+
+      const padsHtml = players.map(p => {
+        const key = p.uid || p.id || p.name;
+        const isIn = activeIds.includes(key);
+        const isHot = gs.phase === 'burning' && gs.hotUid === key;
+        const isBoom = gs.phase === 'finished' && gs.loserUid === key;
+        return `
+          <div class="hot-pad-btn ${isIn ? 'active-hand' : ''} ${isHot ? 'hot' : ''} ${isBoom ? 'boom' : ''}">
+            <div style="font-size:1.6rem;">${isBoom ? '💥' : (isHot || isBoom ? '🔥' : (isIn ? '🥔' : '✋'))}</div>
+            <div style="margin-top:6px;">${escapeHtml(p.name)}</div>
+          </div>
+        `;
+      }).join('');
+
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">🥔 BATATA QUENTE ONLINE</span>
+          <div class="prompt-text" style="font-size:1.35rem; margin:8px 0;">
+            ${gs.phase === 'waiting' ? `Prontos: ${activeIds.length} na rodada` : (gs.phase === 'burning' ? '🔥 O FOGO ESTÁ PULANDO!' : `💥 EXPLODIU EM ${escapeHtml(loserObj ? loserObj.name : 'ALGUÉM')}!`)}
+          </div>
+          <div class="hot-pad-grid">${padsHtml}</div>
+          <div class="prompt-sub">${gs.phase === 'finished' ? '🍺 Quem ficou com o fogo bebe!' : 'Cada jogador marca seu dedo no próprio celular. Ao ter 2+, inicia em 1,5s e queima por 3s!'}</div>
+        </div>
+        <div class="controls">
+          ${gs.phase !== 'finished' ? `
+            <button class="btn btn-primary" onclick="onlineToggleHotPotatoHand()">${iAmIn ? '✋ Tirar meu dedo (sair)' : '🥔 Encostar meu dedo agora!'}</button>
+          ` : `
+            <button class="btn btn-primary" onclick="resetCurrentGame()">🔄 Nova rodada da Batata Quente</button>
+          `}
+        </div>
+      `;
+    } else if (gid === 'quemBebe') {
+      const rows = (gs.assigned || []).map(a => `
+        <div class="assign-item">
+          <span>${escapeHtml(a.playerName)} agora é</span>
+          <strong>${escapeHtml(a.newName)}</strong>
+        </div>
+      `).join('');
+      stage.innerHTML = `
+        <div class="prompt-card" style="justify-content:flex-start; padding-top:58px;">
+          <span class="prompt-tag">TEMA: ${escapeHtml((gs.theme || '').toUpperCase())}</span>
+          <div class="assign-list" style="margin:auto 0;">${rows}</div>
+          <div class="prompt-sub">🍺 Quem gaguejar, errar o nome ou demorar bebe!</div>
+        </div>
+        <div class="controls">
+          <button class="btn btn-primary" onclick="resetCurrentGame()">🔄 Sortear novo tema e nomes</button>
+        </div>
+      `;
+    } else if (gid === 'mestreMandou') {
+      const masterOrder = gs.masterOrder || getActivePlayers();
+      const curMaster = masterOrder[(gs.masterIdx || 0) % masterOrder.length];
+      const isMaster = me && curMaster && isSamePerson(me, curMaster);
+      const myAssignment = (gs.assignments || []).find(a => me && (a.uid === me.uid || a.name.toLowerCase() === me.name.toLowerCase()));
+
+      if (gs.phase === 'master') {
+        const totalNums = (gs.assignments || []).length;
+        const selNums = gs.selectedNums || [];
+        let buttonsHtml = '';
+        for (let n = 1; n <= totalNums; n++) {
+          const isSel = selNums.includes(n);
+          buttonsHtml += `<button type="button" class="num-btn ${isSel ? 'selected' : ''}" onclick="onlineToggleMestreNum(${n})">${n}</button>`;
+        }
+
+        stage.innerHTML = `
+          <div class="form-box" style="flex:1; justify-content:space-between;">
+            <div style="display:flex; flex-direction:column; gap:12px;">
+              <span class="badge-18" style="align-self:flex-start;">👑 RODADA ${gs.roundNum || 1} • MESTRE: ${escapeHtml(curMaster.name.toUpperCase())}</span>
+              ${myAssignment ? `<div class="suggestion-note">🤫 Seu número secreto nesta rodada é <strong>#${myAssignment.num}</strong> (só você vê no seu celular!).</div>` : ''}
+              ${(isMaster || isRoomHost()) ? `
+                <p style="color:var(--muted); font-size:0.88rem;">Escolha quantos números quiser às cegas e digite a ordem:</p>
+                <div class="num-grid">${buttonsHtml}</div>
+                <textarea id="onlineMestreCmd" rows="3" placeholder="Ex: darem um selinho...">${escapeHtml(gs.commandText || '')}</textarea>
+                <button class="btn btn-primary" onclick="onlineSubmitMestreOrder()">📢 Enviar ordem e revelar!</button>
+              ` : `
+                <div class="prompt-card" style="min-height:200px;">
+                  <div class="prompt-text" style="font-size:1.25rem;">Aguardando o Mestre <strong>${escapeHtml(curMaster.name)}</strong> escolher os números e a ordem...</div>
+                </div>
+              `}
+            </div>
+          </div>
+        `;
+      } else {
+        const chosenAssignments = (gs.selectedNums || [])
+          .map(n => (gs.assignments || []).find(a => a.num === n))
+          .filter(Boolean);
+        const chosenNames = chosenAssignments.map(a => a.name);
+        let namesPhrase = '';
+        if (chosenNames.length === 1) namesPhrase = chosenNames[0];
+        else if (chosenNames.length > 1) {
+          const copy = [...chosenNames];
+          const last = copy.pop();
+          namesPhrase = `${copy.join(', ')} e ${last}`;
+        }
+        const masterPickedSelf = chosenAssignments.some(a => a.name.toLowerCase() === curMaster.name.toLowerCase());
+
+        stage.innerHTML = `
+          <div class="prompt-card" style="justify-content:center; padding-top:58px;">
+            <span class="prompt-tag">👑 O MESTRE ${escapeHtml(curMaster.name.toUpperCase())} MANDOU</span>
+            <div class="prompt-text" style="font-size:1.42rem; margin:14px 0 12px;">"O Mestre mandou ${escapeHtml(namesPhrase)} ${escapeHtml(gs.commandText || '')}"</div>
+            ${masterPickedSelf ? `<div class="highlight-player" style="margin-top:12px;">👑 O próprio Mestre ${escapeHtml(curMaster.name)} também caiu no sorteio!</div>` : ''}
+            <div class="prompt-sub">🥃 Quem não quiser cumprir bebe 1 shot!</div>
+          </div>
+          <div class="controls">
+            <button class="btn btn-primary" onclick="onlineNextMestreRound()">🔄 Próxima rodada (novos números)</button>
+          </div>
+        `;
+      }
+    } else if (gid === 'reiDoCopo') {
+      const pOrder = gs.playerOrder || getActivePlayers();
+      const curPlayer = pOrder[(gs.playerIdx || 0) % pOrder.length];
+      const remaining = (gs.deck || []).length;
+      const rulesMap = gs.rules || REI_DEFAULT_RULES;
+      const customEdited = gs.customEdited || {};
+
+      if (gs.editingK) {
+        const optionsHtml = REI_RANKS.map(r =>
+          `<option value="${r}">Carta ${r} — ${escapeHtml(rulesMap[r] || '').slice(0, 42)}...</option>`
+        ).join('');
+        stage.innerHTML = `
+          <div class="form-box" style="flex:1; justify-content:space-between;">
+            <div style="display:flex; flex-direction:column; gap:12px;">
+              <span class="badge-18" style="align-self:flex-start;">👑 PODER DO REI (K)</span>
+              <h3>Mudar regra de uma carta</h3>
+              <select id="onlineReiRank" onchange="document.getElementById('onlineReiRule').value = window.__reiRules[this.value] || ''">
+                ${optionsHtml}
+              </select>
+              <textarea id="onlineReiRule" rows="4">${escapeHtml(rulesMap['A'] || '')}</textarea>
+            </div>
+            <div class="controls">
+              <button class="btn btn-primary" onclick="onlineSaveReiRule()">✅ Salvar nova regra</button>
+              <button class="btn btn-secondary" onclick="onlineSetReiEditing(false)">Cancelar</button>
+            </div>
+          </div>
+        `;
+        window.__reiRules = rulesMap;
+        return;
+      }
+
+      if (!gs.currentCard) {
+        stage.innerHTML = `
+          <div class="prompt-card">
+            <span class="prompt-tag">🃏 REI DO COPO • ${remaining} CARTAS</span>
+            <div class="highlight-player" style="font-size:1.25rem; margin-bottom:14px;">Vez de: ${escapeHtml(curPlayer.name)}</div>
+            <div class="prompt-text" style="font-size:1.45rem; margin:8px 0;">Coloquem o copo grande no centro da roda e puxem a primeira carta!</div>
+            <div class="prompt-sub">🥃 Baralho completo de 52 cartas embaralhado.</div>
+          </div>
+          <div class="controls">
+            <button class="btn btn-primary" onclick="onlineDrawReiCard()">🃏 Puxar carta</button>
+          </div>
+        `;
+      } else {
+        const card = gs.currentCard;
+        const ruleText = rulesMap[card.rank] || REI_DEFAULT_RULES[card.rank];
+        const isModified = !!customEdited[card.rank];
+        stage.innerHTML = `
+          <div class="prompt-card" style="padding-top:52px; padding-bottom:24px;">
+            <span class="prompt-tag">VEZ DE: ${escapeHtml(curPlayer.name.toUpperCase())}</span>
+            <div class="rei-deck-pill">Restam ${remaining} carta${remaining === 1 ? '' : 's'} no baralho</div>
+            <div class="playing-card ${card.color}">
+              <div class="card-corner"><span>${card.rank}</span><small>${card.suit}</small></div>
+              <div class="card-center-suit">${card.suit}</div>
+              <div class="card-corner bottom"><span>${card.rank}</span><small>${card.suit}</small></div>
+            </div>
+            ${isModified ? '<span class="custom-rule-badge">👑 Regra alterada pelo Rei</span>' : ''}
+            <div class="prompt-text" style="font-size:1.3rem; margin:6px 0;">${escapeHtml(ruleText)}</div>
+          </div>
+          <div class="controls">
+            ${card.rank === 'K' ? `<button class="btn btn-accent" onclick="onlineSetReiEditing(true)">👑 Mudar regra de uma carta</button>` : ''}
+            <button class="btn btn-primary" onclick="onlineDrawReiCard()">🃏 Próximo jogador • Puxar carta →</button>
+          </div>
+        `;
+      }
+    } else if (gid === 'paranoia') {
+      const senders = gs.senders || getActivePlayers();
+      const senderIdx = gs.senderIdx || 0;
+      const messages = gs.messages || [];
+
+      if (gs.subPhase === 'send') {
+        const curSender = senders[senderIdx % senders.length];
+        const isCurrentSender = me && curSender && isSamePerson(me, curSender);
+        const alreadySentMine = me && messages.some(m => m.from.toLowerCase() === me.name.toLowerCase());
+        const targets = players.filter(p => !curSender || p.name.toLowerCase() !== curSender.name.toLowerCase());
+        const targetOptions = (targets.length > 0 ? targets : players).map(t =>
+          `<option value="${escapeHtml(t.name)}">${escapeHtml(t.name)}</option>`
+        ).join('');
+
+        stage.innerHTML = `
+          <div class="form-box" style="flex:1; justify-content:space-between;">
+            <div style="display:flex; flex-direction:column; gap:12px;">
+              <span class="badge-18" style="align-self:flex-start;">👀 PARANÓIA • ENVIOS ${messages.length}/${players.length}</span>
+              <h3>Vez de enviar: <span style="color:var(--accent);">${escapeHtml(curSender.name)}</span></h3>
+              ${(isCurrentSender || isRoomHost() || !me) && !alreadySentMine ? `
+                <p style="color:var(--muted); font-size:0.88rem;">Escolha quem recebe sua pergunta secreta (só o destinatário verá):</p>
+                <select id="onlineParanoiaTarget">${targetOptions}</select>
+                <textarea id="onlineParanoiaQ" rows="3" placeholder="Escreva sua pergunta secreta..."></textarea>
+                <button class="btn btn-primary" onclick="onlineSendParanoiaQuestion()">🔒 Enviar pergunta secreta</button>
+              ` : `
+                <div class="prompt-card" style="min-height:200px;">
+                  <div class="prompt-text" style="font-size:1.25rem;">${alreadySentMine ? '✅ Você já enviou sua pergunta secreta!' : `Aguardando <strong>${escapeHtml(curSender.name)}</strong> enviar sua pergunta secreta...`}</div>
+                </div>
+              `}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const revealQueue = gs.revealQueue || messages;
+      const rIdx = gs.revealIdx || 0;
+      const currentMsg = revealQueue[rIdx];
+      if (!currentMsg) {
+        stage.innerHTML = `
+          <div class="prompt-card">
+            <div class="prompt-text">Rodada de Paranóia concluída!</div>
+          </div>
+          <div class="controls">
+            <button class="btn btn-primary" onclick="resetCurrentGame()">🔄 Nova rodada de Paranóia</button>
+          </div>
+        `;
+        return;
+      }
+
+      const progressLabel = `${rIdx + 1}/${revealQueue.length}`;
+      const isRecipient = me && currentMsg.to.toLowerCase() === me.name.toLowerCase();
+
+      if (gs.subPhase === 'reading') {
+        stage.innerHTML = `
+          <div class="prompt-card">
+            <span class="prompt-tag">🤫 PERGUNTA SECRETA • ${progressLabel}</span>
+            <div class="highlight-player" style="font-size:1.25rem; margin-bottom:14px;">Para: ${escapeHtml(currentMsg.to)}</div>
+            ${isRecipient ? `
+              <div class="prompt-text" style="font-size:1.45rem; margin:12px 0;">"${escapeHtml(currentMsg.question)}"</div>
+              <div class="prompt-sub">🗣️ Fale <strong>apenas a resposta</strong> em voz alta e inicie o leilão!</div>
+            ` : `
+              <div class="prompt-text" style="font-size:1.35rem; margin:12px 0;">Pergunta secreta enviada para <strong>${escapeHtml(currentMsg.to)}</strong></div>
+              <div class="prompt-sub">Apenas ${escapeHtml(currentMsg.to)} vê a pergunta agora e responde em voz alta.</div>
+            `}
+          </div>
+          <div class="controls">
+            ${(isRecipient || isRoomHost()) ? `<button class="btn btn-primary" onclick="onlineSetParanoiaPhase('auction')">🔨 Começar leilão</button>` : ''}
+          </div>
+        `;
+      } else if (gs.subPhase === 'auction') {
+        stage.innerHTML = `
+          <div class="prompt-card">
+            <span class="prompt-tag">🔨 LEILÃO • ${progressLabel}</span>
+            <div class="prompt-text" style="font-size:1.45rem; margin:12px 0;">Pergunta oculta • Leilão na roda!</div>
+            <div class="prompt-sub">Quem responder também pode dar lance para esconder.</div>
+          </div>
+          <div class="controls">
+            <button class="btn btn-primary" onclick="onlineSetParanoiaPhase('revealed')">Mostrar pergunta</button>
+            <button class="btn btn-secondary" onclick="onlineNextParanoia()">Próxima pergunta</button>
+          </div>
+        `;
+      } else if (gs.subPhase === 'revealed') {
+        stage.innerHTML = `
+          <div class="prompt-card">
+            <span class="prompt-tag">🔓 PERGUNTA REVELADA • ${progressLabel}</span>
+            <div class="prompt-text" style="font-size:1.42rem; margin:12px 0;">"${escapeHtml(currentMsg.question)}"</div>
+            <div class="prompt-sub">Para <strong>${escapeHtml(currentMsg.to)}</strong></div>
+          </div>
+          <div class="controls">
+            <button class="btn btn-secondary" onclick="onlineSetParanoiaPhase('auction')">Esconder pergunta</button>
+            <button class="btn btn-primary" onclick="onlineNextParanoia()">Próxima pergunta</button>
+          </div>
+        `;
+      }
+    }
+  }
+
+  // --- ONLINE ACTION HANDLERS ---
+  window.onlineNextEuNunca = async function() {
+    const gs = { ...(onlineState.roomData?.gameState || {}) };
+    let deck = [...(gs.deck || [])];
+    if (deck.length === 0) deck = shuffle(DATA.euNunca.map((_, i) => i));
+    const idx = deck.pop();
+    gs.deck = deck;
+    gs.currentText = DATA.euNunca[idx];
+    gs.whoDrinks = Math.random() < 0.5 ? 'nunca' : 'ja';
+    await pushRoomUpdate({ gameState: gs });
+  };
+
+  window.onlineNextMaisProvavel = async function() {
+    const gs = { ...(onlineState.roomData?.gameState || {}) };
+    let deck = [...(gs.deck || [])];
+    if (deck.length === 0) deck = shuffle(DATA.maisProvavel.map((_, i) => i));
+    const idx = deck.pop();
+    gs.deck = deck;
+    gs.currentText = DATA.maisProvavel[idx];
+    await pushRoomUpdate({ gameState: gs });
+  };
+
+  window.onlineChooseVD = async function(type) {
+    const gs = { ...(onlineState.roomData?.gameState || {}) };
+    const curP = gs.currentPlayer || getActivePlayers()[0];
+    const isMarried = curP.status === 'casado';
+    const compatibleTargets = getCompatibleTargets(curP, getActivePlayers());
+    const marriedBlockedPattern = /(esta roda|desta roda|aqui você|pegaria|beijaria|outra pessoa da roda)/i;
+    const vSolo = isMarried ? DATA.verdadesSolo.filter(t => !marriedBlockedPattern.test(t)) : DATA.verdadesSolo;
+    const dSolo = isMarried ? DATA.desafiosSolo.filter(t => !marriedBlockedPattern.test(t)) : DATA.desafiosSolo;
+    const dPair = isMarried ? DATA.desafiosPair.filter(t => !/outra pessoa da roda/i.test(t)) : DATA.desafiosPair;
+
+    let promptText = '';
+    if (type === 'verdade') {
+      if (compatibleTargets.length > 0 && Math.random() < 0.55) {
+        promptText = pickRandom(DATA.verdadesPair).replace(/\{alvo\}/g, pickRandom(compatibleTargets).name);
+      } else {
+        promptText = pickRandom(vSolo);
+      }
+    } else {
+      if (compatibleTargets.length > 0 && Math.random() < 0.65) {
+        promptText = pickRandom(dPair).replace(/\{alvo\}/g, pickRandom(compatibleTargets).name);
+      } else {
+        promptText = pickRandom(dSolo);
+      }
+    }
+    gs.choiceType = type;
+    gs.promptText = promptText;
+    await pushRoomUpdate({ gameState: gs });
+  };
+
+  window.onlineNextVDTurn = async function() {
+    const gs = { ...(onlineState.roomData?.gameState || {}) };
+    let q = [...(gs.queue || [])];
+    if (q.length === 0) q = shuffle([...getActivePlayers()]);
+    gs.queue = q;
+    gs.currentPlayer = q.pop();
+    gs.choiceType = null;
+    gs.promptText = '';
+    await pushRoomUpdate({ gameState: gs });
+  };
+
+  window.onlineSubmitRoletaQuestions = async function() {
+    const q1 = (document.getElementById('onlineRoletaQ1')?.value || '').trim();
+    const q2 = (document.getElementById('onlineRoletaQ2')?.value || '').trim();
+    if (!q1 && !q2) return;
+    const me = getMyOnlinePlayer();
+    const authorName = me ? me.name : 'Jogador';
+    const key = me ? (me.uid || me.id) : currentUserId;
+    const gs = { ...(onlineState.roomData?.gameState || {}) };
+    const pool = [...(gs.pool || [])];
+    if (q1) pool.push({ author: authorName, question: q1 });
+    if (q2) pool.push({ author: authorName, question: q2 });
+    const submittedUids = [...new Set([...(gs.submittedUids || []), key])];
+    gs.pool = pool;
+    gs.submittedUids = submittedUids;
+    await pushRoomUpdate({ gameState: gs });
+  };
+
+  window.onlineStartRoletaDraw = async function() {
+    const gs = { ...(onlineState.roomData?.gameState || {}) };
+    let pool = shuffle([...(gs.pool || [])]);
+    if (pool.length === 0) {
+      gs.phase = 'draw';
+      gs.currentItem = null;
+      await pushRoomUpdate({ gameState: gs });
+      return;
+    }
+    const qObj = pool.pop();
+    const candidates = getActivePlayers().filter(p => p.name.toLowerCase() !== qObj.author.toLowerCase());
+    const targetObj = candidates.length > 0 ? pickRandom(candidates) : pickRandom(getActivePlayers());
+    gs.phase = 'draw';
+    gs.pool = pool;
+    gs.currentItem = { question: qObj.question, target: targetObj.name };
+    await pushRoomUpdate({ gameState: gs });
+  };
+
+  window.onlineDrawNextRoleta = async function() {
+    const gs = { ...(onlineState.roomData?.gameState || {}) };
+    const pool = [...(gs.pool || [])];
+    if (pool.length === 0) {
+      gs.currentItem = null;
+      await pushRoomUpdate({ gameState: gs });
+      return;
+    }
+    const qObj = pool.pop();
+    const candidates = getActivePlayers().filter(p => p.name.toLowerCase() !== qObj.author.toLowerCase());
+    const targetObj = candidates.length > 0 ? pickRandom(candidates) : pickRandom(getActivePlayers());
+    gs.pool = pool;
+    gs.currentItem = { question: qObj.question, target: targetObj.name };
+    await pushRoomUpdate({ gameState: gs });
+  };
+
+  window.onlineRevealAssuma = async function(answer) {
+    const gs = { ...(onlineState.roomData?.gameState || {}) };
+    gs.revealedAnswer = answer;
+    await pushRoomUpdate({ gameState: gs });
+  };
+
+  window.onlineNextAssumaTurn = async function() {
+    const gs = { ...(onlineState.roomData?.gameState || {}) };
+    let q = [...(gs.queue || [])];
+    if (q.length === 0) q = shuffle([...getActivePlayers()]);
+    gs.queue = q;
+    gs.currentPlayer = q.pop();
+    gs.roundNum = (gs.roundNum || 1) + 1;
+    gs.revealedAnswer = null;
+    await pushRoomUpdate({ gameState: gs });
+  };
+
+  let onlineHotHopTimer = null;
+  let onlineHotExplodeTimer = null;
+
+  window.onlineToggleHotPotatoHand = async function() {
+    const me = getMyOnlinePlayer();
+    const key = me ? (me.uid || me.id) : currentUserId;
+    const gs = { ...(onlineState.roomData?.gameState || {}) };
+    if (gs.phase === 'finished') return;
+    let activeIds = [...(gs.activeUids || [])];
+    if (activeIds.includes(key)) {
+      activeIds = activeIds.filter(id => id !== key);
+    } else {
+      activeIds.push(key);
+    }
+    gs.activeUids = activeIds;
+
+    if (activeIds.length >= 2 && gs.phase === 'waiting') {
+      gs.phase = 'burning';
+      gs.hotUid = pickRandom(activeIds);
+      await pushRoomUpdate({ gameState: gs });
+
+      clearTimeout(onlineHotHopTimer);
+      clearTimeout(onlineHotExplodeTimer);
+      onlineHotHopTimer = setInterval(async () => {
+        if (!isOnlineActive() || onlineState.roomData.gameId !== 'batataQuente') {
+          clearInterval(onlineHotHopTimer);
+          return;
+        }
+        const curGs = { ...(onlineState.roomData.gameState || {}) };
+        if (curGs.phase !== 'burning' || !(curGs.activeUids || []).length) {
+          clearInterval(onlineHotHopTimer);
+          return;
+        }
+        curGs.hotUid = pickRandom(curGs.activeUids);
+        await pushRoomUpdate({ gameState: curGs });
+      }, 220);
+
+      onlineHotExplodeTimer = setTimeout(async () => {
+        clearInterval(onlineHotHopTimer);
+        if (!isOnlineActive() || onlineState.roomData.gameId !== 'batataQuente') return;
+        const curGs = { ...(onlineState.roomData.gameState || {}) };
+        const pool = curGs.activeUids && curGs.activeUids.length ? curGs.activeUids : activeIds;
+        curGs.phase = 'finished';
+        curGs.loserUid = curGs.hotUid && pool.includes(curGs.hotUid) ? curGs.hotUid : pickRandom(pool);
+        await pushRoomUpdate({ gameState: curGs });
+      }, 4500);
+    } else {
+      await pushRoomUpdate({ gameState: gs });
+    }
+  };
+
+  window.onlineToggleMestreNum = async function(n) {
+    const gs = { ...(onlineState.roomData?.gameState || {}) };
+    const sel = [...(gs.selectedNums || [])];
+    const idx = sel.indexOf(n);
+    if (idx >= 0) sel.splice(idx, 1);
+    else {
+      sel.push(n);
+      sel.sort((a, b) => a - b);
+    }
+    gs.selectedNums = sel;
+    const cmdVal = document.getElementById('onlineMestreCmd')?.value;
+    if (typeof cmdVal === 'string') gs.commandText = cmdVal;
+    await pushRoomUpdate({ gameState: gs });
+  };
+
+  window.onlineSubmitMestreOrder = async function() {
+    const gs = { ...(onlineState.roomData?.gameState || {}) };
+    const cmd = (document.getElementById('onlineMestreCmd')?.value || '').trim();
+    if (!(gs.selectedNums || []).length) {
+      showToast('Escolha pelo menos 1 número!');
+      return;
+    }
+    if (!cmd) {
+      document.getElementById('onlineMestreCmd')?.focus();
+      return;
+    }
+    gs.commandText = cmd;
+    gs.phase = 'result';
+    await pushRoomUpdate({ gameState: gs });
+  };
+
+  window.onlineNextMestreRound = async function() {
+    const gs = { ...(onlineState.roomData?.gameState || {}) };
+    const plist = getActivePlayers();
+    let masterOrder = gs.masterOrder || shuffle([...plist]);
+    let masterIdx = (gs.masterIdx || 0) + 1;
+    if (masterIdx >= masterOrder.length) {
+      masterOrder = shuffle([...plist]);
+      masterIdx = 0;
+    }
+    const nums = shuffle(plist.map((_, i) => i + 1));
+    const assignments = plist.map((p, i) => ({
+      uid: p.uid || null,
+      name: p.name,
+      num: nums[i]
+    }));
+    await pushRoomUpdate({
+      gameState: {
+        masterOrder,
+        masterIdx,
+        roundNum: (gs.roundNum || 1) + 1,
+        assignments,
+        phase: 'master',
+        selectedNums: [],
+        commandText: ''
+      }
+    });
+  };
+
+  window.onlineDrawReiCard = async function() {
+    const gs = { ...(onlineState.roomData?.gameState || {}) };
+    let deck = [...(gs.deck || [])];
+    if (deck.length === 0) deck = buildReiDeck();
+    const pOrder = gs.playerOrder && gs.playerOrder.length ? gs.playerOrder : getActivePlayers();
+    const nextIdx = gs.currentCard !== null ? ((gs.playerIdx || 0) + 1) % pOrder.length : (gs.playerIdx || 0);
+    gs.deck = deck;
+    gs.playerOrder = pOrder;
+    gs.playerIdx = nextIdx;
+    gs.currentCard = deck.pop();
+    gs.editingK = false;
+    await pushRoomUpdate({ gameState: gs });
+  };
+
+  window.onlineSetReiEditing = async function(editing) {
+    const gs = { ...(onlineState.roomData?.gameState || {}) };
+    gs.editingK = !!editing;
+    await pushRoomUpdate({ gameState: gs });
+  };
+
+  window.onlineSaveReiRule = async function() {
+    const rank = document.getElementById('onlineReiRank')?.value;
+    const rule = (document.getElementById('onlineReiRule')?.value || '').trim();
+    if (!rank || !rule) return;
+    const gs = { ...(onlineState.roomData?.gameState || {}) };
+    gs.rules = { ...(gs.rules || REI_DEFAULT_RULES), [rank]: rule };
+    gs.customEdited = { ...(gs.customEdited || {}), [rank]: true };
+    gs.editingK = false;
+    await pushRoomUpdate({ gameState: gs });
+  };
+
+  window.onlineSendParanoiaQuestion = async function() {
+    const toName = document.getElementById('onlineParanoiaTarget')?.value;
+    const q = (document.getElementById('onlineParanoiaQ')?.value || '').trim();
+    if (!toName || !q) {
+      document.getElementById('onlineParanoiaQ')?.focus();
+      return;
+    }
+    const gs = { ...(onlineState.roomData?.gameState || {}) };
+    const senders = gs.senders || getActivePlayers();
+    const curSender = senders[(gs.senderIdx || 0) % senders.length];
+    const messages = [...(gs.messages || []), {
+      from: curSender.name,
+      to: toName,
+      question: q
+    }];
+    const nextSenderIdx = (gs.senderIdx || 0) + 1;
+    if (nextSenderIdx >= senders.length) {
+      gs.messages = messages;
+      gs.senderIdx = nextSenderIdx;
+      gs.revealQueue = [...messages];
+      gs.revealIdx = 0;
+      gs.subPhase = 'reading';
+    } else {
+      gs.messages = messages;
+      gs.senderIdx = nextSenderIdx;
+    }
+    await pushRoomUpdate({ gameState: gs });
+  };
+
+  window.onlineSetParanoiaPhase = async function(phase) {
+    const gs = { ...(onlineState.roomData?.gameState || {}) };
+    gs.subPhase = phase;
+    await pushRoomUpdate({ gameState: gs });
+  };
+
+  window.onlineNextParanoia = async function() {
+    const gs = { ...(onlineState.roomData?.gameState || {}) };
+    const queue = gs.revealQueue || gs.messages || [];
+    const nextIdx = (gs.revealIdx || 0) + 1;
+    if (nextIdx >= queue.length) {
+      const fresh = buildInitialOnlineGameState('paranoia');
+      fresh.roundNum = (gs.roundNum || 1) + 1;
+      await pushRoomUpdate({ gameState: fresh });
+      return;
+    }
+    gs.revealIdx = nextIdx;
+    gs.subPhase = 'reading';
+    await pushRoomUpdate({ gameState: gs });
+  };
 
   // --- GAME 1: EU NUNCA ---
   function renderEuNunca() {
@@ -2115,6 +3542,7 @@
       </div>
     `;
   }
+  window.renderEuNunca = renderEuNunca;
 
   // --- GAME 2: QUEM É MAIS PROVÁVEL ---
   function renderMaisProvavel() {
@@ -2137,8 +3565,9 @@
       </div>
     `;
   }
+  window.renderMaisProvavel = renderMaisProvavel;
 
-  // --- GAME 3: VERDADE OU DESAFIO (100 CARTAS TOTAL: 50 VERDADES + 50 DESAFIOS, SEM CONTADOR) ---
+  // --- GAME 3: VERDADE OU DESAFIO ---
   function nextVerdadeDesafioTurn() {
     if (vdQueue.length === 0) {
       vdQueue = shuffle([...getActivePlayers()]);
@@ -2166,13 +3595,12 @@
     `;
   }
 
-  function showVD(type) {
+  window.showVD = function(type) {
     const stage = document.getElementById('screenGame');
     const allPlayers = getActivePlayers();
     const isMarried = vdCurrentPlayer.status === 'casado';
     const compatibleTargets = getCompatibleTargets(vdCurrentPlayer, allPlayers);
 
-    // Para jogadores casados/comprometidos, remove cartas solo que sugiram pegar/beijar terceiros da roda
     const marriedBlockedPattern = /(esta roda|desta roda|aqui você|pegaria|beijaria|outra pessoa da roda)/i;
     const availableVerdadesSolo = isMarried
       ? DATA.verdadesSolo.filter(t => !marriedBlockedPattern.test(t))
@@ -2181,7 +3609,6 @@
       ? DATA.desafiosSolo.filter(t => !marriedBlockedPattern.test(t))
       : DATA.desafiosSolo;
 
-    // Para casais na roda, remove apenas a carta de desafio que manda fazer cantada para "outra pessoa da roda"
     const availableDesafiosPair = isMarried
       ? DATA.desafiosPair.filter(t => !/outra pessoa da roda/i.test(t))
       : DATA.desafiosPair;
@@ -2214,7 +3641,8 @@
         <button class="btn btn-secondary" onclick="nextVerdadeDesafioTurn()">🍺 Recusei e bebi (pular vez)</button>
       </div>
     `;
-  }
+  };
+  window.nextVerdadeDesafioTurn = nextVerdadeDesafioTurn;
 
   // --- GAME 4: ROLETA DAS PERGUNTAS ---
   function renderRoleta() {
@@ -2254,7 +3682,7 @@
     }
   }
 
-  function submitRoletaQuestion() {
+  window.submitRoletaQuestion = function() {
     const input = document.getElementById('roletaInput');
     const text = input.value.trim();
     if (!text) return;
@@ -2270,19 +3698,19 @@
     }
 
     if (roletaState.playerIdx >= plist.length) {
-      startRoletaDraw();
+      window.startRoletaDraw();
     } else {
       renderRoleta();
     }
-  }
+  };
 
-  function startRoletaDraw() {
+  window.startRoletaDraw = function() {
     roletaState.phase = 'draw';
     roletaState.pool = shuffle(roletaState.pool);
-    drawNextRoleta();
-  }
+    window.drawNextRoleta();
+  };
 
-  function drawNextRoleta() {
+  window.drawNextRoleta = function() {
     if (roletaState.pool.length === 0) {
       roletaState.currentItem = null;
       renderRoleta();
@@ -2295,14 +3723,14 @@
 
     roletaState.currentItem = { question: qObj.question, target: targetObj.name };
     renderRoleta();
-  }
+  };
 
   // --- GAME 5: ASSUMA ---
   let assumaState = {
     queue: [],
     currentPlayer: null,
     roundNum: 1,
-    revealedAnswer: null // null | 'verdade' | 'mentira'
+    revealedAnswer: null
   };
 
   function initAssuma() {
@@ -2320,10 +3748,15 @@
     renderAssuma();
   }
 
-  function revealAssuma(answer) {
+  window.revealAssuma = function(answer) {
     assumaState.revealedAnswer = answer;
     renderAssuma();
-  }
+  };
+
+  window.advanceAssumaTurn = function() {
+    assumaState.roundNum++;
+    nextAssumaTurn();
+  };
 
   function renderAssuma() {
     const stage = document.getElementById('screenGame');
@@ -2342,7 +3775,7 @@
             <button class="btn btn-primary" onclick="revealAssuma('verdade')">✅ Era VERDADE!</button>
             <button class="btn btn-secondary" onclick="revealAssuma('mentira')">🤥 Era MENTIRA!</button>
           </div>
-          <button class="btn btn-accent" onclick="assumaState.roundNum++; nextAssumaTurn()">⏭️ Pular jogador</button>
+          <button class="btn btn-accent" onclick="advanceAssumaTurn()">⏭️ Pular jogador</button>
         </div>
       `;
     } else {
@@ -2360,13 +3793,13 @@
           </div>
         </div>
         <div class="controls">
-          <button class="btn btn-primary" onclick="assumaState.roundNum++; nextAssumaTurn()">Próximo jogador →</button>
+          <button class="btn btn-primary" onclick="advanceAssumaTurn()">Próximo jogador →</button>
         </div>
       `;
     }
   }
 
-  // --- GAME 6: BATATA QUENTE ---
+  // --- GAME 6: BATATA QUENTE (LOCAL MULTITOUCH) ---
   function renderBatataQuente() {
     const stage = document.getElementById('screenGame');
 
@@ -2584,9 +4017,6 @@
       newName: pool[idx % pool.length]
     }));
 
-    const ex1 = assigned[0] ? assigned[0].newName : pool[0];
-    const ex2 = assigned[1] ? assigned[1].newName : pool[1];
-
     const rows = assigned.map(a => `
       <div class="assign-item">
         <span>${escapeHtml(a.playerName)} agora é</span>
@@ -2605,14 +4035,15 @@
       </div>
     `;
   }
+  window.renderQuemBebe = renderQuemBebe;
 
   // --- GAME 8: O MESTRE MANDOU ---
   let mestreState = {
     masterOrder: [],
     masterIdx: 0,
     roundNum: 1,
-    assignments: [], // [{ player, num }]
-    phase: 'master', // 'master' | 'result'
+    assignments: [],
+    phase: 'master',
     selectedNums: [],
     commandText: ''
   };
@@ -2638,7 +4069,7 @@
     renderMestreMandou();
   }
 
-  function nextMestreMandouRound() {
+  window.nextMestreMandouRound = function() {
     mestreState.masterIdx++;
     mestreState.roundNum++;
     if (mestreState.masterIdx >= mestreState.masterOrder.length) {
@@ -2646,9 +4077,9 @@
       mestreState.masterIdx = 0;
     }
     startMestreMandouRound();
-  }
+  };
 
-  function toggleMestreNum(n) {
+  window.toggleMestreNum = function(n) {
     const idx = mestreState.selectedNums.indexOf(n);
     if (idx >= 0) {
       mestreState.selectedNums.splice(idx, 1);
@@ -2659,13 +4090,13 @@
     const inputEl = document.getElementById('mestreCommandInput');
     if (inputEl) mestreState.commandText = inputEl.value;
     renderMestreMandou();
-  }
+  };
 
-  function submitMestreOrder() {
+  window.submitMestreOrder = function() {
     const inputEl = document.getElementById('mestreCommandInput');
     const cmd = inputEl ? inputEl.value.trim() : '';
     if (mestreState.selectedNums.length === 0) {
-      alert('Escolha pelo menos 1 número para cumprir a ordem!');
+      showToast('Escolha pelo menos 1 número para cumprir a ordem!');
       return;
     }
     if (!cmd) {
@@ -2675,14 +4106,7 @@
     mestreState.commandText = cmd;
     mestreState.phase = 'result';
     renderMestreMandou();
-  }
-
-  function formatNumsList(nums) {
-    if (nums.length === 1) return `o número ${nums[0]}`;
-    const parts = nums.map(n => `o número ${n}`);
-    const last = parts.pop();
-    return `${parts.join(', ')} e ${last}`;
-  }
+  };
 
   function renderMestreMandou() {
     const stage = document.getElementById('screenGame');
@@ -2801,7 +4225,7 @@
     renderReiDoCopo();
   }
 
-  function drawReiCard() {
+  window.drawReiCard = function() {
     if (reiState.deck.length === 0) {
       reiState.deck = buildReiDeck();
     }
@@ -2811,19 +4235,19 @@
     reiState.currentCard = reiState.deck.pop();
     reiState.editingK = false;
     renderReiDoCopo();
-  }
+  };
 
-  function openReiRuleEditor() {
+  window.openReiRuleEditor = function() {
     reiState.editingK = true;
     renderReiDoCopo();
-  }
+  };
 
-  function cancelReiRuleEditor() {
+  window.cancelReiRuleEditor = function() {
     reiState.editingK = false;
     renderReiDoCopo();
-  }
+  };
 
-  function saveReiCustomRule() {
+  window.saveReiCustomRule = function() {
     const rankSel = document.getElementById('reiEditRankSelect');
     const ruleInput = document.getElementById('reiEditRuleInput');
     if (!rankSel || !ruleInput) return;
@@ -2837,14 +4261,14 @@
     reiState.customEdited[targetRank] = true;
     reiState.editingK = false;
     renderReiDoCopo();
-  }
+  };
 
-  function onReiEditRankChange() {
+  window.onReiEditRankChange = function() {
     const rankSel = document.getElementById('reiEditRankSelect');
     const ruleInput = document.getElementById('reiEditRuleInput');
     if (!rankSel || !ruleInput) return;
     ruleInput.value = reiState.rules[rankSel.value] || '';
-  }
+  };
 
   function renderReiDoCopo() {
     const stage = document.getElementById('screenGame');
@@ -2923,15 +4347,15 @@
     `;
   }
 
-  // --- GAME 10: PARANÓIA ---
+  // --- GAME 10: PARANÓIA (LOCAL PASS-AND-PLAY) ---
   let paranoiaState = {
     roundNum: 1,
     senders: [],
     senderIdx: 0,
-    messages: [], // [{ from, to, question }]
+    messages: [],
     revealQueue: [],
     revealIdx: 0,
-    subPhase: 'send' // 'send' | 'pass_to_answerer' | 'reading' | 'auction' | 'revealed'
+    subPhase: 'send'
   };
 
   function initParanoia() {
@@ -2950,7 +4374,7 @@
     renderParanoia();
   }
 
-  function submitParanoiaQuestion() {
+  window.submitParanoiaQuestion = function() {
     const targetSel = document.getElementById('paranoiaTargetSelect');
     const qInput = document.getElementById('paranoiaQuestionInput');
     if (!targetSel || !qInput) return;
@@ -2977,24 +4401,24 @@
       paranoiaState.subPhase = 'pass_to_answerer';
     }
     renderParanoia();
-  }
+  };
 
-  function openParanoiaSecretQuestion() {
+  window.openParanoiaSecretQuestion = function() {
     paranoiaState.subPhase = 'reading';
     renderParanoia();
-  }
+  };
 
-  function startParanoiaAuction() {
+  window.startParanoiaAuction = function() {
     paranoiaState.subPhase = 'auction';
     renderParanoia();
-  }
+  };
 
-  function showParanoiaQuestionInAuction() {
+  window.showParanoiaQuestionInAuction = function() {
     paranoiaState.subPhase = 'revealed';
     renderParanoia();
-  }
+  };
 
-  function nextParanoiaReveal() {
+  window.nextParanoiaReveal = function() {
     paranoiaState.revealIdx++;
     if (paranoiaState.revealIdx >= paranoiaState.revealQueue.length) {
       paranoiaState.roundNum++;
@@ -3003,13 +4427,12 @@
     }
     paranoiaState.subPhase = 'pass_to_answerer';
     renderParanoia();
-  }
+  };
 
   function renderParanoia() {
     const stage = document.getElementById('screenGame');
     const plist = getActivePlayers();
 
-    // FASE 1: Envio secreto (1 pergunta por pessoa da roda, sem limite de recebimento por pessoa)
     if (paranoiaState.subPhase === 'send') {
       const sender = paranoiaState.senders[paranoiaState.senderIdx];
       const others = plist.filter(p => p.name.toLowerCase() !== sender.name.toLowerCase());
@@ -3039,7 +4462,6 @@
     const currentMsg = paranoiaState.revealQueue[paranoiaState.revealIdx];
     const progressLabel = `${paranoiaState.revealIdx + 1}/${paranoiaState.revealQueue.length}`;
 
-    // FASE 2A: Passar celular para quem recebeu a pergunta ler em segredo
     if (paranoiaState.subPhase === 'pass_to_answerer') {
       stage.innerHTML = `
         <div class="prompt-card">
@@ -3055,7 +4477,6 @@
       return;
     }
 
-    // FASE 2B: Jogador vê a pergunta em segredo, responde em voz alta e clica em "Começar leilão"
     if (paranoiaState.subPhase === 'reading') {
       stage.innerHTML = `
         <div class="prompt-card">
@@ -3070,7 +4491,6 @@
       return;
     }
 
-    // FASE 2C: Leilão em andamento (pergunta oculta, apenas 2 botões)
     if (paranoiaState.subPhase === 'auction') {
       stage.innerHTML = `
         <div class="prompt-card">
@@ -3086,7 +4506,6 @@
       return;
     }
 
-    // FASE 2D: Pergunta revelada após clique em "Mostrar pergunta"
     if (paranoiaState.subPhase === 'revealed') {
       stage.innerHTML = `
         <div class="prompt-card">
@@ -3104,7 +4523,8 @@
 
   // Init
   renderPlayers();
+  syncRoomUi();
+  initMultiplayerAuth();
 </script>
 </body>
 </html>
-
