@@ -4438,4 +4438,1015 @@
   // =========================================================================
   // GAME 12: VOCÊ PREFERE?
   // =========================================================================
-  let vpState = { a: '', b: '', phase: 'vote', votes: {}, countA: 0, countB: 
+  let vpState = { a: '', b: '', phase: 'vote', votes: {}, countA: 0, countB: 0 };
+
+  function initVocePrefere() {
+    const pair = fzPick(DATA.prefere, 'pref');
+    vpState = { a: pair[0], b: pair[1], phase: 'vote', votes: {}, countA: 0, countB: 0 };
+    renderVocePrefere();
+    if (fzMode === 'online' && fzIsHost) fzSyncAll();
+  }
+
+  function vpVote(side) {
+    if (fzMode === 'online') {
+      if (fzIsHost) {
+        vpState.votes[fzMe] = side;
+        if (Object.keys(vpState.votes).length >= getActivePlayers().length) {
+          vpState.phase = 'result';
+        }
+        renderVocePrefere();
+        fzSyncAll();
+      } else {
+        fzSendAction('prefereVote', { side });
+      }
+    } else {
+      if (side === 'A') vpState.countA++;
+      else vpState.countB++;
+      renderVocePrefere();
+    }
+  }
+
+  function vpResult() {
+    vpState.phase = 'result';
+    renderVocePrefere();
+    if (fzMode === 'online' && fzIsHost) fzSyncAll();
+  }
+
+  function renderVocePrefere(customState, viewerName) {
+    const stage = document.getElementById('screenGame');
+    const st = customState || vpState;
+    const me = viewerName || fzMe;
+    const online = fzMode === 'online';
+    const isHost = !online || fzIsHost;
+    const plist = getActivePlayers();
+
+    if (st.phase === 'vote') {
+      const mySide = online ? st.votes[me] : null;
+      const totalVotes = online ? Object.keys(st.votes).length : (st.countA + st.countB);
+
+      stage.innerHTML = `
+        <div class="prompt-card" style="min-height: 250px;">
+          <span class="prompt-tag">⚖️ VOCÊ PREFERE?</span>
+          <div class="prompt-text" style="font-size:1.25rem;">
+            ${escapeHtml(st.a)}
+            <br><span style="color:var(--accent); font-size:1rem;">— OU —</span><br>
+            ${escapeHtml(st.b)}
+          </div>
+          <div class="online-vote-status">
+            ${online
+              ? `Votos recebidos: <strong>${totalVotes}/${plist.length}</strong> • A minoria bebe!`
+              : `Toque na opção escolhida por cada jogador (${totalVotes} voto(s)) • A minoria bebe!`}
+          </div>
+        </div>
+        <div class="vote-grid">
+          <button class="vote-btn ${mySide === 'A' ? 'picked' : ''}" onclick="vpVote('A')">
+            👈 ${escapeHtml(st.a)}
+            ${!online ? `<br><small style="color:var(--accent)">${st.countA} voto(s)</small>` : ''}
+          </button>
+          <button class="vote-btn ${mySide === 'B' ? 'picked' : ''}" onclick="vpVote('B')">
+            👉 ${escapeHtml(st.b)}
+            ${!online ? `<br><small style="color:var(--accent)">${st.countB} voto(s)</small>` : ''}
+          </button>
+        </div>
+        ${isHost ? `<div class="controls"><button class="btn btn-primary" onclick="vpResult()">🎉 Revelar resultado</button></div>` : ''}
+      `;
+    } else {
+      let a = st.countA, b = st.countB;
+      let votersA = [], votersB = [];
+      if (online) {
+        a = 0; b = 0;
+        Object.entries(st.votes).forEach(([name, side]) => {
+          if (side === 'A') { a++; votersA.push(name); }
+          else { b++; votersB.push(name); }
+        });
+      }
+
+      const tie = a === b;
+      let verdictHtml = '';
+      if (tie) {
+        verdictHtml = `<div class="drink-verdict-box safe">🤝 Empate (${a} x ${b})! Ninguém bebe (ou todo mundo vira 1 gole)!</div>`;
+      } else if (a < b) {
+        const who = online && votersA.length > 0 ? `🍺 ${escapeHtml(formatNamesList(votersA))} ${votersA.length === 1 ? 'bebe' : 'bebem'}!!` : '🍺 Quem escolheu a Opção A bebe!!';
+        verdictHtml = `<div class="drink-verdict-box">${who}<br><small>Minoria (${a} voto${a === 1 ? '' : 's'}): "${escapeHtml(st.a)}"</small></div>`;
+      } else {
+        const who = online && votersB.length > 0 ? `🍺 ${escapeHtml(formatNamesList(votersB))} ${votersB.length === 1 ? 'bebe' : 'bebem'}!!` : '🍺 Quem escolheu a Opção B bebe!!';
+        verdictHtml = `<div class="drink-verdict-box">${who}<br><small>Minoria (${b} voto${b === 1 ? '' : 's'}): "${escapeHtml(st.b)}"</small></div>`;
+      }
+
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">⚖️ VOCÊ PREFERE? • RESULTADO</span>
+          <div class="prompt-text" style="font-size:1.3rem;">Opção A: ${a} • Opção B: ${b}</div>
+          ${verdictHtml}
+        </div>
+        ${isHost ? `<div class="controls"><button class="btn btn-primary" onclick="initVocePrefere()">Próxima →</button></div>` : ''}
+      `;
+    }
+  }
+
+  // =========================================================================
+  // GAME 13: BOMBA DAS CATEGORIAS
+  // =========================================================================
+  let bombState = { category: '', phase: 'ready' };
+
+  function initBomba() {
+    clearActiveHandlers();
+    bombState = { category: fzPick(DATA.categorias, 'cat'), phase: 'ready' };
+    renderBomba();
+    if (fzMode === 'online' && fzIsHost) fzSyncAll();
+  }
+
+  function startBomba() {
+    clearActiveHandlers();
+    bombState.phase = 'ticking';
+    renderBomba();
+    if (fzMode === 'online' && fzIsHost) fzSyncAll();
+
+    const total = 20000 + Math.random() * 40000;
+    bombTimer = setTimeout(() => {
+      bombState.phase = 'exploded';
+      renderBomba();
+      if (navigator.vibrate) {
+        try { navigator.vibrate([150, 70, 250]); } catch (e) {}
+      }
+      if (fzMode === 'online' && fzIsHost) fzSyncAll();
+    }, total);
+  }
+
+  function renderBomba(customState) {
+    const stage = document.getElementById('screenGame');
+    const st = customState || bombState;
+    const isHost = fzMode !== 'online' || fzIsHost;
+
+    if (st.phase === 'ready') {
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">💣 BOMBA DAS CATEGORIAS</span>
+          <div class="prompt-text">${escapeHtml(st.category)}</div>
+          <div class="prompt-sub">Falem palavras dessa categoria em ordem na roda. O timer é secreto (20s a 60s)… 💣</div>
+        </div>
+        ${isHost ? `<div class="controls"><button class="btn btn-primary" onclick="startBomba()">💣 Acender pavio e começar!</button></div>` : ''}
+      `;
+    } else if (st.phase === 'ticking') {
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">💣 PASSA A VEZ RÁPIDO!</span>
+          <div class="bomb-anim">💣</div>
+          <div class="prompt-text">${escapeHtml(st.category)}</div>
+          <div class="prompt-sub">Falou uma palavra válida? Passa a vez pro próximo — AGORA!</div>
+        </div>
+      `;
+    } else {
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">💥 EXPLODIU!</span>
+          <div class="bomb-anim" style="animation:none">💥</div>
+          <div class="prompt-text">A bomba explodiu!</div>
+          <div class="drink-verdict-box">🍺 Quem estava na vez agora bebe 1 gole!!</div>
+        </div>
+        ${isHost ? `<div class="controls"><button class="btn btn-primary" onclick="initBomba()">Outra categoria →</button></div>` : ''}
+      `;
+    }
+  }
+
+  // =========================================================================
+  // GAME 14: 5 SEGUNDOS
+  // =========================================================================
+  let fiveState = { idx: 0, playerName: '', prompt: '', phase: 'ready', remain: 5.0, success: false, timeout: false };
+
+  function initCinco() {
+    clearActiveHandlers();
+    const plist = getActivePlayers();
+    fiveState = {
+      idx: 0,
+      playerName: plist[0].name,
+      prompt: fzPick(DATA.cinco, 'cinco'),
+      phase: 'ready',
+      remain: 5.0,
+      success: false,
+      timeout: false
+    };
+    renderCinco();
+    if (fzMode === 'online' && fzIsHost) fzSyncAll();
+  }
+
+  function startCinco() {
+    clearActiveHandlers();
+    fiveState.phase = 'running';
+    fiveState.remain = 5.0;
+    renderCinco();
+    if (fzMode === 'online' && fzIsHost) fzSyncAll();
+
+    fiveTimer = setInterval(() => {
+      fiveState.remain = Math.max(0, Math.round((fiveState.remain - 0.1) * 10) / 10);
+      const el = document.getElementById('fiveNum');
+      if (el) el.textContent = fiveState.remain.toFixed(1) + 's';
+      if (fiveState.remain <= 0) {
+        clearInterval(fiveTimer);
+        fiveTimer = null;
+        finishCinco(false, true);
+      }
+    }, 100);
+  }
+
+  function finishCinco(ok, timeout) {
+    clearActiveHandlers();
+    fiveState.phase = 'done';
+    fiveState.success = !!ok;
+    fiveState.timeout = !!timeout;
+    renderCinco();
+    if (fzMode === 'online' && fzIsHost) fzSyncAll();
+  }
+
+  function nextCinco() {
+    clearActiveHandlers();
+    const plist = getActivePlayers();
+    fiveState.idx++;
+    fiveState.playerName = plist[fiveState.idx % plist.length].name;
+    fiveState.prompt = fzPick(DATA.cinco, 'cinco');
+    fiveState.phase = 'ready';
+    fiveState.remain = 5.0;
+    fiveState.success = false;
+    fiveState.timeout = false;
+    renderCinco();
+    if (fzMode === 'online' && fzIsHost) fzSyncAll();
+  }
+
+  function renderCinco(customState) {
+    const stage = document.getElementById('screenGame');
+    const st = customState || fiveState;
+    const isHost = fzMode !== 'online' || fzIsHost;
+
+    if (st.phase === 'ready') {
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">⏱️ 5 SEGUNDOS • VEZ DE</span>
+          <div class="highlight-player" style="font-size:1.4rem; margin-bottom:12px;">${escapeHtml(st.playerName)}</div>
+          <div class="prompt-text">${escapeHtml(st.prompt)}</div>
+          <div class="prompt-sub">Preparado? Quando começar, fale as 3 coisas em voz alta em até 5 segundos!</div>
+        </div>
+        ${isHost ? `<div class="controls"><button class="btn btn-primary" onclick="startCinco()">⏱️ Começar relógio!</button></div>` : ''}
+      `;
+    } else if (st.phase === 'running') {
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">⏱️ VALENDO, ${escapeHtml(st.playerName.toUpperCase())}!</span>
+          <div class="timer-big" id="fiveNum">${st.remain.toFixed(1)}s</div>
+          <div class="prompt-text" style="font-size:1.25rem;">${escapeHtml(st.prompt)}</div>
+        </div>
+        ${isHost ? `
+          <div class="controls">
+            <div class="btn-row">
+              <button class="btn btn-success" onclick="finishCinco(true, false)">✅ Conseguiu!</button>
+              <button class="btn btn-secondary" onclick="finishCinco(false, false)">🍻 Travou / Errou</button>
+            </div>
+          </div>
+        ` : ''}
+      `;
+    } else {
+      const verdictHtml = st.success
+        ? `<div class="drink-verdict-box safe">⚡ ${escapeHtml(st.playerName)} mandou bem e escapou!</div>`
+        : `<div class="drink-verdict-box">⏰ ${st.timeout ? 'O tempo acabou! ' : ''}🍺 ${escapeHtml(st.playerName)} bebe 1 gole!!</div>`;
+
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">⏱️ 5 SEGUNDOS • RESULTADO</span>
+          <div class="prompt-text" style="font-size:1.35rem;">${escapeHtml(st.prompt)}</div>
+          ${verdictHtml}
+        </div>
+        ${isHost ? `<div class="controls"><button class="btn btn-primary" onclick="nextCinco()">Próximo jogador →</button></div>` : ''}
+      `;
+    }
+  }
+
+  // =========================================================================
+  // GAME 15: 2 VERDADES, 1 MENTIRA
+  // =========================================================================
+  let dvState = { idx: 0, playerName: '', idea: '', phase: 'idea', lie: null, votes: {}, localVote: null };
+
+  function initDuasVerdades() {
+    const plist = getActivePlayers();
+    dvState = {
+      idx: 0,
+      playerName: plist[0].name,
+      idea: fzPick(DATA.verdadesIdeias, 'dvidea'),
+      phase: 'idea',
+      lie: null,
+      votes: {},
+      localVote: null
+    };
+    renderDuasVerdades();
+    if (fzMode === 'online' && fzIsHost) fzSyncAll();
+  }
+
+  function dvSetLie(n) {
+    if (fzMode === 'online' && !fzIsHost) {
+      fzSendAction('dvSetLie', { n });
+      return;
+    }
+    dvState.lie = n;
+    dvState.phase = 'vote';
+    dvState.votes = {};
+    dvState.localVote = null;
+    renderDuasVerdades();
+    if (fzMode === 'online' && fzIsHost) fzSyncAll();
+  }
+
+  function dvVote(n) {
+    if (fzMode === 'online') {
+      if (fzIsHost) {
+        dvState.votes[fzMe] = n;
+        renderDuasVerdades();
+        fzSyncAll();
+      } else {
+        fzSendAction('dvVote', { n });
+      }
+    } else {
+      dvState.localVote = n;
+      renderDuasVerdades();
+    }
+  }
+
+  function dvReveal() {
+    if (fzMode === 'local' && dvState.localVote === null) {
+      fzToast('A roda precisa votar primeiro!');
+      return;
+    }
+    dvState.phase = 'result';
+    renderDuasVerdades();
+    if (fzMode === 'online' && fzIsHost) fzSyncAll();
+  }
+
+  function dvNext() {
+    const plist = getActivePlayers();
+    dvState.idx++;
+    dvState.playerName = plist[dvState.idx % plist.length].name;
+    dvState.idea = fzPick(DATA.verdadesIdeias, 'dvidea');
+    dvState.phase = 'idea';
+    dvState.lie = null;
+    dvState.votes = {};
+    dvState.localVote = null;
+    renderDuasVerdades();
+    if (fzMode === 'online' && fzIsHost) fzSyncAll();
+  }
+
+  function renderDuasVerdades(customState, viewerName) {
+    const stage = document.getElementById('screenGame');
+    const st = customState || dvState;
+    const me = viewerName || fzMe;
+    const online = fzMode === 'online';
+    const isHost = !online || fzIsHost;
+    const isStoryteller = !online || (st.playerName.toLowerCase() === me.toLowerCase());
+    const plist = getActivePlayers();
+
+    if (st.phase === 'idea') {
+      if (!isStoryteller) {
+        stage.innerHTML = `
+          <div class="prompt-card">
+            <span class="prompt-tag">🤥 2 VERDADES, 1 MENTIRA</span>
+            <div class="highlight-player" style="font-size:1.35rem; margin-bottom:14px;">Vez de: ${escapeHtml(st.playerName)}</div>
+            <div class="prompt-text" style="font-size:1.35rem;"><strong>${escapeHtml(st.playerName)}</strong> está preparando 2 verdades e 1 mentira…</div>
+            <div class="prompt-sub">👂 Preste atenção nas 3 afirmações para tentar pegar o blefe!</div>
+          </div>
+        `;
+        return;
+      }
+
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">🤥 2 VERDADES, 1 MENTIRA • SUA VEZ</span>
+          <div class="highlight-player" style="font-size:1.35rem; margin-bottom:12px;">${escapeHtml(st.playerName)}</div>
+          <div class="prompt-text" style="font-size:1.22rem;">Sugestão de tema: <strong>${escapeHtml(st.idea)}</strong></div>
+          <div class="prompt-sub">Fale em voz alta 3 afirmações (1, 2 e 3) e marque abaixo em segredo qual número é a MENTIRA:</div>
+        </div>
+        <div class="vote-grid" style="grid-template-columns:1fr 1fr 1fr">
+          <button class="vote-btn" onclick="dvSetLie(1)">🤫 A 1 é mentira</button>
+          <button class="vote-btn" onclick="dvSetLie(2)">🤫 A 2 é mentira</button>
+          <button class="vote-btn" onclick="dvSetLie(3)">🤫 A 3 é mentira</button>
+        </div>
+      `;
+    } else if (st.phase === 'vote') {
+      const myChoice = online ? st.votes[me] : st.localVote;
+      const expectedVoters = Math.max(1, plist.length - 1);
+
+      stage.innerHTML = `
+        <div class="prompt-card" style="min-height:230px;">
+          <span class="prompt-tag">🤥 VOTAÇÃO • ${escapeHtml(st.playerName.toUpperCase())}</span>
+          <div class="prompt-text" style="font-size:1.38rem;">Qual afirmação de ${escapeHtml(st.playerName)} é a MENTIRA? 🤔</div>
+          <div class="prompt-sub">
+            ${online
+              ? `Votos recebidos: <strong>${Object.keys(st.votes).length}/${expectedVoters}</strong>`
+              : 'A roda debate e vota junta. Quem errar, bebe!'}
+          </div>
+        </div>
+        ${(!online || !isStoryteller) ? `
+          <div class="vote-grid" style="grid-template-columns:1fr 1fr 1fr">
+            <button class="vote-btn ${myChoice === 1 ? 'picked' : ''}" onclick="dvVote(1)">Afirmação 1</button>
+            <button class="vote-btn ${myChoice === 2 ? 'picked' : ''}" onclick="dvVote(2)">Afirmação 2</button>
+            <button class="vote-btn ${myChoice === 3 ? 'picked' : ''}" onclick="dvVote(3)">Afirmação 3</button>
+          </div>
+        ` : ''}
+        ${isHost ? `<div class="controls"><button class="btn btn-primary" onclick="dvReveal()">🎭 Revelar qual era a mentira</button></div>` : ''}
+      `;
+    } else {
+      let verdictHtml = '';
+      if (online) {
+        const losers = plist
+          .filter(p => p.name.toLowerCase() !== st.playerName.toLowerCase() && st.votes[p.name] && st.votes[p.name] !== st.lie)
+          .map(p => p.name);
+
+        if (losers.length > 0) {
+          const verb = losers.length === 1 ? 'errou e bebe' : 'erraram e bebem';
+          verdictHtml = `<div class="drink-verdict-box">🍺 ${escapeHtml(formatNamesList(losers))} ${verb} 1 gole!!</div>`;
+        } else {
+          verdictHtml = `<div class="drink-verdict-box">🎯 A roda pegou o blefe! 🍺 ${escapeHtml(st.playerName)} bebe 1 gole!!</div>`;
+        }
+      } else {
+        const hit = st.localVote === st.lie;
+        verdictHtml = hit
+          ? `<div class="drink-verdict-box">🎯 A roda acertou! 🍺 ${escapeHtml(st.playerName)} bebe 1 gole!!</div>`
+          : `<div class="drink-verdict-box">😈 ${escapeHtml(st.playerName)} enganou a roda! 🍺 Quem votou errado bebe 1 gole!!</div>`;
+      }
+
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">🤥 2 VERDADES, 1 MENTIRA • REVELAÇÃO</span>
+          <div class="prompt-text" style="font-size:1.55rem;">A mentira era a <strong>nº ${st.lie}</strong>!</div>
+          ${verdictHtml}
+        </div>
+        ${isHost ? `<div class="controls"><button class="btn btn-primary" onclick="dvNext()">Próximo jogador →</button></div>` : ''}
+      `;
+    }
+  }
+
+  // =========================================================================
+  // GAME 16: QUEM SOU EU?
+  // =========================================================================
+  let qsState = { assign: {}, idx: 0, phase: 'show' };
+
+  function initQuemSou() {
+    const plist = getActivePlayers();
+    const chars = shuffle([...DATA.quemSou]);
+    qsState = { assign: {}, idx: 0, phase: 'show' };
+    plist.forEach((p, i) => {
+      qsState.assign[p.name] = chars[i % chars.length];
+    });
+    renderQuemSou();
+    if (fzMode === 'online' && fzIsHost) fzSyncAll();
+  }
+
+  function qsGuess(ok) {
+    qsState.phase = ok ? 'done' : 'drank';
+    renderQuemSou();
+    if (fzMode === 'online' && fzIsHost) fzSyncAll();
+  }
+
+  function qsNext() {
+    qsState.idx++;
+    qsState.phase = 'show';
+    renderQuemSou();
+    if (fzMode === 'online' && fzIsHost) fzSyncAll();
+  }
+
+  function renderQuemSou(customState, viewerName) {
+    const stage = document.getElementById('screenGame');
+    const st = customState || qsState;
+    const me = viewerName || fzMe;
+    const online = fzMode === 'online';
+    const isHost = !online || fzIsHost;
+    const plist = getActivePlayers();
+    const p = plist[st.idx % plist.length];
+    const targetChar = st.assign[p.name];
+    const isMyTurn = online && (p.name.toLowerCase() === me.toLowerCase());
+
+    if (st.phase === 'show') {
+      if (online) {
+        const othersListHtml = plist
+          .filter(other => other.name.toLowerCase() !== me.toLowerCase())
+          .map(other => `<div class="assign-item"><span>${escapeHtml(other.name)}</span><strong>${escapeHtml(st.assign[other.name])}</strong></div>`)
+          .join('');
+
+        stage.innerHTML = `
+          <div class="prompt-card" style="justify-content:flex-start; padding-top:56px;">
+            <span class="prompt-tag">🎭 QUEM SOU EU? • VEZ DE</span>
+            <div class="highlight-player" style="font-size:1.35rem; margin-bottom:10px;">${escapeHtml(p.name)}</div>
+            <div class="prompt-text" style="font-size:1.25rem; margin:8px 0;">
+              ${isMyTurn
+                ? 'Faça perguntas de <strong>SIM ou NÃO</strong> pra roda até descobrir quem você é! 🕵️'
+                : `<strong>${escapeHtml(p.name)}</strong> é: <span style="color:var(--accent)">${escapeHtml(targetChar)}</span> 👑`}
+            </div>
+            <div class="assign-list">${othersListHtml}</div>
+          </div>
+          ${isHost ? `
+            <div class="controls">
+              <div class="btn-row">
+                <button class="btn btn-success" onclick="qsGuess(true)">🎉 Acertou!</button>
+                <button class="btn btn-secondary" onclick="qsGuess(false)">🍻 Desistiu / Errou</button>
+              </div>
+            </div>
+          ` : ''}
+        `;
+        return;
+      }
+
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">🎭 QUEM SOU EU? • VEZ DE</span>
+          <div class="highlight-player" style="font-size:1.4rem; margin-bottom:12px;">${escapeHtml(p.name)}</div>
+          <div class="prompt-text" style="font-size:1.32rem;">${escapeHtml(p.name)}, vire de costas ou feche os olhos! 🙈</div>
+          <div class="prompt-sub">Todo mundo olha a tela, menos ${escapeHtml(p.name)}:</div>
+          <div class="prompt-text" style="color:var(--accent); margin-top:10px;">${escapeHtml(targetChar)} 👑</div>
+        </div>
+        <div class="controls">
+          <div class="btn-row">
+            <button class="btn btn-success" onclick="qsGuess(true)">🎉 Acertou!</button>
+            <button class="btn btn-secondary" onclick="qsGuess(false)">🍻 Desistiu / Errou</button>
+          </div>
+        </div>
+      `;
+    } else if (st.phase === 'done') {
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">🎭 QUEM SOU EU? • ACERTOU!</span>
+          <div class="prompt-text">👑 ${escapeHtml(p.name)} era <strong>${escapeHtml(targetChar)}</strong>!</div>
+          <div class="drink-verdict-box safe">😎 Descobriu nas perguntas de sim ou não e tá livre!</div>
+        </div>
+        ${isHost ? `<div class="controls"><button class="btn btn-primary" onclick="qsNext()">Próximo jogador →</button></div>` : ''}
+      `;
+    } else {
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">🎭 QUEM SOU EU? • NÃO FOI DESSA VEZ</span>
+          <div class="prompt-text">👑 ${escapeHtml(p.name)} era <strong>${escapeHtml(targetChar)}</strong>!</div>
+          <div class="drink-verdict-box">🍺 ${escapeHtml(p.name)} bebe 1 gole!!</div>
+        </div>
+        ${isHost ? `<div class="controls"><button class="btn btn-primary" onclick="qsNext()">Próximo jogador →</button></div>` : ''}
+      `;
+    }
+  }
+
+  // =========================================================================
+  // ONLINE ENGINE (PeerJS / WebRTC + Remoção + Reconexão)
+  // =========================================================================
+  function toggleOnlinePanel() {
+    document.getElementById('onlinePanel').classList.toggle('hidden');
+  }
+
+  function showOnlineForm(which) {
+    document.getElementById('onlineCreateForm').classList.toggle('hidden', which !== 'create');
+    document.getElementById('onlineJoinForm').classList.toggle('hidden', which !== 'join');
+  }
+
+  function onOnlineStatusChange(prefix) {
+    const st = document.getElementById(prefix + 'Status').value;
+    document.getElementById(prefix + 'Partner').classList.toggle('hidden', st !== 'casado');
+  }
+
+  function fzGenCode() {
+    const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+    let s = '';
+    for (let i = 0; i < 4; i++) s += chars[Math.floor(Math.random() * chars.length)];
+    return s;
+  }
+
+  function fzReadProfile(prefix) {
+    const name = document.getElementById(prefix + 'Name').value.trim().slice(0, 18);
+    if (!name) {
+      fzToast('Coloque seu nome para entrar 🙂');
+      document.getElementById(prefix + 'Name').focus();
+      return null;
+    }
+    const status = document.getElementById(prefix + 'Status').value;
+    return {
+      name,
+      gender: document.getElementById(prefix + 'Gender').value,
+      orientation: document.getElementById(prefix + 'Orientation').value,
+      status,
+      partner: status === 'casado' ? document.getElementById(prefix + 'Partner').value.trim().slice(0, 18) : ''
+    };
+  }
+
+  function fzShowLobby(text) {
+    document.getElementById('screenWelcome').classList.add('hidden');
+    document.getElementById('screenHome').classList.add('hidden');
+    document.getElementById('screenGame').classList.add('hidden');
+    document.getElementById('appHeader').classList.remove('hidden');
+    document.getElementById('screenOnlineLobby').classList.remove('hidden');
+    document.getElementById('headerTitle').textContent = '🔥 FUZUÊ 🔥';
+    document.getElementById('roomCodeBig').textContent = fzRoomCode;
+    document.getElementById('lobbyConnText').textContent = text;
+    document.getElementById('lobbyHostControls').classList.toggle('hidden', !fzIsHost);
+    document.getElementById('lobbyGuestWait').classList.toggle('hidden', fzIsHost);
+    fzRenderLobbyPlayers();
+  }
+
+  function fzRenderLobbyPlayers() {
+    const el = document.getElementById('lobbyPlayers');
+    document.getElementById('lobbyCount').textContent = players.length;
+    el.innerHTML = players.map(p => {
+      const isSelf = p.name.toLowerCase() === fzMe.toLowerCase();
+      const host = isSelf && fzIsHost ? ' 👑' : '';
+      const me = isSelf ? ' (você)' : '';
+      const canKick = fzIsHost && !isSelf;
+      return `
+        <span class="chip">
+          ${escapeHtml(p.name)}${host}${me}
+          <small>(${escapeHtml(formatBadge(p))})</small>
+          ${canKick ? `<button type="button" class="chip-remove" title="Remover jogador" onclick="removePlayerByName('${escapeJsSingle(p.name)}')">×</button>` : ''}
+        </span>
+      `;
+    }).join('') || '<span class="chip">Aguardando jogadores…</span>';
+
+    const btn = document.getElementById('btnStartOnline');
+    if (btn) btn.disabled = players.length < 2;
+  }
+
+  function fzCreateRoom() {
+    if (typeof Peer === 'undefined') {
+      fzToast('A conexão online não carregou — verifique sua internet.');
+      return;
+    }
+    const profile = fzReadProfile('on');
+    if (!profile) return;
+
+    fzMode = 'online';
+    fzIsHost = true;
+    fzWasKicked = false;
+    fzMe = profile.name;
+    fzJoinProfile = profile;
+    fzRoomCode = fzGenCode();
+    players = [profile];
+    fzConns = {};
+
+    fzRequestWakeLock();
+    fzStartKeepAlive();
+    fzShowLobby('Abrindo a sala ' + fzRoomCode + '…');
+
+    try {
+      fzPeer = new Peer(FZ_PREFIX + fzRoomCode.toLowerCase());
+    } catch (e) {
+      document.getElementById('lobbyConnText').textContent = 'Não foi possível abrir a sala. Tente novamente.';
+      return;
+    }
+
+    fzPeer.on('open', () => {
+      document.getElementById('lobbyConnText').textContent = 'Sala aberta! Você é o anfitrião 👑 — envie o código para a galera.';
+      fzRenderLobbyPlayers();
+    });
+
+    fzPeer.on('error', err => {
+      document.getElementById('lobbyConnText').textContent = 'Aviso de conexão (' + (err.type || 'rede') + '). Tentando manter a sala…';
+    });
+
+    fzPeer.on('connection', conn => {
+      conn.on('data', msg => {
+        if (!msg) return;
+        if (msg.type === 'join' && msg.profile) {
+          const p = msg.profile;
+          p.name = String(p.name || 'Jogador').trim().slice(0, 18);
+          const lowerName = p.name.toLowerCase();
+          fzConns[lowerName] = conn;
+
+          const exists = players.some(x => x.name.toLowerCase() === lowerName);
+          if (!exists) {
+            players.push(p);
+            if (!msg.reconnect) {
+              fzToast('🎉 ' + p.name + ' entrou na sala!');
+            }
+          } else if (msg.reconnect) {
+            fzToast('🔄 ' + p.name + ' reconectou!');
+          }
+
+          fzRenderLobbyPlayers();
+          renderPlayers();
+          fzSyncAll();
+        } else if (msg.type === 'ping') {
+          try { conn.send({ type: 'pong' }); } catch (e) {}
+        } else if (msg.type === 'resyncRequest') {
+          fzSyncAll();
+        } else if (msg.type === 'action') {
+          fzApplyGuestAction(msg.action, msg.payload, msg.sender);
+        }
+      });
+
+      conn.on('close', () => {
+        Object.keys(fzConns).forEach(k => {
+          if (fzConns[k] === conn) delete fzConns[k];
+        });
+      });
+    });
+  }
+
+  function fzJoinRoom() {
+    if (typeof Peer === 'undefined') {
+      fzToast('A conexão online não carregou — verifique sua internet.');
+      return;
+    }
+    const profile = fzReadProfile('jn');
+    if (!profile) return;
+    const code = document.getElementById('jnCode').value.trim().toUpperCase();
+    if (!code) {
+      fzToast('Digite o código da sala que o anfitrião passou.');
+      document.getElementById('jnCode').focus();
+      return;
+    }
+
+    fzMode = 'online';
+    fzIsHost = false;
+    fzWasKicked = false;
+    fzMe = profile.name;
+    fzJoinProfile = profile;
+    fzRoomCode = code;
+
+    fzRequestWakeLock();
+    fzStartKeepAlive();
+    fzShowLobby('Conectando à sala ' + code + '…');
+
+    try {
+      fzPeer = new Peer();
+    } catch (e) {
+      document.getElementById('lobbyConnText').textContent = 'Não foi possível conectar. Tente novamente.';
+      return;
+    }
+
+    fzPeer.on('open', () => {
+      const conn = fzPeer.connect(FZ_PREFIX + code.toLowerCase(), { reliable: true });
+      fzHostConn = conn;
+      conn.on('open', () => {
+        document.getElementById('lobbyConnText').textContent = 'Conectado à sala ' + code + '! Aguardando a festa começar…';
+        conn.send({ type: 'join', profile });
+      });
+      conn.on('data', msg => {
+        if (msg) fzHandleSync(msg);
+      });
+      conn.on('close', () => {
+        if (!fzWasKicked && fzMode === 'online') {
+          document.getElementById('lobbyConnText').textContent = 'Conexão pausada (tela apagada ou rede). Reconectando…';
+          fzReconnectTimer = setTimeout(fzEnsureGuestConnected, 1500);
+        }
+      });
+      conn.on('error', () => {
+        if (!fzWasKicked && fzMode === 'online') {
+          fzReconnectTimer = setTimeout(fzEnsureGuestConnected, 2000);
+        }
+      });
+    });
+
+    fzPeer.on('error', err => {
+      if (fzWasKicked) return;
+      if (err.type === 'peer-unavailable') {
+        document.getElementById('lobbyConnText').textContent = 'Sala não encontrada. Confira o código com o anfitrião.';
+      } else {
+        document.getElementById('lobbyConnText').textContent = 'Oscilação de rede (' + (err.type || 'erro') + '). Tentando reconectar…';
+        fzReconnectTimer = setTimeout(fzEnsureGuestConnected, 2200);
+      }
+    });
+  }
+
+  function fzCopyCode() {
+    const msg = 'Entra no FUZUÊ! Código da sala: ' + fzRoomCode;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(msg).then(() => fzToast('📋 Convite copiado: ' + fzRoomCode)).catch(() => fzToast('Código da sala: ' + fzRoomCode));
+    } else {
+      fzToast('Código da sala: ' + fzRoomCode);
+    }
+  }
+
+  function fzStartOnline() {
+    if (!fzIsHost) return;
+    if (players.length < 2) {
+      fzToast('Espere pelo menos 2 jogadores entrarem na sala.');
+      return;
+    }
+    document.getElementById('screenOnlineLobby').classList.add('hidden');
+    document.getElementById('onlineBar').classList.remove('hidden');
+    document.getElementById('onlineBar').innerHTML =
+      '🌐 <strong>Sala ' + escapeHtml(fzRoomCode) + '</strong> • Você é o <strong>anfitrião</strong> 👑 • <span id="onlinePlayersCount">' + players.length + '</span> conectados';
+    document.getElementById('homeSubtitle').textContent = 'Escolha o jogo — a tela de todos muda junto!';
+    enterLobby();
+    renderPlayers();
+    fzSyncAll();
+  }
+
+  function fzSendAction(action, payload) {
+    if (fzMode !== 'online' || fzIsHost) return;
+    if (!fzHostConn || !fzHostConn.open) {
+      fzEnsureGuestConnected();
+      fzToast('Reconectando com o anfitrião…');
+      return;
+    }
+    try {
+      fzHostConn.send({ type: 'action', action, payload, sender: fzMe });
+    } catch (e) {
+      fzEnsureGuestConnected();
+    }
+  }
+
+  function fzApplyGuestAction(action, payload, sender) {
+    if (!fzIsHost) return;
+    if (action === 'euNuncaAnswer') {
+      euNuncaState.responses[sender] = payload.choice;
+      checkEuNuncaAutoReveal();
+      renderEuNunca();
+      fzSyncAll();
+    } else if (action === 'maisProvavelVote') {
+      maisProvavelState.votes[sender] = payload.targetName;
+      if (Object.keys(maisProvavelState.votes).length >= getActivePlayers().length) {
+        maisProvavelState.revealed = true;
+      }
+      renderMaisProvavel();
+      fzSyncAll();
+    } else if (action === 'vdChoice') {
+      vdState.playerName = sender;
+      vdCurrentPlayer = getActivePlayers().find(p => p.name === sender) || vdCurrentPlayer;
+      computeVDCard(payload.type);
+      renderVerdadeDesafio();
+      fzSyncAll();
+    } else if (action === 'roletaSubmit') {
+      roletaState.perPlayer[sender] = [payload.q1, payload.q2];
+      checkRoletaOnlineReady();
+      renderRoleta();
+      fzSyncAll();
+    } else if (action === 'assumaVote') {
+      assumaState.votes[sender] = payload.guess;
+      renderAssuma();
+      fzSyncAll();
+    } else if (action === 'assumaReveal') {
+      assumaState.revealedAnswer = payload.answer;
+      renderAssuma();
+      fzSyncAll();
+    } else if (action === 'mestreOrder') {
+      mestreState.selectedNums = payload.selectedNums;
+      mestreState.commandText = payload.commandText;
+      mestreState.phase = 'result';
+      renderMestreMandou();
+      fzSyncAll();
+    } else if (action === 'reiDraw') {
+      drawReiCard();
+    } else if (action === 'reiSaveRule') {
+      reiState.rules[payload.targetRank] = payload.newText;
+      reiState.customEdited[payload.targetRank] = true;
+      reiState.editingK = false;
+      renderReiDoCopo();
+      fzSyncAll();
+    } else if (action === 'paranoiaSubmit') {
+      paranoiaState.messages.push({ from: sender, to: payload.to, question: payload.question });
+      paranoiaState.sentBy[sender] = true;
+      checkParanoiaOnlineReady();
+      renderParanoia();
+      fzSyncAll();
+    } else if (action === 'paranoiaAuction') {
+      paranoiaState.subPhase = 'auction';
+      renderParanoia();
+      fzSyncAll();
+    } else if (action === 'impostorVote') {
+      impState.votes[sender] = payload.suspectName;
+      if (Object.keys(impState.votes).length >= getActivePlayers().length) {
+        impState.phase = 'result';
+      }
+      renderImpostor();
+      fzSyncAll();
+    } else if (action === 'prefereVote') {
+      vpState.votes[sender] = payload.side;
+      if (Object.keys(vpState.votes).length >= getActivePlayers().length) {
+        vpState.phase = 'result';
+      }
+      renderVocePrefere();
+      fzSyncAll();
+    } else if (action === 'dvSetLie') {
+      dvState.lie = payload.n;
+      dvState.phase = 'vote';
+      dvState.votes = {};
+      dvState.localVote = null;
+      renderDuasVerdades();
+      fzSyncAll();
+    } else if (action === 'dvVote') {
+      dvState.votes[sender] = payload.n;
+      renderDuasVerdades();
+      fzSyncAll();
+    }
+  }
+
+  function fzBuildStatePayload() {
+    const lobbyVisible = !document.getElementById('screenOnlineLobby').classList.contains('hidden');
+    const gameVisible = !document.getElementById('screenGame').classList.contains('hidden');
+    let gameState = null;
+
+    if (gameVisible && currentGame) {
+      if (currentGame === 'euNunca') gameState = euNuncaState;
+      else if (currentGame === 'maisProvavel') gameState = maisProvavelState;
+      else if (currentGame === 'verdadeDesafio') gameState = vdState;
+      else if (currentGame === 'roletaPerguntas') gameState = roletaState;
+      else if (currentGame === 'confissao') gameState = assumaState;
+      else if (currentGame === 'quemBebe') gameState = quemBebeState;
+      else if (currentGame === 'mestreMandou') gameState = mestreState;
+      else if (currentGame === 'reiDoCopo') gameState = reiState;
+      else if (currentGame === 'paranoia') gameState = paranoiaState;
+      else if (currentGame === 'impostor') gameState = impState;
+      else if (currentGame === 'vocePrefere') gameState = vpState;
+      else if (currentGame === 'bombaCategorias') gameState = bombState;
+      else if (currentGame === 'cincoSegundos') gameState = fiveState;
+      else if (currentGame === 'duasVerdades') gameState = dvState;
+      else if (currentGame === 'quemSouEu') gameState = qsState;
+    }
+
+    return {
+      type: 'sync',
+      players,
+      inLobby: lobbyVisible,
+      inGame: gameVisible,
+      gameId: gameVisible ? currentGame : null,
+      headerTitle: document.getElementById('headerTitle').textContent,
+      gameState
+    };
+  }
+
+  function fzSyncAll() {
+    if (!fzIsHost) return;
+    const payload = fzBuildStatePayload();
+    Object.values(fzConns).forEach(conn => {
+      if (conn && conn.open) {
+        try { conn.send(payload); } catch (e) {}
+      }
+    });
+  }
+
+  function fzHandleSync(msg) {
+    if (msg.type === 'kicked') {
+      fzWasKicked = true;
+      fzStopKeepAlive();
+      fzMode = 'local';
+      fzIsHost = false;
+      currentGame = null;
+      if (fzPeer && !fzPeer.destroyed) {
+        try { fzPeer.destroy(); } catch (e) {}
+      }
+      fzToast('🚫 ' + (msg.message || 'Você foi removido da sala pelo anfitrião.'));
+      document.getElementById('screenOnlineLobby').classList.add('hidden');
+      document.getElementById('screenGame').classList.add('hidden');
+      document.getElementById('screenHome').classList.add('hidden');
+      document.getElementById('appHeader').classList.add('hidden');
+      document.getElementById('screenWelcome').classList.remove('hidden');
+      return;
+    }
+
+    if (msg.type === 'pong') return;
+
+    if (msg.type !== 'sync') return;
+    players = msg.players || [];
+
+    if (msg.inLobby) {
+      fzShowLobby('Conectado à sala ' + fzRoomCode + '! Aguardando o anfitrião iniciar…');
+      return;
+    }
+
+    document.getElementById('screenOnlineLobby').classList.add('hidden');
+    document.getElementById('appHeader').classList.remove('hidden');
+    document.getElementById('onlineBar').classList.remove('hidden');
+    document.getElementById('onlineBar').innerHTML =
+      '🌐 <strong>Sala ' + escapeHtml(fzRoomCode) + '</strong> • Conectado como <strong>' + escapeHtml(fzMe) + '</strong> • ' + players.length + ' na sala';
+    document.getElementById('homeSubtitle').textContent = 'O anfitrião escolhe os jogos e a tela acompanha tudo!';
+
+    if (msg.inGame && msg.gameId) {
+      currentGame = msg.gameId;
+      document.getElementById('screenHome').classList.add('hidden');
+      document.getElementById('screenGame').classList.remove('hidden');
+      document.getElementById('btnBack').classList.add('hidden');
+      document.getElementById('btnReset').classList.add('hidden');
+      document.getElementById('headerTitle').textContent = msg.headerTitle || GAME_TITLES[msg.gameId] || '🔥 FUZUÊ 🔥';
+
+      const st = msg.gameState;
+      if (msg.gameId === 'euNunca') renderEuNunca(st, fzMe);
+      else if (msg.gameId === 'maisProvavel') renderMaisProvavel(st, fzMe);
+      else if (msg.gameId === 'verdadeDesafio') renderVerdadeDesafio(st, fzMe);
+      else if (msg.gameId === 'roletaPerguntas') renderRoleta(st, fzMe);
+      else if (msg.gameId === 'confissao') renderAssuma(st, fzMe);
+      else if (msg.gameId === 'quemBebe') renderQuemBebe(st);
+      else if (msg.gameId === 'mestreMandou') renderMestreMandou(st, fzMe);
+      else if (msg.gameId === 'reiDoCopo') renderReiDoCopo(st, fzMe);
+      else if (msg.gameId === 'paranoia') renderParanoia(st, fzMe);
+      else if (msg.gameId === 'impostor') renderImpostor(st, fzMe);
+      else if (msg.gameId === 'vocePrefere') renderVocePrefere(st, fzMe);
+      else if (msg.gameId === 'bombaCategorias') renderBomba(st);
+      else if (msg.gameId === 'cincoSegundos') renderCinco(st);
+      else if (msg.gameId === 'duasVerdades') renderDuasVerdades(st, fzMe);
+      else if (msg.gameId === 'quemSouEu') renderQuemSou(st, fzMe);
+      else {
+        document.getElementById('screenGame').innerHTML =
+          '<div class="prompt-card"><span class="prompt-tag">🎮 JOGO ATIVO</span><div class="prompt-text">' +
+          escapeHtml(msg.headerTitle || 'Brincadeira em andamento') +
+          '</div><div class="prompt-sub">Acompanhe pela tela do anfitrião ou na roda!</div></div>';
+      }
+    } else {
+      currentGame = null;
+      document.getElementById('screenGame').classList.add('hidden');
+      document.getElementById('screenHome').classList.remove('hidden');
+      document.getElementById('btnBack').classList.add('hidden');
+      document.getElementById('btnReset').classList.add('hidden');
+      document.getElementById('headerTitle').textContent = '🔥 FUZUÊ 🔥';
+      renderPlayers();
+    }
+  }
+</script>
+</body>
+</html>
