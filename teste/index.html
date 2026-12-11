@@ -1335,6 +1335,17 @@
   let fzWasKicked = false;
 
   const FZ_PREFIX = 'fuzue-party-';
+  const FZ_PEER_OPTS = {
+    config: {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+        { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+        { urls: 'turns:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' }
+      ]
+    }
+  };
+  let fzConnStartedAt = 0;
 
   // --- DECKS & DATA ---
   const DATA = {
@@ -2219,11 +2230,14 @@
       try { fzHostConn.send({ type: 'resyncRequest', name: fzMe }); } catch (e) {}
       return;
     }
+    // Não abandona um handshake em andamento: espera até 20s antes de tentar de novo
+    if (fzHostConn && !fzHostConn.open && Date.now() - fzConnStartedAt < 20000) return;
 
     const connectToHost = () => {
       if (!fzPeer || fzPeer.destroyed) return;
       const conn = fzPeer.connect(FZ_PREFIX + fzRoomCode.toLowerCase(), { reliable: true });
       fzHostConn = conn;
+      fzConnStartedAt = Date.now();
       conn.on('open', () => {
         conn.send({ type: 'join', profile: fzJoinProfile, reconnect: true });
       });
@@ -2237,7 +2251,7 @@
         if (fzPeer && !fzPeer.destroyed) fzPeer.destroy();
       } catch (e) {}
       try {
-        fzPeer = new Peer();
+        fzPeer = new Peer(undefined, FZ_PEER_OPTS);
         fzPeer.on('open', connectToHost);
         fzPeer.on('error', () => {
           fzReconnectTimer = setTimeout(fzEnsureGuestConnected, 2500);
@@ -5083,7 +5097,7 @@
     fzShowLobby('Abrindo a sala ' + fzRoomCode + '…');
 
     try {
-      fzPeer = new Peer(FZ_PREFIX + fzRoomCode.toLowerCase());
+      fzPeer = new Peer(FZ_PREFIX + fzRoomCode.toLowerCase(), FZ_PEER_OPTS);
     } catch (e) {
       document.getElementById('lobbyConnText').textContent = 'Não foi possível abrir a sala. Tente novamente.';
       return;
@@ -5163,7 +5177,7 @@
     fzShowLobby('Conectando à sala ' + code + '…');
 
     try {
-      fzPeer = new Peer();
+      fzPeer = new Peer(undefined, FZ_PEER_OPTS);
     } catch (e) {
       document.getElementById('lobbyConnText').textContent = 'Não foi possível conectar. Tente novamente.';
       return;
@@ -5172,6 +5186,7 @@
     fzPeer.on('open', () => {
       const conn = fzPeer.connect(FZ_PREFIX + code.toLowerCase(), { reliable: true });
       fzHostConn = conn;
+      fzConnStartedAt = Date.now();
       conn.on('open', () => {
         document.getElementById('lobbyConnText').textContent = 'Conectado à sala ' + code + '! Aguardando a festa começar…';
         conn.send({ type: 'join', profile });
