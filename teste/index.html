@@ -1312,7 +1312,7 @@
   </div>
 </div>
 
-<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
   // --- GLOBAL STATE ---
   let players = [];
@@ -1335,38 +1335,6 @@
   let fzWasKicked = false;
 
   const FZ_PREFIX = 'fuzue-party-';
-  let fzMqtt = null;
-  let fzGuestSynced = false;
-  const FZ_BROKERS = ['wss://mqtt.eclipseprojects.io:443/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
-  function fzTopic(suffix) { return 'fuzue-party/' + fzRoomCode.toLowerCase() + '/' + suffix; }
-  function fzGuestTopic(name) { return fzTopic('toguest/' + encodeURIComponent(String(name).toLowerCase())); }
-  function fzPublish(topic, obj) {
-    if (fzMqtt && fzMqtt.connected) {
-      try { fzMqtt.publish(topic, JSON.stringify(obj), { qos: 1 }); } catch (e) {}
-    }
-  }
-  function fzMqttConnect(onReady, onFail) {
-    let idx = 0;
-    const tryNext = () => {
-      if (idx >= FZ_BROKERS.length) { if (onFail) onFail(); return; }
-      const url = FZ_BROKERS[idx++];
-      let settled = false;
-      let client;
-      try {
-        client = mqtt.connect(url, {
-          clientId: 'fuzue-' + Math.random().toString(36).slice(2, 12),
-          clean: true, connectTimeout: 8000, reconnectPeriod: 3000
-        });
-      } catch (e) { tryNext(); return; }
-      client.on('connect', () => {
-        if (!settled) { settled = true; fzMqtt = client; onReady(client); }
-      });
-      client.on('error', () => {
-        if (!settled) { settled = true; try { client.end(true); } catch (e) {} tryNext(); }
-      });
-    };
-    tryNext();
-  }
 
   // --- DECKS & DATA ---
   const DATA = {
@@ -2229,12 +2197,7 @@
         });
       } else {
         if (fzHostConn && fzHostConn.open) {
-          try { fzHostConn.send({ type: 'ping', name: fzMe }); } catch (e) {}
-          if (!fzGuestSynced && fzJoinProfile) {
-            try { fzHostConn.send({ type: 'join', profile: fzJoinProfile, reconnect: true }); } catch (e) {}
-          }
-        } else {
-          fzEnsureGuestConnected();
+          try { fzHostConn.send({ type: 'ping' }); } catch (e) {}
         }
       }
     }, 6000);
@@ -2250,12 +2213,40 @@
 
   function fzEnsureGuestConnected() {
     if (fzMode !== 'online' || fzIsHost || fzWasKicked || !fzRoomCode || !fzJoinProfile) return;
-    if (fzMqtt && fzMqtt.connected && fzHostConn) {
-      try { fzHostConn.send({ type: 'join', profile: fzJoinProfile, reconnect: true }); } catch (e) {}
+    if (fzHostConn && fzHostConn.open) {
+      try { fzHostConn.send({ type: 'resyncRequest', name: fzMe }); } catch (e) {}
       return;
     }
-    if (fzMqtt && !fzMqtt.connected) return; // mqtt.js reconecta sozinho
-    fzJoinRoom(true);
+    if (fzHostConn) return; // handshake em andamento: nao abandona (bug do v3)
+
+    const connectToHost = () => {
+      if (!fzPeer || fzPeer.destroyed) return;
+      const conn = fzPeer.connect(FZ_PREFIX + fzRoomCode.toLowerCase(), { reliable: true });
+      fzHostConn = conn;
+      conn.on('open', () => {
+        conn.send({ type: 'join', profile: fzJoinProfile, reconnect: true });
+      });
+      conn.on('data', msg => {
+        if (msg) fzHandleSync(msg);
+      });
+    };
+
+    if (!fzPeer || fzPeer.destroyed || fzPeer.disconnected) {
+      try {
+        if (fzPeer && !fzPeer.destroyed) fzPeer.destroy();
+      } catch (e) {}
+      try {
+        fzPeer = new Peer();
+        fzPeer.on('open', connectToHost);
+        fzPeer.on('error', () => {
+          fzReconnectTimer = setTimeout(fzEnsureGuestConnected, 2500);
+        });
+      } catch (e) {
+        fzReconnectTimer = setTimeout(fzEnsureGuestConnected, 2500);
+      }
+    } else {
+      connectToHost();
+    }
   }
 
   document.addEventListener('visibilitychange', () => {
@@ -2263,8 +2254,8 @@
     if (document.visibilityState === 'visible') {
       fzRequestWakeLock();
       if (fzIsHost) {
-        if (fzMqtt && !fzMqtt.connected) {
-          try { fzMqtt.reconnect(); } catch (e) {}
+        if (fzPeer && fzPeer.disconnected && !fzPeer.destroyed) {
+          try { fzPeer.reconnect(); } catch (e) {}
         }
         fzSyncAll();
       } else {
@@ -5070,7 +5061,7 @@
   }
 
   function fzCreateRoom() {
-    if (typeof mqtt === 'undefined') {
+    if (typeof Peer === 'undefined') {
       fzToast('A conexão online não carregou — verifique sua internet.');
       return;
     }
@@ -5090,64 +5081,73 @@
     fzStartKeepAlive();
     fzShowLobby('Abrindo a sala ' + fzRoomCode + '…');
 
-    fzMqttConnect(client => {
-      client.subscribe(fzTopic('tohost'), { qos: 1 });
+    try {
+      fzPeer = new Peer(FZ_PREFIX + fzRoomCode.toLowerCase());
+    } catch (e) {
+      document.getElementById('lobbyConnText').textContent = 'Não foi possível abrir a sala. Tente novamente.';
+      return;
+    }
+
+    fzPeer.on('open', () => {
       document.getElementById('lobbyConnText').textContent = 'Sala aberta! Você é o anfitrião 👑 — envie o código para a galera.';
       fzRenderLobbyPlayers();
-      client.on('message', (topic, payload) => {
-        let msg;
-        try { msg = JSON.parse(payload.toString()); } catch (e) { return; }
+    });
+
+    fzPeer.on('error', err => {
+      document.getElementById('lobbyConnText').textContent = 'Aviso de conexão (' + (err.type || 'rede') + '). Tentando manter a sala…';
+    });
+
+    fzPeer.on('connection', conn => {
+      conn.on('data', msg => {
         if (!msg) return;
         if (msg.type === 'join' && msg.profile) {
           const p = msg.profile;
           p.name = String(p.name || 'Jogador').trim().slice(0, 18);
           const lowerName = p.name.toLowerCase();
-          fzConns[lowerName] = {
-            open: true,
-            send: obj => fzPublish(fzGuestTopic(p.name), obj),
-            close: () => {}
-          };
+          fzConns[lowerName] = conn;
+
           const exists = players.some(x => x.name.toLowerCase() === lowerName);
           if (!exists) {
             players.push(p);
-            if (!msg.reconnect) fzToast('🎉 ' + p.name + ' entrou na sala!');
+            if (!msg.reconnect) {
+              fzToast('🎉 ' + p.name + ' entrou na sala!');
+            }
           } else if (msg.reconnect) {
             fzToast('🔄 ' + p.name + ' reconectou!');
           }
+
           fzRenderLobbyPlayers();
           renderPlayers();
           fzSyncAll();
-        } else if (msg.type === 'ping' && msg.name) {
-          fzPublish(fzGuestTopic(msg.name), { type: 'pong' });
+        } else if (msg.type === 'ping') {
+          try { conn.send({ type: 'pong' }); } catch (e) {}
         } else if (msg.type === 'resyncRequest') {
           fzSyncAll();
         } else if (msg.type === 'action') {
           fzApplyGuestAction(msg.action, msg.payload, msg.sender);
         }
       });
-    }, () => {
-      document.getElementById('lobbyConnText').textContent = 'Não foi possível abrir a sala. Verifique sua internet e tente de novo.';
+
+      conn.on('close', () => {
+        Object.keys(fzConns).forEach(k => {
+          if (fzConns[k] === conn) delete fzConns[k];
+        });
+      });
     });
   }
 
-  function fzJoinRoom(isReconnect) {
-    if (typeof mqtt === 'undefined') {
+  function fzJoinRoom() {
+    if (typeof Peer === 'undefined') {
       fzToast('A conexão online não carregou — verifique sua internet.');
       return;
     }
-    let profile, code;
-    if (isReconnect && fzJoinProfile && fzRoomCode) {
-      profile = fzJoinProfile;
-      code = fzRoomCode;
-    } else {
-      profile = fzReadProfile('jn');
-      if (!profile) return;
-      code = document.getElementById('jnCode').value.trim().toUpperCase();
-      if (!code) {
-        fzToast('Digite o código da sala que o anfitrião passou.');
-        document.getElementById('jnCode').focus();
-        return;
-      }
+    const profile = fzReadProfile('jn');
+    if (!profile) return;
+    const code = document.getElementById('jnCode').value.trim().toUpperCase();
+    if (!code) {
+      fzToast('Digite o código da sala que o anfitrião passou.');
+      document.getElementById('jnCode').focus();
+      return;
     }
 
     fzMode = 'online';
@@ -5156,35 +5156,50 @@
     fzMe = profile.name;
     fzJoinProfile = profile;
     fzRoomCode = code;
-    fzGuestSynced = false;
 
     fzRequestWakeLock();
     fzStartKeepAlive();
     fzShowLobby('Conectando à sala ' + code + '…');
 
-    fzMqttConnect(client => {
-      client.subscribe(fzGuestTopic(profile.name), { qos: 1 });
-      fzHostConn = {
-        open: true,
-        send: obj => fzPublish(fzTopic('tohost'), obj),
-        close: () => {}
-      };
-      client.on('message', (topic, payload) => {
-        let msg;
-        try { msg = JSON.parse(payload.toString()); } catch (e) { return; }
+    try {
+      fzPeer = new Peer();
+    } catch (e) {
+      document.getElementById('lobbyConnText').textContent = 'Não foi possível conectar. Tente novamente.';
+      return;
+    }
+
+    fzPeer.on('open', () => {
+      const conn = fzPeer.connect(FZ_PREFIX + code.toLowerCase(), { reliable: true });
+      fzHostConn = conn;
+      conn.on('open', () => {
+        document.getElementById('lobbyConnText').textContent = 'Conectado à sala ' + code + '! Aguardando a festa começar…';
+        conn.send({ type: 'join', profile });
+      });
+      conn.on('data', msg => {
         if (msg) fzHandleSync(msg);
       });
-      fzHostConn.send({ type: 'join', profile });
-      setTimeout(() => {
-        if (!fzGuestSynced && fzMode === 'online' && !fzWasKicked) {
-          const el = document.getElementById('lobbyConnText');
-          if (el && el.textContent.indexOf('Conectando') === 0) {
-            el.textContent = 'Ainda procurando a sala ' + code + '… Confira o código e se o anfitrião está com a sala aberta.';
-          }
+      conn.on('close', () => {
+        if (fzHostConn === conn) fzHostConn = null;
+        if (!fzWasKicked && fzMode === 'online') {
+          document.getElementById('lobbyConnText').textContent = 'Conexão pausada (tela apagada ou rede). Reconectando…';
+          fzReconnectTimer = setTimeout(fzEnsureGuestConnected, 1500);
         }
-      }, 12000);
-    }, () => {
-      document.getElementById('lobbyConnText').textContent = 'Não foi possível conectar. Verifique sua internet e tente de novo.';
+      });
+      conn.on('error', () => {
+        if (!fzWasKicked && fzMode === 'online') {
+          fzReconnectTimer = setTimeout(fzEnsureGuestConnected, 2000);
+        }
+      });
+    });
+
+    fzPeer.on('error', err => {
+      if (fzWasKicked) return;
+      if (err.type === 'peer-unavailable') {
+        document.getElementById('lobbyConnText').textContent = 'Sala não encontrada. Confira o código com o anfitrião.';
+      } else {
+        document.getElementById('lobbyConnText').textContent = 'Oscilação de rede (' + (err.type || 'erro') + '). Tentando reconectar…';
+        fzReconnectTimer = setTimeout(fzEnsureGuestConnected, 2200);
+      }
     });
   }
 
@@ -5363,9 +5378,8 @@
       fzMode = 'local';
       fzIsHost = false;
       currentGame = null;
-      if (fzMqtt) {
-        try { fzMqtt.end(true); } catch (e) {}
-        fzMqtt = null;
+      if (fzPeer && !fzPeer.destroyed) {
+        try { fzPeer.destroy(); } catch (e) {}
       }
       fzToast('🚫 ' + (msg.message || 'Você foi removido da sala pelo anfitrião.'));
       document.getElementById('screenOnlineLobby').classList.add('hidden');
@@ -5379,7 +5393,6 @@
     if (msg.type === 'pong') return;
 
     if (msg.type !== 'sync') return;
-    fzGuestSynced = true;
     players = msg.players || [];
 
     if (msg.inLobby) {
