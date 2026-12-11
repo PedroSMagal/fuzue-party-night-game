@@ -1,0 +1,3989 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>FUZUÊ</title>
+<style>
+  :root {
+    --bg: #0d0b14;
+    --surface: #171424;
+    --surface-2: #221d35;
+    --primary: #ff2e63;
+    --primary-glow: rgba(255, 46, 99, 0.35);
+    --secondary: #7b2cbf;
+    --accent: #ff9e00;
+    --text: #f8f7fc;
+    --muted: #a39ec2;
+    --success: #06d6a0;
+    --border: rgba(255,255,255,0.08);
+    --radius: 20px;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    overflow-x: hidden;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    max-width: 520px;
+    margin: 0 auto;
+    min-height: 100dvh;
+    background: radial-gradient(circle at top right, #231438 0%, var(--bg) 55%);
+  }
+
+  /* Header */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(13, 11, 20, 0.85);
+    backdrop-filter: blur(12px);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+
+  .header-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    text-align: center;
+    flex: 1;
+  }
+
+  .btn-icon {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 14px;
+    border-radius: 12px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.12s ease, background 0.2s;
+  }
+
+  .btn-icon:active {
+    transform: scale(0.95);
+  }
+
+  .hidden {
+    display: none !important;
+  }
+
+  /* Main container */
+  main {
+    flex: 1;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .app-footer {
+    text-align: center;
+    padding: 12px 16px 18px;
+    font-size: 0.8rem;
+    color: var(--muted);
+    letter-spacing: 0.4px;
+    opacity: 0.85;
+  }
+
+  /* Welcome Screen */
+  .welcome-screen {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px 16px;
+    gap: 14px;
+  }
+
+  .welcome-title {
+    font-size: 2.35rem;
+    font-weight: 900;
+    line-height: 1.15;
+    letter-spacing: -0.5px;
+    background: linear-gradient(135deg, #ffffff 25%, #ff9e00 65%, #ff2e63 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .welcome-title .emoji-fire {
+    -webkit-text-fill-color: initial;
+  }
+
+  .welcome-subtitle {
+    font-size: 0.98rem;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 0.4px;
+    margin-bottom: 22px;
+  }
+
+  .btn-welcome-play {
+    width: 100%;
+    max-width: 300px;
+    padding: 19px 28px;
+    border-radius: 20px;
+    border: none;
+    background: linear-gradient(135deg, var(--primary), #d91e5b);
+    color: #fff;
+    font-size: 1.25rem;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    box-shadow: 0 12px 32px var(--primary-glow);
+    transition: transform 0.14s ease, box-shadow 0.2s;
+  }
+
+  .btn-welcome-play:active {
+    transform: scale(0.96);
+  }
+
+  /* Home Screen */
+  .hero {
+    margin-bottom: 20px;
+  }
+
+  .badge-18 {
+    display: inline-block;
+    background: rgba(255, 46, 99, 0.16);
+    color: var(--primary);
+    border: 1px solid rgba(255, 46, 99, 0.4);
+    font-size: 0.75rem;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+  }
+
+  .hero h1 {
+    font-size: 1.65rem;
+    line-height: 1.2;
+    margin-bottom: 6px;
+  }
+
+  .hero p {
+    color: var(--muted);
+    font-size: 0.92rem;
+    line-height: 1.4;
+  }
+
+  /* Players bar */
+  .players-box {
+    background: linear-gradient(160deg, #1d1732 0%, var(--surface) 100%);
+    border: 1.5px solid rgba(255, 46, 99, 0.35);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 22px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    transition: border-color 0.25s, box-shadow 0.25s, transform 0.2s;
+  }
+
+  .players-box.needs-players {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(255, 46, 99, 0.16), 0 12px 30px rgba(255, 46, 99, 0.22);
+  }
+
+  .players-box.shake {
+    animation: shakeBox 0.38s ease;
+  }
+
+  @keyframes shakeBox {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-6px); }
+    40% { transform: translateX(6px); }
+    60% { transform: translateX(-4px); }
+    80% { transform: translateX(4px); }
+  }
+
+  .players-banner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(255, 46, 99, 0.14);
+    border: 1px dashed rgba(255, 46, 99, 0.55);
+    border-radius: 14px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+  }
+
+  .players-banner-icon {
+    font-size: 1.4rem;
+    flex-shrink: 0;
+  }
+
+  .players-banner-text strong {
+    display: block;
+    font-size: 0.9rem;
+    color: #fff;
+    margin-bottom: 2px;
+  }
+
+  .players-banner-text span {
+    display: block;
+    font-size: 0.8rem;
+    color: #ffd1df;
+    line-height: 1.3;
+  }
+
+  .btn-add-player {
+    background: linear-gradient(135deg, var(--primary), #d91e5b);
+    border: none;
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 12px;
+    font-size: 0.9rem;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: 0 4px 14px var(--primary-glow);
+  }
+
+  .btn-add-player:active {
+    transform: scale(0.96);
+  }
+
+  /* Modal warning if starting with 0 players */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(8, 6, 14, 0.82);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 50;
+  }
+
+  .modal-card {
+    background: var(--surface);
+    border: 1px solid rgba(255, 46, 99, 0.45);
+    border-radius: 24px;
+    padding: 24px 20px;
+    max-width: 380px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+  }
+
+  .modal-card h3 {
+    font-size: 1.25rem;
+    margin-bottom: 8px;
+  }
+
+  .modal-card p {
+    font-size: 0.9rem;
+    color: var(--muted);
+    line-height: 1.45;
+    margin-bottom: 18px;
+  }
+
+  .players-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+
+  .players-header span {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .player-form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .player-form-grid .full-row {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 8px;
+  }
+
+  input[type="text"], textarea, select {
+    width: 100%;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 12px;
+    border-radius: 12px;
+    font-size: 0.9rem;
+    outline: none;
+  }
+
+  input[type="text"]:focus, textarea:focus, select:focus {
+    border-color: var(--primary);
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .empty-players-hint {
+    font-size: 0.82rem;
+    color: var(--muted);
+    font-style: italic;
+  }
+
+  .chip {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .chip small {
+    color: var(--muted);
+    font-size: 0.72rem;
+  }
+
+  .chip button {
+    background: none;
+    border: none;
+    color: var(--primary);
+    font-weight: 700;
+    cursor: pointer;
+    font-size: 0.95rem;
+  }
+
+  /* Game Grid */
+  .games-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding-bottom: 24px;
+  }
+
+  .game-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    cursor: pointer;
+    text-align: left;
+    color: var(--text);
+    transition: transform 0.14s ease, border-color 0.2s;
+  }
+
+  .game-card:active {
+    transform: scale(0.98);
+    border-color: var(--primary);
+  }
+
+  .game-emoji {
+    font-size: 1.9rem;
+    width: 50px;
+    height: 50px;
+    border-radius: 14px;
+    background: var(--surface-2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .game-info h3 {
+    font-size: 1.05rem;
+    margin-bottom: 3px;
+  }
+
+  .game-info p {
+    font-size: 0.83rem;
+    color: var(--muted);
+    line-height: 1.35;
+  }
+
+  /* Active Game Area */
+  .stage {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .prompt-card {
+    background: linear-gradient(145deg, var(--surface), #1d1730);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 26px;
+    padding: 58px 24px 32px;
+    flex: 1;
+    min-height: 380px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+    position: relative;
+  }
+
+  .prompt-tag {
+    position: absolute;
+    top: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.78rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 5px 14px;
+    border-radius: 999px;
+    background: rgba(255, 46, 99, 0.16);
+    color: var(--primary);
+    white-space: nowrap;
+  }
+
+  .prompt-text {
+    font-size: 1.72rem;
+    font-weight: 800;
+    line-height: 1.38;
+    letter-spacing: -0.2px;
+    color: #ffffff;
+    margin: auto 0;
+  }
+
+  .prompt-sub {
+    margin-top: 18px;
+    font-size: 0.96rem;
+    color: var(--accent);
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  .highlight-player {
+    display: inline-block;
+    margin-top: 14px;
+    background: rgba(255, 158, 0, 0.16);
+    border: 1px solid rgba(255, 158, 0, 0.45);
+    color: var(--accent);
+    padding: 7px 16px;
+    border-radius: 999px;
+    font-weight: 800;
+    font-size: 1rem;
+  }
+
+  /* Buttons */
+  .controls {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 10px;
+  }
+
+  .btn {
+    width: 100%;
+    padding: 15px 18px;
+    border-radius: 16px;
+    border: none;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.12s ease, opacity 0.2s;
+  }
+
+  .btn:active {
+    transform: scale(0.97);
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--primary), #d91e5b);
+    color: #fff;
+    box-shadow: 0 8px 24px var(--primary-glow);
+  }
+
+  .btn-secondary {
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .btn-accent {
+    background: linear-gradient(135deg, #ff9e00, #ff6d00);
+    color: #120d1d;
+  }
+
+  /* Multi-touch Hot Potato Canvas */
+  .touch-arena {
+    flex: 1;
+    min-height: calc(100dvh - 105px);
+    background: radial-gradient(circle at center, #1e1833 0%, #100d1a 100%);
+    border: 2px dashed rgba(255, 255, 255, 0.16);
+    border-radius: 26px;
+    position: relative;
+    overflow: hidden;
+    touch-action: none;
+    user-select: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px;
+  }
+
+  .touch-timer-badge {
+    position: absolute;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(255, 46, 99, 0.22);
+    border: 1px solid rgba(255, 46, 99, 0.55);
+    color: #fff;
+    font-weight: 900;
+    font-size: 1.25rem;
+    padding: 6px 18px;
+    border-radius: 999px;
+    z-index: 6;
+    pointer-events: none;
+  }
+
+  .touch-status {
+    pointer-events: none;
+    z-index: 2;
+    max-width: 280px;
+  }
+
+  .touch-status h3 {
+    font-size: 1.25rem;
+    margin-bottom: 6px;
+  }
+
+  .touch-status p {
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+
+  .finger-puck {
+    position: absolute;
+    width: 84px;
+    height: 84px;
+    margin-left: -42px;
+    margin-top: -42px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.1);
+    border: 3px solid rgba(255, 255, 255, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.3rem;
+    pointer-events: none;
+    transition: transform 0.08s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    z-index: 5;
+  }
+
+  .finger-puck.hot {
+    border-color: #ff9e00;
+    background: rgba(255, 158, 0, 0.25);
+    box-shadow: 0 0 30px rgba(255, 115, 0, 0.85);
+    transform: scale(1.18);
+  }
+
+  .finger-puck.boom {
+    border-color: #ff2e63;
+    background: rgba(255, 46, 99, 0.38);
+    box-shadow: 0 0 45px rgba(255, 46, 99, 1);
+    transform: scale(1.32);
+  }
+
+  /* Quem bebe é o... list */
+  .assign-list {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  .assign-item {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 1rem;
+  }
+
+  .assign-item strong {
+    color: var(--accent);
+  }
+
+  .num-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(58px, 1fr));
+    gap: 10px;
+    margin: 8px 0;
+  }
+
+  .num-btn {
+    background: var(--surface-2);
+    border: 2px solid var(--border);
+    color: var(--text);
+    border-radius: 14px;
+    padding: 14px 8px;
+    font-size: 1.25rem;
+    font-weight: 900;
+    cursor: pointer;
+    transition: transform 0.1s ease, border-color 0.15s, background 0.15s;
+  }
+
+  .num-btn:active {
+    transform: scale(0.95);
+  }
+
+  .num-btn.selected {
+    background: rgba(255, 46, 99, 0.24);
+    border-color: var(--primary);
+    color: #fff;
+    box-shadow: 0 0 16px rgba(255, 46, 99, 0.35);
+  }
+
+  .form-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .suggestion-note {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 10px 12px;
+    border-radius: 12px;
+    font-size: 0.84rem;
+    line-height: 1.35;
+  }
+
+
+  /* Rei do Copo Card Styles */
+  .playing-card {
+    width: 170px;
+    height: 240px;
+    background: linear-gradient(155deg, #ffffff 0%, #f1eef9 100%);
+    border-radius: 18px;
+    border: 3px solid rgba(255, 255, 255, 0.9);
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(0,0,0,0.12);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 14px 16px;
+    position: relative;
+    margin: 6px auto 14px;
+    user-select: none;
+    animation: cardFlipIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @keyframes cardFlipIn {
+    0% { transform: scale(0.84) rotateY(35deg); opacity: 0.4; }
+    100% { transform: scale(1) rotateY(0deg); opacity: 1; }
+  }
+
+  .playing-card.red {
+    color: #e11d48;
+  }
+
+  .playing-card.black {
+    color: #181425;
+  }
+
+  .card-corner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1;
+    font-weight: 900;
+    font-size: 1.45rem;
+    align-self: flex-start;
+  }
+
+  .card-corner.bottom {
+    align-self: flex-end;
+    transform: rotate(180deg);
+  }
+
+  .card-corner small {
+    font-size: 1.15rem;
+    margin-top: 2px;
+  }
+
+  .card-center-suit {
+    font-size: 3.6rem;
+    line-height: 1;
+    text-align: center;
+  }
+
+  .rei-deck-pill {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--muted);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    padding: 4px 12px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+
+  .custom-rule-badge {
+    display: inline-block;
+    background: rgba(255, 158, 0, 0.2);
+    border: 1px solid rgba(255, 158, 0, 0.5);
+    color: var(--accent);
+    font-size: 0.72rem;
+    font-weight: 800;
+    padding: 3px 10px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+  }
+
+  .rules-callout {
+    background: rgba(255, 158, 0, 0.1);
+    border: 1px solid rgba(255, 158, 0, 0.32);
+    color: #ffd180;
+    border-radius: 14px;
+    padding: 12px 14px;
+    font-size: 0.85rem;
+    line-height: 1.4;
+    text-align: left;
+    margin-top: 14px;
+  }
+
+  /* ===== FUZUÊ: modo online + jogos novos (mesmo visual do app original) ===== */
+  .btn-welcome-online {
+    width: 100%; max-width: 300px; padding: 19px 28px; border-radius: 20px;
+    border: 1px solid var(--border);
+    background: linear-gradient(135deg, var(--secondary), #5a189a);
+    color: #fff; font-size: 1.25rem; font-weight: 900; letter-spacing: 0.5px;
+    cursor: pointer; box-shadow: 0 12px 32px rgba(123,44,191,0.35);
+    transition: transform 0.14s ease, box-shadow 0.2s;
+  }
+  .btn-welcome-online:active { transform: scale(0.96); }
+  .welcome-mode-hint { font-size: 0.85rem; color: var(--muted); max-width: 320px; line-height: 1.45; }
+  .online-panel {
+    width: 100%; max-width: 420px; text-align: left;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px; margin-top: 6px;
+  }
+  .online-panel h3 { font-size: 1rem; margin-bottom: 6px; }
+  .online-panel p { font-size: 0.85rem; color: var(--muted); line-height: 1.45; margin-bottom: 10px; }
+  .online-panel .player-form-grid { margin-bottom: 10px; }
+  .online-panel input, .online-panel select {
+    width: 100%; background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+    border-radius: 12px; padding: 12px; font-size: 0.95rem;
+  }
+  .online-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .room-code-big {
+    font-size: 2.2rem; font-weight: 900; letter-spacing: 0.18em; text-align: center;
+    color: var(--accent); background: var(--surface-2); border: 2px dashed rgba(255,158,0,0.5);
+    border-radius: 14px; padding: 14px; margin: 10px 0;
+  }
+  .online-bar {
+    background: rgba(6,214,160,0.1); border: 1px solid rgba(6,214,160,0.4); color: #a7f3dd;
+    border-radius: 14px; padding: 12px 14px; font-size: 0.88rem; line-height: 1.45; margin-bottom: 14px;
+  }
+  .online-bar.local { background: rgba(255,158,0,0.08); border-color: rgba(255,158,0,0.35); color: #ffd180; }
+  .new-tag {
+    display: inline-block; background: var(--accent); color: #231300; font-size: 0.62rem; font-weight: 900;
+    padding: 3px 8px; border-radius: 999px; letter-spacing: 0.06em; vertical-align: middle; margin-left: 6px;
+  }
+  .fz-toast {
+    position: fixed; left: 50%; transform: translateX(-50%); bottom: 22px; z-index: 60;
+    background: #241d3d; color: #fff; border: 1px solid var(--border); border-radius: 999px;
+    padding: 12px 18px; font-size: 0.9rem; font-weight: 700; box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+    max-width: 92vw; text-align: center;
+  }
+  .vote-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .vote-btn {
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+    border-radius: 14px; padding: 14px 10px; font-weight: 800; font-size: 0.95rem; cursor: pointer;
+  }
+  .vote-btn.picked { border-color: var(--primary); background: rgba(255,46,99,0.18); }
+  .timer-big { font-size: 4.2rem; font-weight: 900; text-align: center; line-height: 1; margin: 10px 0; }
+  .bomb-anim { font-size: 4.5rem; text-align: center; animation: fzShake 0.5s infinite; }
+  @keyframes fzShake { 0%,100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg) scale(1.06); } }
+  @media (prefers-reduced-motion: reduce) { .bomb-anim { animation: none; } }
+  .mirrored-note {
+    background: rgba(123,44,191,0.16); border: 1px solid rgba(123,44,191,0.5); color: #e0c8ff;
+    border-radius: 14px; padding: 12px 14px; font-size: 0.88rem; line-height: 1.45; margin-bottom: 14px;
+  }
+  .private-card {
+    background: rgba(255,158,0,0.1); border: 1px solid rgba(255,158,0,0.4); border-radius: var(--radius);
+    padding: 18px; text-align: center; margin-bottom: 14px;
+  }
+  .private-card .secret-word { font-size: 1.9rem; font-weight: 900; margin: 8px 0; }
+</style>
+</head>
+<body>
+
+<header id="appHeader" class="hidden">
+  <button id="btnBack" class="btn-icon hidden" onclick="goHome()">← Jogos</button>
+  <div id="headerTitle" class="header-title">🔥 FUZUÊ 🔥</div>
+  <button id="btnReset" class="btn-icon hidden" onclick="resetCurrentGame()">Resetar</button>
+</header>
+
+<main>
+  <!-- WELCOME SCREEN -->
+  <section id="screenWelcome" class="welcome-screen">
+    <h1 class="welcome-title"><span class="emoji-fire">🔥</span> FUZUÊ <span class="emoji-fire">🔥</span></h1>
+    <p class="welcome-subtitle">O app que vai agitar a sua noite</p>
+    <button class="btn-welcome-play" onclick="enterLobbyLocal()">📱 Jogar Local</button>
+    <button class="btn-welcome-online" onclick="toggleOnlinePanel()">🌐 Jogar Online</button>
+    <p class="welcome-mode-hint">Local: um celular só, passando de mão em mão na roda. Online: cada um entra com o próprio cadastro no seu celular e recebe as cartas secretas só na sua tela.</p>
+
+    <div id="onlinePanel" class="online-panel hidden">
+      <h3>🌐 Sala online</h3>
+      <p>Crie uma sala e passe o código pra galera, ou entre numa sala com o código do anfitrião. O cadastro é o mesmo da roda: nome, gênero, sexualidade e status.</p>
+      <div class="online-actions">
+        <button class="btn btn-primary" onclick="showOnlineForm('create')">✨ Criar sala</button>
+        <button class="btn btn-secondary" onclick="showOnlineForm('join')">🔑 Entrar com código</button>
+      </div>
+
+      <div id="onlineCreateForm" class="hidden">
+        <div class="player-form-grid">
+          <select id="onGender" aria-label="Gênero">
+            <option value="H">Gênero: Homem</option>
+            <option value="M">Gênero: Mulher</option>
+          </select>
+          <select id="onOrientation" aria-label="Sexualidade">
+            <option value="hetero">Heterossexual</option>
+            <option value="homo">Homossexual</option>
+            <option value="bi">Bissexual / Pan</option>
+          </select>
+          <select id="onStatus" class="full-row" aria-label="Estado Civil" onchange="onOnlineStatusChange('on')">
+            <option value="solteiro">Status: Solteiro(a)</option>
+            <option value="casado">Status: Casado(a) / Comprometido(a)</option>
+          </select>
+          <input type="text" id="onPartner" class="full-row hidden" placeholder="Nome do(a) parceiro(a)..." maxlength="18">
+          <input type="text" id="onName" class="full-row" placeholder="Digite o seu nome..." maxlength="18">
+        </div>
+        <button class="btn btn-primary" style="width:100%" onclick="fzCreateRoom()">Criar sala e gerar código</button>
+        <p style="margin-top:10px">A sala roda a partir do seu celular (conexão direta entre os aparelhos). Deixe esta página aberta enquanto a galera joga.</p>
+      </div>
+
+      <div id="onlineJoinForm" class="hidden">
+        <div class="player-form-grid">
+          <select id="jnGender" aria-label="Gênero">
+            <option value="H">Gênero: Homem</option>
+            <option value="M">Gênero: Mulher</option>
+          </select>
+          <select id="jnOrientation" aria-label="Sexualidade">
+            <option value="hetero">Heterossexual</option>
+            <option value="homo">Homossexual</option>
+            <option value="bi">Bissexual / Pan</option>
+          </select>
+          <select id="jnStatus" class="full-row" aria-label="Estado Civil" onchange="onOnlineStatusChange('jn')">
+            <option value="solteiro">Status: Solteiro(a)</option>
+            <option value="casado">Status: Casado(a) / Comprometido(a)</option>
+          </select>
+          <input type="text" id="jnPartner" class="full-row hidden" placeholder="Nome do(a) parceiro(a)..." maxlength="18">
+          <input type="text" id="jnName" class="full-row" placeholder="Digite o seu nome..." maxlength="18">
+          <input type="text" id="jnCode" class="full-row" placeholder="Código da sala (ex.: FZ7K)" maxlength="6" style="text-transform:uppercase">
+        </div>
+        <button class="btn btn-primary" style="width:100%" onclick="fzJoinRoom()">Entrar na sala</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ONLINE LOBBY -->
+  <section id="screenOnlineLobby" class="hidden">
+    <div class="hero">
+      <span class="badge-18">🌐 MODO ONLINE</span>
+      <h1>Sala da galera</h1>
+      <p id="lobbyConnText">Conectando…</p>
+    </div>
+    <div class="players-box">
+      <div class="players-header"><span>Código da sala — manda pra todo mundo:</span></div>
+      <div class="room-code-big" id="roomCodeBig">----</div>
+      <button class="btn btn-secondary" style="width:100%; margin-bottom:14px" onclick="fzCopyCode()">📋 Copiar convite com o código</button>
+      <div class="players-header"><span>Quem já entrou (<span id="lobbyCount">0</span>)</span></div>
+      <div id="lobbyPlayers" class="chips" style="margin-bottom:14px"></div>
+      <div id="lobbyHostControls">
+        <p style="font-size:0.85rem; color:var(--muted); line-height:1.45; margin-bottom:12px">Cada amigo abre o Fuzuê no próprio celular, toca em <strong>Jogar Online → Entrar com código</strong> e se cadastra com o próprio nome. Quando todo mundo entrar, comece a festa: os jogos abrem no celular de cada um.</p>
+        <button class="btn btn-primary" id="btnStartOnline" style="width:100%" onclick="fzStartOnline()" disabled>Todo mundo entrou — começar! →</button>
+      </div>
+      <div id="lobbyGuestWait" class="hidden">
+        <p style="font-size:0.9rem; line-height:1.5">⏳ Você entrou! Quando o anfitrião começar, os jogos abrem aqui no seu celular automaticamente.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOME SCREEN (LOBBY) -->
+  <section id="screenHome" class="hidden">
+    <div id="onlineBar" class="online-bar hidden"></div>
+    <div class="hero">
+      <span class="badge-18">+18 JOGOS PARA UMA RODA DE AMIGOS</span>
+      <h1>Escolha a brincadeira</h1>
+      <p>Adicione os jogadores que irão participar abaixo.</p>
+    </div>
+
+    <div id="playersBox" class="players-box needs-players">
+      <div id="emptyPlayersBanner" class="players-banner">
+        <div class="players-banner-icon">👥</div>
+        <div class="players-banner-text">
+          <strong>Passo 1: Adicione quem vai jogar!</strong>
+          <span>Cadastre os nomes abaixo para personalizar os sorteios, alvos e desafios.</span>
+        </div>
+      </div>
+      <div class="players-header">
+        <span>Jogadores na roda (<span id="playerCount">0</span>)</span>
+      </div>
+      <div class="player-form-grid">
+        <select id="playerGenderInput" aria-label="Gênero">
+          <option value="H">Gênero: Homem</option>
+          <option value="M">Gênero: Mulher</option>
+        </select>
+        <select id="playerOrientationInput" aria-label="Sexualidade">
+          <option value="hetero">Heterossexual</option>
+          <option value="homo">Homossexual</option>
+          <option value="bi">Bissexual / Pan</option>
+        </select>
+        <select id="playerStatusInput" class="full-row" aria-label="Estado Civil" onchange="onStatusChange()">
+          <option value="solteiro">Status: Solteiro(a)</option>
+          <option value="casado">Status: Casado(a) / Comprometido(a)</option>
+        </select>
+        <select id="playerPartnerModeInput" class="full-row hidden" aria-label="Parceiro(a) na roda" onchange="onPartnerModeChange()">
+          <option value="__new__">Parceiro(a): Cadastrar junto agora</option>
+          <option value="">Parceiro(a): Não está na roda</option>
+        </select>
+        <div id="newPartnerFields" class="full-row hidden" style="flex-direction: column; gap: 8px; background: rgba(255, 46, 99, 0.08); border: 1px dashed rgba(255, 46, 99, 0.35); padding: 10px; border-radius: 14px;">
+          <span style="font-size: 0.78rem; font-weight: 700; color: #ffd1df;">Dados do(a) parceiro(a):</span>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+            <select id="partnerGenderInput" aria-label="Gênero do parceiro(a)">
+              <option value="M">Gênero: Mulher</option>
+              <option value="H">Gênero: Homem</option>
+            </select>
+            <select id="partnerOrientationInput" aria-label="Sexualidade do parceiro(a)">
+              <option value="hetero">Heterossexual</option>
+              <option value="homo">Homossexual</option>
+              <option value="bi">Bissexual / Pan</option>
+            </select>
+          </div>
+          <input type="text" id="partnerNameInput" placeholder="Digite o nome do(a) parceiro(a)..." maxlength="18" onkeydown="if(event.key==='Enter') addPlayer()">
+        </div>
+        <div class="full-row">
+          <input type="text" id="playerNameInput" placeholder="Digite o nome do jogador..." maxlength="18" onkeydown="if(event.key==='Enter') addPlayer()">
+          <button id="btnAddPlayer" class="btn-add-player" onclick="addPlayer()">+ Adicionar</button>
+        </div>
+      </div>
+      <div id="playersList" class="chips"></div>
+    </div>
+
+    <div class="games-grid">
+      <button class="game-card" onclick="openGame('euNunca')">
+        <div class="game-emoji">🍻</div>
+        <div class="game-info">
+          <h3>1. Eu Nunca</h3>
+          <p>Frases íntimas e picantes. A cada rodada o app sorteia se bebe quem <strong>NUNCA FEZ</strong> ou quem <strong>JÁ FEZ</strong>!</p>
+        </div>
+      </button>
+
+      <button class="game-card" onclick="openGame('maisProvavel')">
+        <div class="game-emoji">👉</div>
+        <div class="game-info">
+          <h3>2. Quem é Mais Provável?</h3>
+          <p>Situações sem filtro. Quem for escolhido pela roda terá que beber!</p>
+        </div>
+      </button>
+
+      <button class="game-card" onclick="openGame('verdadeDesafio')">
+        <div class="game-emoji">🔥</div>
+        <div class="game-info">
+          <h3>3. Verdade ou Desafio</h3>
+          <p>Perguntas diretas e desafios compatíveis com a sexualidade de cada um.</p>
+        </div>
+      </button>
+
+      <button class="game-card" onclick="openGame('roletaPerguntas')">
+        <div class="game-emoji">🎯</div>
+        <div class="game-info">
+          <h3>4. Roleta das Perguntas</h3>
+          <p>Cada jogador escreve 2 perguntas anônimas e o app sorteia quem responde.</p>
+        </div>
+      </button>
+
+      <button class="game-card" onclick="openGame('confissao')">
+        <div class="game-emoji">🎭</div>
+        <div class="game-info">
+          <h3>5. Assuma</h3>
+          <p>Um jogador conta uma confissão ou história e a roda vota se é verdade ou mentira. Quem errar bebe 1 shot!</p>
+        </div>
+      </button>
+
+      <button class="game-card" onclick="openGame('batataQuente')">
+        <div class="game-emoji">🥔</div>
+        <div class="game-info">
+          <h3>6. Batata Quente (Toque)</h3>
+          <p>Todos encostam o dedo na tela. Após 1,5s, o fogo pula por 3s e explode em um!</p>
+        </div>
+      </button>
+
+      <button class="game-card" onclick="openGame('quemBebe')">
+        <div class="game-emoji">🦭</div>
+        <div class="game-info">
+          <h3>7. Quem bebe é o...</h3>
+          <p>Sorteia um tema (Animais, Frutas, Cores, Objetos) e dá um item para cada um.</p>
+        </div>
+      </button>
+
+      <button class="game-card" onclick="openGame('mestreMandou')">
+        <div class="game-emoji">👑</div>
+        <div class="game-info">
+          <h3>8. O Mestre Mandou</h3>
+          <p>Números secretos por rodada! O Mestre escolhe os números e dá a ordem — podendo acertar a si mesmo.</p>
+        </div>
+      </button>
+
+      <button class="game-card" onclick="openGame('reiDoCopo')">
+        <div class="game-emoji">🃏</div>
+        <div class="game-info">
+          <h3>9. Rei do Copo</h3>
+          <p>Baralho de 52 cartas com um copo no centro da roda. Puxe uma carta e cumpra a regra (com K você muda regras!).</p>
+        </div>
+      </button>
+
+      <button class="game-card" onclick="openGame('paranoia')">
+        <div class="game-emoji">👀</div>
+        <div class="game-info">
+          <h3>10. Paranóia</h3>
+          <p>Cada um envia 1 pergunta secreta para quem quiser (sem limite por pessoa). Quem recebe fala só a resposta e abre o leilão para a roda!</p>
+        </div>
+      </button>
+
+      <button class="game-card" onclick="openGame('impostor')">
+        <div class="game-emoji">🕵️</div>
+        <div class="game-info">
+          <h3>11. Impostor<span class="new-tag">NOVO</span></h3>
+          <p>Todo mundo recebe a mesma palavra secreta — menos um, que é o impostor e não recebe nada. Conversem, desconfiem e votem: se a roda errar, o impostor comemora e todo mundo bebe!</p>
+        </div>
+      </button>
+
+      <button class="game-card" onclick="openGame('vocePrefere')">
+        <div class="game-emoji">⚖️</div>
+        <div class="game-info">
+          <h3>12. Você Prefere?<span class="new-tag">NOVO</span></h3>
+          <p>Duas opções impossíveis na tela. Cada um vota na sua — e a minoria bebe!</p>
+        </div>
+      </button>
+
+      <button class="game-card" onclick="openGame('bombaCategorias')">
+        <div class="game-emoji">💣</div>
+        <div class="game-info">
+          <h3>13. Bomba das Categorias<span class="new-tag">NOVO</span></h3>
+          <p>Uma categoria, um timer escondido e o celular virando bomba: fale uma palavra da categoria e passe rápido. Explodiu na sua mão? Bebe!</p>
+        </div>
+      </button>
+
+      <button class="game-card" onclick="openGame('cincoSegundos')">
+        <div class="game-emoji">⏱️</div>
+        <div class="game-info">
+          <h3>14. 5 Segundos<span class="new-tag">NOVO</span></h3>
+          <p>Cite 3 coisas em só 5 segundos. Parece fácil… até o relógio começar a correr.</p>
+        </div>
+      </button>
+
+      <button class="game-card" onclick="openGame('duasVerdades')">
+        <div class="game-emoji">🎭</div>
+        <div class="game-info">
+          <h3>15. 2 Verdades, 1 Mentira<span class="new-tag">NOVO</span></h3>
+          <p>Conte duas verdades e uma mentira sobre você. A roda vota tentando achar a mentira — quem errar, bebe!</p>
+        </div>
+      </button>
+
+      <button class="game-card" onclick="openGame('quemSouEu')">
+        <div class="game-emoji">👑</div>
+        <div class="game-info">
+          <h3>16. Quem Sou Eu?<span class="new-tag">NOVO</span></h3>
+          <p>Cada um ganha um personagem secreto que só os outros veem. Faça perguntas de sim ou não até descobrir quem você é — desistiu, bebe!</p>
+        </div>
+      </button>
+    </div>
+  </section>
+
+  <!-- GAME STAGE -->
+  <section id="screenGame" class="stage hidden"></section>
+</main>
+
+<footer class="app-footer">Feito por Magal</footer>
+
+<!-- NO PLAYERS MODAL -->
+<div id="noPlayersModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeNoPlayersModal()">
+  <div class="modal-card">
+    <div style="font-size:2.4rem; margin-bottom:8px;">👥</div>
+    <h3>Nenhum jogador adicionado!</h3>
+    <p>Adicione os nomes da roda antes de começar para que o jogo sorteie as pessoas certas nos desafios e perguntas.</p>
+    <div class="controls">
+      <button class="btn btn-primary" onclick="focusAddPlayer()">+ Adicionar jogadores agora</button>
+      <button class="btn btn-secondary" onclick="proceedWithoutPlayers()">Jogar mesmo assim</button>
+    </div>
+  </div>
+</div>
+
+<!-- HOW TO PLAY MODAL -->
+<div id="howToPlayModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeHowToPlayModal()">
+  <div class="modal-card" style="max-width: 420px;">
+    <span class="badge-18" style="margin-bottom: 10px;">REGRAS DO JOGO</span>
+    <h3>COMO JOGAR</h3>
+    <div id="howToPlayBody" class="rules-callout" style="margin-top: 12px; margin-bottom: 20px; font-size: 0.9rem; line-height: 1.48; color: #f4e6c8;"></div>
+    <div class="controls">
+      <button class="btn btn-primary" onclick="confirmHowToPlay()">JOGAR</button>
+      <button class="btn btn-secondary" onclick="closeHowToPlayModal()">VOLTAR</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // --- STATE ---
+  let players = [];
+  let currentGame = null;
+
+  // Decks (100 Eu Nunca, 100 Quem é Mais Provável, 100 Verdade ou Desafio: 50 Verdades + 50 Desafios)
+  const DATA = {
+    euNunca: [
+      "Eu nunca fiquei com duas pessoas no mesmo dia e escondi isso de ambas.",
+      "Eu nunca dormi ou fiquei com 2 pessoas ao mesmo tempo.",
+      "Eu nunca fiquei com alguém só para fazer ciúme em outra pessoa.",
+      "Eu nunca transei em um lugar tão arriscado que um barulho mínimo entregaria tudo.",
+      "Eu nunca mandei foto ou mensagem picante achando que estava falando com outra pessoa.",
+      "Eu nunca tive vontade de ficar com alguém que está nesta roda.",
+      "Eu nunca inventei uma desculpa para ir embora logo depois de transar.",
+      "Eu nunca guardei um segredo sexual ou de pegação de alguém daqui até hoje.",
+      "Eu nunca fingi demência no dia seguinte para evitar falar com alguém que fiquei.",
+      "Eu nunca mantive um esquema fixo só por carência ou tesão sem querer nada sério.",
+      "Eu nunca tive um sonho erótico com alguém desta roda.",
+      "Eu nunca fiquei com alguém comprometido sabendo da situação.",
+      "Eu nunca transei no carro em um lugar onde passava gente perto.",
+      "Eu nunca beijei mais de três pessoas na mesma noite ou festa.",
+      "Eu nunca fui para o motel ou casa de alguém sem nem saber o sobrenome da pessoa.",
+      "Eu nunca gravei ou deixei gravarem um momento íntimo meu.",
+      "Eu nunca mandei nudes logo nos primeiros minutos de conversa.",
+      "Eu nunca fiquei com ex de amigo(a) ou conhecido(a) próximo.",
+      "Eu nunca fingi prazer ou orgasmo só para a transa acabar mais rápido.",
+      "Eu nunca transei na praia, piscina ou cachoeira.",
+      "Eu nunca acordei na cama de alguém sem lembrar direito como fui parar lá.",
+      "Eu nunca usei algum acessório, fantasia ou brinquedo na hora H.",
+      "Eu nunca fiquei com duas pessoas da mesma família ou do mesmo grupo de amigos.",
+      "Eu nunca saí escondido de madrugada da casa de alguém para não ter que tomar café da manhã junto.",
+      "Eu nunca tive vontade de repetir a dose com alguém que jurei que nunca mais pegaria.",
+      "Eu nunca beijei alguém só por aposta ou pressão da roda.",
+      "Eu nunca transei enquanto tinha outras pessoas dormindo no mesmo quarto ou na sala ao lado.",
+      "Eu nunca recebi ou mandei mensagem 'tá acordado(a)?' depois das 3h da manhã e fui encontrar a pessoa.",
+      "Eu nunca me arrependi no exato segundo em que tirei a roupa com alguém.",
+      "Eu nunca tive uma recaída pesada com ex meses depois de jurar que tinha superado.",
+      "Eu nunca fui flagrado(a) por familiares ou colegas no meio de um momento íntimo.",
+      "Eu nunca fiquei com alguém muito mais velho ou muito mais novo só pela curiosidade.",
+      "Eu nunca troquei o nome da pessoa na hora do beijo ou na cama.",
+      "Eu nunca fiquei com alguém em banheiro de festa, bar ou balada.",
+      "Eu nunca escondi uma marca no pescoço ou no corpo para ninguém perguntar quem fez.",
+      "Eu nunca dei em cima de alguém que estava acompanhado(a) no mesmo rolê.",
+      "Eu nunca fiz sexo casual no primeiro encontro em menos de uma hora de conversa.",
+      "Eu nunca menti sobre com quantas pessoas já fiquei ou transei.",
+      "Eu nunca stalkeei o perfil do(a) atual de alguém que eu já peguei.",
+      "Eu nunca saí de um encontro direto para encontrar outra pessoa na mesma noite.",
+      "Eu nunca transei no trabalho, na faculdade ou na escola.",
+      "Eu nunca tive um caso secreto que durou meses sem ninguém da minha roda desconfiar.",
+      "Eu nunca mandei mensagem para alguém estando no meio de um encontro com outra pessoa.",
+      "Eu nunca transei sem tirar toda a roupa porque estávamos com pressa demais.",
+      "Eu nunca fiz strip-tease ou dança sensual para alguém.",
+      "Eu nunca usei gelo, comida ou bebida na hora H.",
+      "Eu nunca fiquei com alguém só porque a pessoa tinha carro ou casa própria.",
+      "Eu nunca pedi para alguém apagar fotos ou conversas nossas depois de um arrependimento.",
+      "Eu nunca transei na casa dos pais da pessoa enquanto eles estavam acordados em outro cômodo.",
+      "Eu nunca beijei alguém do mesmo sexo só para testar ou por curiosidade.",
+      "Eu nunca tive vontade de pegar alguém desta roda enquanto essa pessoa namorava.",
+      "Eu nunca fiz sexo por chamada de vídeo ou áudio.",
+      "Eu nunca levei alguém para casa sabendo que meu(minha) colega de quarto ou familiar podia chegar a qualquer hora.",
+      "Eu nunca fiquei com alguém que eu falava mal antes para os meus amigos.",
+      "Eu nunca mandei foto íntima para mais de uma pessoa na mesma noite.",
+      "Eu nunca transei em escada de prédio, garagem ou elevador.",
+      "Eu nunca inventei uma desculpa para encerrar um encontro ruim.",
+      "Eu nunca fui parar em outra cidade só para ficar com um contatinho.",
+      "Eu nunca tive uma noite em que perdi a conta de quantas vezes fizemos.",
+      "Eu nunca deixei uma peça íntima esquecida na casa ou no carro de alguém.",
+      "Eu nunca fiquei com alguém que conheci no mesmo dia em aplicativo de namoro.",
+      "Eu nunca transei ouvindo música alta para abafar o barulho.",
+      "Eu nunca me excitei em um lugar totalmente proibido ou sério.",
+      "Eu nunca beijei alguém só para conseguir bebida grátis ou entrar em algum lugar.",
+      "Eu nunca fiquei com o(a) atual de alguém que eu não suportava só por vingança.",
+      "Eu nunca tive um contatinho fixo que só aparecia depois da meia-noite.",
+      "Eu nunca mandei mensagem provocante no meio de uma aula ou reunião.",
+      "Eu nunca fiquei com duas pessoas que estavam na mesma festa sem uma saber da outra.",
+      "Eu nunca recebi proposta indecente de alguém que eu considerava só amigo(a).",
+      "Eu nunca transei de luz totalmente acesa encarando o espelho.",
+      "Eu nunca dei um fora em alguém depois de já estarmos na cama.",
+      "Eu nunca inventei um apelido secreto para falar de um contatinho na frente dos outros.",
+      "Eu nunca transei dentro de barraca de camping ou no meio do mato.",
+      "Eu nunca tive ciúme de um ficante sem compromisso mesmo sabendo que não tinha direito.",
+      "Eu nunca usei algemas, vendas ou algo para imobilizar na cama.",
+      "Eu nunca apaguei o histórico de conversas antes de emprestar o celular para alguém.",
+      "Eu nunca transei no sofá da sala de alguém que não era minha casa.",
+      "Eu nunca mandei áudio gemendo ou falando safadeza de propósito.",
+      "Eu nunca fiquei com alguém depois de uma briga feia só pela raiva.",
+      "Eu nunca voltei para uma festa depois de dar uma escapada rápida para ficar com alguém.",
+      "Eu nunca tive um crush proibido em professor(a), chefe ou colega.",
+      "Eu nunca fingi que não conhecia alguém em público depois de já ter ficado com a pessoa.",
+      "Eu nunca fui em festa liberal, casa de swing ou rolê parecido.",
+      "Eu nunca fiz sexo no banco de trás com o carro estacionado na rua.",
+      "Eu nunca fiquei com alguém sabendo que essa pessoa gostava de um amigo(a) meu.",
+      "Eu nunca acordei com dor no corpo inteiro depois de uma noite intensa.",
+      "Eu nunca mandei mensagem para ex estando bêbado(a) e apaguei antes da pessoa ver.",
+      "Eu nunca tive vontade de beijar alguém daqui hoje mesmo.",
+      "Eu nunca transei no chuveiro.",
+      "Eu nunca escondi um contatinho no banheiro ou no armário quando alguém chegou.",
+      "Eu nunca fiquei com alguém que eu achava feio(a) só porque a labia era boa demais ou porque ele(a) era gostoso(a) de corpo.",
+      "Eu nunca saí com duas pessoas diferentes no mesmo fim de semana.",
+      "Eu nunca fiz algo na cama que achei que nunca teria coragem de fazer.",
+      "Eu nunca guardei foto ou vídeo íntimo que deveria ter apagado há muito tempo.",
+      "Eu nunca me apaixonei por alguém que deixou claro que só queria sexo.",
+      "Eu nunca transei em rede, cadeira ou mesa.",
+      "Eu nunca terminei a noite beijando a última pessoa que eu imaginava que ficaria.",
+      "Eu nunca fiquei com alguém que conheci numa fila de banheiro, bar ou food truck.",
+      "Eu nunca mandei foto ousada no espelho do banheiro de um lugar público.",
+      "Eu nunca transei no chão duro (tapete, sala ou quarto) por falta de paciência de ir para a cama.",
+      "Eu nunca fingi que estava dormindo enquanto alguém tentava me provocar ou dar em cima.",
+      "Eu nunca tive um caso com alguém comprometido(a) que vivia reclamando do próprio parceiro(a).",
+      "Eu nunca beijei alguém que eu tinha jurado que nunca ia encostar.",
+      "Eu nunca transei com a porta destrancada e quase alguém abriu na hora.",
+      "Eu nunca mandei mensagem provocante para um contatinho estando ao lado de outra pessoa.",
+      "Eu nunca saí de um encontro achando que ia ser ruim e terminei querendo mais.",
+      "Eu nunca fiquei com alguém da mesma turma ou grupo de amigos e depois o clima ficou pesado.",
+      "Eu nunca transei de madrugada com fome e fui direto comer algo pelado(a) ou só de roupa de baixo.",
+      "Eu nunca inventei que não tinha camisinha só para ver qual seria a reação da pessoa.",
+      "Eu nunca fiquei com alguém que estava na minha lista de bloqueados antes.",
+      "Eu nunca transei em varanda, sacada ou lugar com vista para fora.",
+      "Eu nunca mandei áudio sussurrando coisa picante no meio de um lugar cheio.",
+      "Eu nunca tive ciúme de alguém que eu dizia não querer nada sério.",
+      "Eu nunca fiquei com alguém no banco da frente do carro com o câmbio atrapalhando tudo.",
+      "Eu nunca menti dizendo que já estava em casa quando na verdade estava no motel ou na casa de alguém.",
+      "Eu nunca beijei alguém só para ver se tinha química e me arrependi no segundo seguinte.",
+      "Eu nunca transei com música completamente errada tocando no fundo (tipo pagode triste ou funk estourado).",
+      "Eu nunca guardei um segredo de traição de um(a) amigo(a) próximo(a).",
+      "Eu nunca fiquei com alguém que era ex de alguém que eu admiro ou respeito.",
+      "Eu nunca transei em piscina, mar ou banheira e percebi que água atrapalha mais do que ajuda.",
+      "Eu nunca mandei mensagem de madrugada para alguém com segundas intenções.",
+      "Eu nunca saí com alguém só porque a pessoa me elogiou muito na internet.",
+      "Eu nunca escondi o celular virado para baixo com medo de notificação comprometedora.",
+      "Eu nunca fiquei com duas pessoas em lugares diferentes no mesmo dia.",
+      "Eu nunca fiz ou recebi striptease improvisado num quarto.",
+      "Eu nunca mandei mensagem para ex depois de ver story dele(a) arrumado(a).",
+      "Eu nunca tive uma ficada que virou piada interna entre amigos.",
+      "Eu nunca transei na frente de uma janela aberta ou cortina mal fechada.",
+      "Eu nunca beijei alguém só para escapar de outra pessoa chata no rolê.",
+      "Eu nunca tive um fetiche ou fantasia que tive vergonha de confessar em voz alta.",
+      "Eu nunca fiquei com alguém que já tinha ficado com outra pessoa desta roda.",
+      "Eu nunca transei em cima de máquina de lavar, bancada ou pia.",
+      "Eu nunca fui embora no meio da madrugada sem avisar direito para evitar conversa.",
+      "Eu nunca fiquei com alguém que conheci há menos de duas horas.",
+      "Eu nunca fingi que estava curtindo um beijo horrível só para não magoar.",
+      "Eu nunca transei com alguém que tinha o mesmo nome do meu ex.",
+      "Eu nunca tive um sonho picante com alguém que eu nem achava tão bonito(a) assim.",
+      "Eu nunca fiquei com alguém por aposta entre amigos.",
+      "Eu nunca transei num carro em movimento ou estacionado perto de posto de gasolina.",
+      "Eu nunca apaguei conversa ou foto no impulso logo após mandar.",
+      "Eu nunca fiquei com alguém comprometido(a) e depois me senti culpado(a) (ou nem tanto).",
+      "Eu nunca transei em dia de ressaca brava e melhorei depois.",
+      "Eu nunca dei em cima de alguém que estava claramente dando em cima de outra pessoa.",
+      "Eu nunca fiquei com alguém daqui e mantive segredo absoluto até hoje.",
+      "Eu nunca fiz massagem sensual que acabou virando outra coisa.",
+      "Eu nunca mandei mensagem provocante estando no banheiro de uma festa.",
+      "Eu nunca fiquei com alguém muito diferente do meu padrão habitual.",
+      "Eu nunca transei em quarto de hotel ou pousada com parede fina.",
+      "Eu nunca tive vontade de transar num lugar totalmente impróprio só pela adrenalina.",
+      "Eu nunca beijei alguém e logo em seguida percebi que a pessoa não sabia beijar.",
+      "Eu nunca fui pego(a) olhando para o corpo de alguém na cara dura.",
+      "Eu nunca fiquei com alguém no dia seguinte a ter conhecido.",
+      "Eu nunca transei em cadeira de escritório, poltrona ou banco estreito.",
+      "Eu nunca mandei 'oi, tudo bem?' às 2h da manhã sabendo que não era só para saber como a pessoa estava.",
+      "Eu nunca tive um contatinho que só servia para os fins de semana.",
+      "Eu nunca fiquei com alguém que eu tinha acabado de conhecer numa roda de conversa.",
+      "Eu nunca deixei rastro (brinco, meia, cabelo, peça de roupa) na casa ou no carro de alguém.",
+      "Eu nunca fiquei com alguém que tinha fama de galinha ou pegador(a).",
+      "Eu nunca mandei mensagem de 'saudade' só por carência física.",
+      "Eu nunca transei com alguém que eu já tinha visto antes mas nunca tinha trocado ideia.",
+      "Eu nunca tive uma noite em que fizemos várias vezes sem nem dormir direito.",
+      "Eu nunca fiquei com alguém que estava brigado(a) com o(a) parceiro(a).",
+      "Eu nunca transei em área de serviço, corredor ou lugar de passagem rápida.",
+      "Eu nunca fui embora da casa de alguém sem tomar café e sem olhar para trás.",
+      "Eu nunca fiquei com alguém daqui que todo mundo achava que não tinha nada a ver comigo.",
+      "Eu nunca transei sem tirar meia ou tênis porque estávamos com pressa.",
+      "Eu nunca tive uma recaída com ex mesmo estando de contatinho novo.",
+      "Eu nunca fiquei com alguém que eu só via de longe antes.",
+      "Eu nunca mandei foto ou vídeo provocante sem mostrar o rosto.",
+      "Eu nunca transei em rede ou balanço.",
+      "Eu nunca tive uma ficada que começou na zoeira e terminou no quarto.",
+      "Eu nunca fiquei com alguém que era amigo(a) de ex.",
+      "Eu nunca transei em lugar escuro onde mal dava para enxergar o rosto da pessoa.",
+      "Eu nunca mandei mensagem apimentada no meio de um almoço de família.",
+      "Eu nunca fiquei com alguém que me deixou sem fôlego no primeiro beijo.",
+      "Eu nunca transei em hotel barato por falta de opção melhor.",
+      "Eu nunca fingi que não tinha visto mensagem provocante para fazer suspense.",
+      "Eu nunca fiquei com alguém que estava a fim de um(a) amigo(a) meu(minha).",
+      "Eu nunca transei no chão de banheiro ou encostado(a) na parede.",
+      "Eu nunca tive vontade de ficar com duas pessoas desta roda ao mesmo tempo.",
+      "Eu nunca mandei áudio rindo de nervoso depois de falar algo ousado.",
+      "Eu nunca transei de manhã cedo logo ao acordar sem escovar os dentes.",
+      "Eu nunca fiquei com alguém que tinha tudo para dar errado e deu mesmo.",
+      "Eu nunca mandei 'tá fazendo o quê?' às 1h da manhã como isca.",
+      "Eu nunca transei em cômodo onde alguém podia entrar sem bater.",
+      "Eu nunca fiquei com alguém desta roda que ninguém desconfia.",
+      "Eu nunca terminei a noite com uma história que eu não posso contar para todo mundo."
+    ],
+    maisProvavel: [
+      "Quem é mais provável de pegar duas pessoas próximas sem elas saberem?",
+      "Quem é mais provável de mandar mensagem para o(a) ex numa madrugada de tédio?",
+      "Quem é mais provável de ter um caso escondido com alguém do círculo próximo?",
+      "Quem é mais provável de perder a linha numa noite de bebida e amanhecer sem lembrar metade?",
+      "Quem é mais provável de ser o mais intenso e sem freio na hora H?",
+      "Quem é mais provável de sumir no meio do rolê e voltar com história duvidosa?",
+      "Quem é mais provável de esquecer o nome de quem acabou de beijar?",
+      "Quem é mais provável de ter o histórico mais proibido ou estranho do grupo?",
+      "Quem é mais provável de mandar um 'tá acordado(a)?' às 3h da manhã e se arrepender às 8h?",
+      "Quem é mais provável de se envolver em um triângulo amoroso?",
+      "Quem é mais provável de topar um ménage sem pensar duas vezes?",
+      "Quem é mais provável de se apaixonar depois de uma única ficada casual?",
+      "Quem é mais provável de mandar nude para a pessoa errada no WhatsApp?",
+      "Quem é mais provável de ser flagrado(a) transando em lugar público?",
+      "Quem é mais provável de ter um contatinho secreto em cada bairro da cidade?",
+      "Quem é mais provável de voltar com ex mesmo sabendo que vai dar errado?",
+      "Quem é mais provável de beijar alguém desta roda antes da noite acabar?",
+      "Quem é mais provável de fazer a maior cara de santo(a), mas ser o(a) mais safado(a)?",
+      "Quem é mais provável de dar ghosting logo depois de uma noite incrível?",
+      "Quem é mais provável de ter uma pasta oculta cheia de fotos comprometidas no celular?",
+      "Quem é mais provável de ficar com alguém só pela beleza mesmo sabendo que a pessoa é insuportável?",
+      "Quem é mais provável de namorar com alguém que conheceu numa balada ou rolê aleatório?",
+      "Quem é mais provável de inventar uma desculpa esfarrapada para sair mais cedo e ir ver contatinho?",
+      "Quem é mais provável de já ter ficado com alguém daqui em segredo?",
+      "Quem é mais provável de gastar dinheiro com motel caro numa terça-feira aleatória?",
+      "Quem é mais provável de mandar áudio bêbado declarando coisas que não devia?",
+      "Quem é mais provável de ter o fetiche mais inesperado do grupo?",
+      "Quem é mais provável de pegar o(a) crush de alguém da roda sem querer (ou querendo)?",
+      "Quem é mais provável de manter três esquemas ao mesmo tempo sem nenhum desconfiar?",
+      "Quem é mais provável de fugir de compromisso sério a qualquer custo?",
+      "Quem é mais provável de se envolver com alguém do trabalho ou da faculdade em segredo?",
+      "Quem é mais provável de aceitar uma viagem de última hora com alguém que acabou de conhecer?",
+      "Quem é mais provável de contar um segredo do grupo sem querer quando estiver bêbado(a)?",
+      "Quem é mais provável de sair deste rolê direto para a casa de alguém?",
+      "Quem é mais provável de ter um vídeo íntimo guardado no celular?",
+      "Quem é mais provável de ficar com alguém comprometido(a) sem peso na consciência?",
+      "Quem é mais provável de já ter transado no carro em lugar movimentado?",
+      "Quem é mais provável de mandar mensagem para três pessoas diferentes chamando para sair na mesma noite?",
+      "Quem é mais provável de ter o maior número de contatinhos salvos com nomes disfarçados?",
+      "Quem é mais provável de se envolver com alguém muito mais velho(a) por interesse ou tesão?",
+      "Quem é mais provável de dar em cima do(a) amigo(a) de alguém daqui?",
+      "Quem é mais provável de falar coisas pesadas demais na cama?",
+      "Quem é mais provável de ter um caso com vizinho(a)?",
+      "Quem é mais provável de virar assunto no grupo no dia seguinte por causa das loucuras de hoje?",
+      "Quem é mais provável de ficar com duas pessoas na frente de todo mundo sem ligar?",
+      "Quem é mais provável de fingir que está sóbrio(a) quando já está totalmente alterado(a)?",
+      "Quem é mais provável de ter um encontro desastroso e transformar em história engraçada?",
+      "Quem é mais provável de ser o(a) mais ciumento(a) quando está ficando sério?",
+      "Quem é mais provável de já ter feito sexo em banheiro de festa?",
+      "Quem é mais provável de mandar 'oi, sumido(a)' ainda hoje antes de dormir?",
+      "Quem é mais provável de levar um fora épico e continuar tentando?",
+      "Quem é mais provável de desaparecer por dois dias depois de um rolê pesado?",
+      "Quem é mais provável de ter a playlist mais sugestiva na hora H?",
+      "Quem é mais provável de se envolver com ex de amigo(a)?",
+      "Quem é mais provável de ter um segredo que deixaria toda essa mesa em choque?",
+      "Quem é mais provável de sair escondido de madrugada da casa de um contatinho?",
+      "Quem é mais provável de se apaixonar por alguém que mora em outro estado?",
+      "Quem é mais provável de quebrar a cama ou algum móvel na hora H?",
+      "Quem é mais provável de mandar indireta nos stories só para uma pessoa específica ver?",
+      "Quem é mais provável de beijar alguém por pura curiosidade?",
+      "Quem é mais provável de ter um romance secreto dentro desta roda?",
+      "Quem é mais provável de recusar compromisso mas agir como se estivesse namorando?",
+      "Quem é mais provável de já ter mandado foto ousada no meio do expediente?",
+      "Quem é mais provável de fazer amizade com desconhecidos no banheiro e sumir com eles?",
+      "Quem é mais provável de ter uma lista mental de pessoas desta roda que pegaria?",
+      "Quem é mais provável de confundir o nome do contatinho na hora errada?",
+      "Quem é mais provável de se meter em um rolo com duas pessoas ao mesmo tempo?",
+      "Quem é mais provável de ser o(a) mais barulhento(a) entre quatro paredes?",
+      "Quem é mais provável de pedir Uber para outra casa às 4h da manhã?",
+      "Quem é mais provável de voltar atrás em tudo que prometeu quando beber?",
+      "Quem é mais provável de já ter recebido nudes sem pedir?",
+      "Quem é mais provável de fazer ciúme de propósito só para testar a reação?",
+      "Quem é mais provável de ter uma história de motel que nunca contou para ninguém?",
+      "Quem é mais provável de ser pego(a) no flagra pelos pais ou colegas de casa?",
+      "Quem é mais provável de se envolver com alguém proibido só pela adrenalina?",
+      "Quem é mais provável de mandar mensagem de arrependimento no domingo à noite?",
+      "Quem é mais provável de transformar uma amizade colorida em caos total?",
+      "Quem é mais provável de beijar alguém sem nem saber o nome?",
+      "Quem é mais provável de ter o histórico de pesquisa mais suspeito do grupo?",
+      "Quem é mais provável de aceitar um convite de última hora para festa privada?",
+      "Quem é mais provável de ficar com alguém hoje só para esquecer outra pessoa?",
+      "Quem é mais provável de guardar print de tudo para usar como prova depois?",
+      "Quem é mais provável de ser o(a) mais difícil de conquistar da roda?",
+      "Quem é mais provável de sair desta noite com um novo contatinho fixo?",
+      "Quem é mais provável de ter um contatinho secreto que ninguém daqui conhece?",
+      "Quem é mais provável de beijar alguém do grupo hoje antes de ir embora?",
+      "Quem é mais provável de mandar nude sem querer para grupo de família ou trabalho?",
+      "Quem é mais provável de ter o fetiche mais secreto e inusitado?",
+      "Quem é mais provável de ficar com alguém por pura vingança?",
+      "Quem é mais provável de ser o(a) mais safado(a) por mensagem e tímido(a) pessoalmente?",
+      "Quem é mais provável de transar no banheiro da festa e voltar como se nada tivesse acontecido?",
+      "Quem é mais provável de se apaixonar por quem só quer sexo?",
+      "Quem é mais provável de ter ficado com alguém daqui sem ninguém saber?",
+      "Quem é mais provável de acordar amanhã com dor de cabeça e zero noção do que aprontou?",
+      "Quem é mais provável de dar em cima de alguém comprometido(a)?",
+      "Quem é mais provável de ter uma conta fake só para stalkear ex ou crush?",
+      "Quem é mais provável de fazer a maior loucura por tesão?",
+      "Quem é mais provável de sair escondido(a) de madrugada após transar?",
+      "Quem é mais provável de ter três contatinhos ativos ao mesmo tempo?",
+      "Quem é mais provável de perder a linha na bebida e falar demais?",
+      "Quem é mais provável de topar qualquer desafio sem pensar duas vezes?",
+      "Quem é mais provável de ter um caso proibido que dura meses?",
+      "Quem é mais provável de esquecer o nome de quem ficou na noite anterior?",
+      "Quem é mais provável de mandar 'oi, sumido(a)' às 3h da manhã?",
+      "Quem é mais provável de ter a galeria mais comprometedora do celular?",
+      "Quem é mais provável de beijar alguém só por aposta?",
+      "Quem é mais provável de ser o(a) mais ciumento(a) da roda?",
+      "Quem é mais provável de já ter transado no banco de trás do carro?",
+      "Quem é mais provável de sumir no meio do rolê com alguém?",
+      "Quem é mais provável de falar besteira na hora H?",
+      "Quem é mais provável de ficar com alguém que falou mal antes?",
+      "Quem é mais provável de ter o histórico de conversas mais picante?",
+      "Quem é mais provável de aceitar um convite de motel na hora?",
+      "Quem é mais provável de ter atração por alguém desta roda agora?",
+      "Quem é mais provável de mentir dizendo que não fez algo que todo mundo sabe que fez?",
+      "Quem é mais provável de ficar com duas pessoas na mesma semana?",
+      "Quem é mais provável de fazer striptease se beber demais?",
+      "Quem é mais provável de ter um segredo que ninguém imagina?",
+      "Quem é mais provável de sair daqui direto para um encontro?",
+      "Quem é mais provável de se arrepender de uma mensagem mandada de madrugada?",
+      "Quem é mais provável de ser flagrado(a) em lugar proibido?",
+      "Quem é mais provável de ter o beijo mais disputado ou comentado?",
+      "Quem é mais provável de fugir de compromisso mas agir como namorado(a)?",
+      "Quem é mais provável de provocar alguém só para ver reação?",
+      "Quem é mais provável de já ter ficado com alguém mais velho(a) por interesse?",
+      "Quem é mais provável de mandar áudio gemendo?",
+      "Quem é mais provável de ter um crush escondido em alguém daqui?",
+      "Quem é mais provável de começar uma fofoca quente e fingir inocência?",
+      "Quem é mais provável de transar sem tirar toda a roupa por pressa?",
+      "Quem é mais provável de ter um contatinho de emergência para madrugadas?",
+      "Quem é mais provável de aceitar um ménage no impulso?",
+      "Quem é mais provável de ser o(a) mais difícil de satisfazer?",
+      "Quem é mais provável de fazer cara de paisagem quando o assunto fica pesado?",
+      "Quem é mais provável de ter um passado cheio de histórias duvidosas?",
+      "Quem é mais provável de pegar o(a) ex de alguém próximo?",
+      "Quem é mais provável de ficar com alguém só pela aparência?",
+      "Quem é mais provável de mandar foto ousada no meio do dia?",
+      "Quem é mais provável de ser o(a) mais sem filtro depois de três doses?",
+      "Quem é mais provável de ter uma noite inesquecível com alguém que acabou de conhecer?",
+      "Quem é mais provável de esconder marca no pescoço com gola ou cabelo?",
+      "Quem é mais provável de ter ciúme de ficante sem direito nenhum?",
+      "Quem é mais provável de ter o maior número de ex-contatinhos?",
+      "Quem é mais provável de se meter em rolo amoroso sem querer?",
+      "Quem é mais provável de mandar mensagem provocante estando ocupado(a)?",
+      "Quem é mais provável de ter um segredo envolvendo alguém desta roda?",
+      "Quem é mais provável de já ter transado na praia, piscina ou mato?",
+      "Quem é mais provável de ser o(a) mais ousado(a) na hora de dar em cima?",
+      "Quem é mais provável de trocar de contatinho como quem troca de roupa?",
+      "Quem é mais provável de ter um sonho erótico e contar na zoeira?",
+      "Quem é mais provável de deixar alguém na mão depois de prometer encontro?",
+      "Quem é mais provável de ficar com alguém por pura carência?",
+      "Quem é mais provável de protagonizar a história mais louca da noite?",
+      "Quem é mais provável de ter um caso escondido no trabalho ou faculdade?",
+      "Quem é mais provável de ter um segredo que faria todo mundo cair para trás?",
+      "Quem é mais provável de beijar alguém daqui por pura curiosidade?",
+      "Quem é mais provável de inventar desculpa para sumir de um encontro?",
+      "Quem é mais provável de ficar com alguém só para fazer ciúme?",
+      "Quem é mais provável de ter um contatinho que mora longe?",
+      "Quem é mais provável de ser o(a) mais comentado(a) amanhã de manhã?",
+      "Quem é mais provável de fazer algo que vai se arrepender de manhã?",
+      "Quem é mais provável de ter um fetiche ligado a lugares proibidos?",
+      "Quem é mais provável de pegar o(a) crush de alguém sem querer?",
+      "Quem é mais provável de mandar mensagem para ex estando sóbrio(a) mesmo?",
+      "Quem é mais provável de ter uma coleção de histórias picantes?",
+      "Quem é mais provável de ficar com alguém que jurava que não fazia seu tipo?",
+      "Quem é mais provável de ser o(a) mais intenso(a) no beijo?",
+      "Quem é mais provável de esconder o celular quando alguém chega perto?",
+      "Quem é mais provável de topar uma aventura sem planejar nada?",
+      "Quem é mais provável de ter uma noite que ninguém sabe como terminou?",
+      "Quem é mais provável de aprontar hoje e negar até a morte?",
+      "Quem é mais provável de mandar um 'tá disponível?' fora de hora sem pensar duas vezes?",
+      "Quem é mais provável de dar em cima do(a) parceiro(a) de alguém da roda pelas costas?",
+      "Quem é mais provável de ter um caso escondido com alguém que já namorou ou ficou com alguém daqui?",
+      "Quem é mais provável de topar uma orgia ou troca de casais sem pensar duas vezes?",
+      "Quem é mais provável de gravar um vídeo íntimo e guardar como troféu?",
+      "Quem é mais provável de transar no banheiro de um lugar cheio sabendo que tem gente do lado?",
+      "Quem é mais provável de ter um fetiche que deixaria todo mundo aqui chocado?",
+      "Quem é mais provável de mandar mensagem picante para a pessoa errada e fingir que foi o corretor?",
+      "Quem é mais provável de pegar o(a) ex de um amigo(a) próximo(a) e esconder até o fim?",
+      "Quem é mais provável de ter o histórico de conversas mais proibido e sem noção do grupo?",
+      "Quem é mais provável de se envolver com alguém casado(a) só pelo tesão e pela adrenalina?",
+      "Quem é mais provável de transar na casa dos pais ou de amigos enquanto todo mundo está perto?",
+      "Quem é mais provável de sair desta roda direto para a cama com alguém que acabou de conhecer?",
+      "Quem é mais provável de ter dois contatinhos fixos ao mesmo tempo e fazer ambos acharem que são únicos?",
+      "Quem é mais provável de já ter desejado alguém desta roda num momento totalmente proibido?",
+      "Quem é mais provável de fazer algo sujo ou proibido na cama que nunca contou a ninguém?",
+      "Quem é mais provável de usar alguém só para matar o tesão e sumir no dia seguinte?",
+      "Quem é mais provável de ter um segredo de traição guardado a sete chaves?",
+      "Quem é mais provável de topar um beijo triplo ou pegação sem filtro no meio da festa?",
+      "Quem é mais provável de ter o maior número de ficadas escondidas que ninguém daqui sabe?",
+      "Quem é mais provável de provocar alguém desta roda até o clima ficar quente de verdade?"
+    ],
+    // 100 cartas no total: 50 Verdades (30 solo + 20 dupla) + 50 Desafios (25 solo + 25 dupla)
+    verdadesSolo: [
+      "Qual foi a coisa mais ousada que você já fez na cama e nunca contou aqui?",
+      "Qual é a fantasia ou fetiche que você tem curiosidade de testar?",
+      "Qual foi a situação mais constrangedora ou engraçada que já aconteceu com você na cama?",
+      "Você já sentiu atração por alguém que, em tese, deveria ser proibido para você?",
+      "Qual segredo íntimo você nunca contou para ninguém desta roda?",
+      "Qual foi o lugar mais inusitado onde você já transou ou quase foi pego(a)?",
+      "Qual é a coisa que mais te dá tesão na hora H e pouca gente sabe?",
+      "Você já ficou com alguém desta roda ou já teve vontade real disso? Quem?",
+      "Qual foi a maior mentira que você inventou para esconder com quem estava saindo?",
+      "Qual foi a pior experiência na cama que você já teve e por quê?",
+      "Se pudesse repetir uma noite com alguém do seu passado sem consequências, quem seria?",
+      "O que faz você perder totalmente o interesse por alguém na hora H?",
+      "Qual foi a maior loucura que você já fez por desejo ou carência?",
+      "Você já ficou com duas pessoas no mesmo dia sem que nenhuma soubesse?",
+      "Qual parte do seu corpo você mais gosta que toquem ou beijem?",
+      "Qual foi o menor tempo entre conhecer alguém e ir para a cama?",
+      "Você já fingiu orgasmo ou prazer? Como foi?",
+      "Qual é o seu maior ponto fraco quando alguém tenta te seduzir?",
+      "Qual mensagem mais picante você já mandou ou recebeu recentemente?",
+      "Você já teve um sonho erótico com alguém que ninguém imaginaria?",
+      "Qual foi a vez em que você correu mais risco de ser flagrado(a) transando?",
+      "Você já se arrependeu de ter ficado com alguém logo no minuto seguinte?",
+      "Qual é a sua opinião mais sem filtro sobre sexo casual?",
+      "Você já teve interesse em alguém comprometido(a)? Chegou a acontecer algo?",
+      "Qual foi o maior mico que você já pagou tentando dar em cima de alguém?",
+      "Você toparia um relacionamento aberto ou ménage? Por quê?",
+      "Qual hábito ou mania sua na hora H você acha que mais marca as pessoas?",
+      "Qual foi a última vez que você ficou com alguém e ninguém daqui ficou sabendo?",
+      "Se tivesse que apagar uma ficada da sua história, qual seria?",
+      "Qual segredo seu, se vazasse hoje, causaria o maior caos nesta roda?",
+      "Qual foi a coisa mais ousada que você já fez para chamar atenção de alguém?",
+      "Você já teve atração física por alguém que jurava que era só amizade?",
+      "Qual foi o beijo mais inesquecível que você já deu?",
+      "Você já fingiu estar gostando de alguém só por causa de pegação?",
+      "Qual é a sua maior fantasia ainda não realizada?",
+      "Qual foi a situação mais quente que você já viveu sem chegar a transar?",
+      "Você já sentiu tesão num momento totalmente inapropriado?",
+      "Qual é a coisa mais vergonhosa que já aconteceu com você num encontro?",
+      "Você já ficou com alguém e nem se lembrava do rosto direito no dia seguinte?",
+      "Qual parte do seu corpo você acha mais provocante?",
+      "Você já mandou mensagem picante e se arrependeu antes mesmo de verem?",
+      "Qual foi o seu maior mico amoroso ou sexual?",
+      "Você já teve uma ficada escondida que ninguém daqui sabe?",
+      "O que te excita mais rápido: olhar, toque, voz ou atitude?",
+      "Você já ficou com alguém comprometido(a)? Como lidou com isso?",
+      "Qual foi a decisão mais impulsiva que você já tomou por desejo?",
+      "Você já teve um sonho quente com alguém que você nem gosta tanto assim?",
+      "Qual é a coisa que você nunca toparia fazer na cama?",
+      "Você já sentiu ciúme de alguém que não te devia nada?",
+      "Qual foi a vez em que você mais teve medo de ser descoberto(a)?",
+      "Descreva em detalhes como seria o seu encontro mais picante e sem censura.",
+      "Qual foi a sua maior loucura sexual até hoje?",
+      "Se pudesse escolher três pessoas agora para uma noite sem compromisso, quem seriam?",
+      "Qual foi a melhor transa da sua vida e onde aconteceu?",
+      "Qual é o apelido ou jeito mais ousado que já te chamaram na cama?",
+      "Qual foi a mentira mais suja ou ousada que você já contou para alguém desta roda?",
+      "Qual é a frase mais picante que você já disse ou ouviu na hora H?",
+      "Qual foi o seu último pensamento bem safado ou ousado hoje?",
+      "Qual é o seu maior defeito ou ponto fraco quando está flertando?",
+      "Qual é uma confissão íntima que ninguém aqui sabe sobre você?",
+      "Qual foi o seu maior mico na hora da pegação?",
+      "Qual segredo você nunca contou para quem está à sua esquerda?",
+      "Você já teve vontade de ficar com alguém que está comprometido(a)? Quem?",
+      "Qual é a coisa mais proibida ou arriscada que você já fez por tesão?",
+      "Você já traiu ou foi cúmplice de traição? Como foi?",
+      "Qual foi a ficada mais suja ou sem noção que você já teve?",
+      "Se tivesse que escolher alguém desta roda para uma noite quente sem compromisso, quem seria?",
+      "Você já teve fantasia com alguém da família ou do círculo de amigos de um(a) ex?",
+      "Qual foi a coisa mais ousada que você já fez escondido(a) de todo mundo?",
+      "Você já usou alguém só para transar e descartou no dia seguinte?"
+    ],
+    verdadesPair: [
+      "Entre as pessoas aqui que combinam com você, quem você daria um beijo agora? (Alvo: {alvo})",
+      "Se tivesse que escolher {alvo} para uma noite sem compromisso, você toparia? Por quê?",
+      "Você acha que {alvo} beija bem ou tem pegada?",
+      "O que mais chama sua atenção fisicamente em {alvo}?",
+      "Se vocês dois ficassem presos num quarto por uma noite, o que você acha que aconteceria com {alvo}?",
+      "De 0 a 10, qual nota você dá para a química entre você e {alvo}?",
+      "Qual seria o primeiro movimento que você faria para conquistar {alvo}?",
+      "Você já olhou para {alvo} com segundas intenções alguma vez?",
+      "Qual parte do corpo de {alvo} você acha mais atraente?",
+      "Se {alvo} te mandasse mensagem às 2h da manhã chamando para ir na casa dele(a), você iria?",
+      "O que você imagina que {alvo} faz muito bem entre quatro paredes?",
+      "Entre beijar {alvo} agora ou virar duas doses, o que você prefere?",
+      "Você acha que teria mais química com {alvo} para um romance ou para uma noite intensa?",
+      "Qual elogio sem filtro você faria para {alvo} agora?",
+      "Se ninguém da roda pudesse comentar ou julgar, você ficaria com {alvo} hoje?",
+      "Qual vibe {alvo} te passa: mais romântico(a) ou mais safado(a)?",
+      "Você já sentiu ciúme ou curiosidade sobre com quem {alvo} estava ficando?",
+      "Se vocês fizessem uma viagem a dois neste fim de semana, qual seria o clima com {alvo}?",
+      "O que você acha que deixaria {alvo} sem graça se você dissesse no ouvido?",
+      "Qual nota você daria para o estilo e o charme de {alvo} hoje?",
+      "Qual é a primeira coisa que você repararia em {alvo} se ficassem a sós?",
+      "Se {alvo} te chamasse para um drink agora, qual seria sua reação?",
+      "O que você acha que mais chama atenção em {alvo} nesta roda?",
+      "Você já imaginou como seria um beijo de {alvo}?",
+      "Se {alvo} estivesse dando em cima de você hoje, você daria abertura?",
+      "Qual é o maior charme de {alvo} na sua opinião?",
+      "Se vocês fizessem trancados num elevador por 30 minutos, o que rolaria com {alvo}?",
+      "O que você diria para {alvo} se não tivesse ninguém ouvindo?",
+      "Você acha que combina mais com {alvo} num clima romântico ou picante?",
+      "Qual é a nota de sedução que você dá para {alvo} hoje?",
+      "O que você acha que {alvo} tem de mais provocante?",
+      "Se {alvo} te mandasse um 'oi' agora, você responderia rápido ou faria charme?",
+      "Qual parte de {alvo} você acha mais bonita?",
+      "Você já teve algum pensamento ousado envolvendo {alvo}?",
+      "Se tivesse que escolher entre {alvo} e virar uma dose, o que escolheria?",
+      "Qual é a impressão mais quente que você já teve de {alvo}?",
+      "O que você acha que deixaria {alvo} corado(a) agora?",
+      "Você acha que tem pegada para conquistar {alvo}?",
+      "Se {alvo} te desafiasse agora, qual seria seu nível de coragem?",
+      "Qual é a coisa mais ousada que você perguntaria para {alvo}?",
+      "Você já reparou em algum detalhe físico de {alvo} que ninguém comenta?",
+      "Como você descreveria a vibe de {alvo} numa noite de festa?",
+      "Se {alvo} pedisse um beijo agora, você toparia?",
+      "Qual é o maior ponto forte de {alvo} na hora de flertar?",
+      "O que você acha que {alvo} faz que deixa as pessoas atraídas?",
+      "Você já teve curiosidade de saber como {alvo} beija?",
+      "Se vocês fossem para uma festa juntos, o que aconteceria com {alvo}?",
+      "Qual é a cantada mais direta que você mandaria para {alvo}?",
+      "Você acha que {alvo} é mais tímido(a) ou mais ousado(a) na intimidade?",
+      "Qual é a verdade que você nunca disse na cara de {alvo}?",
+      "O que mais te atrai fisicamente em {alvo}?",
+      "Qual elogio bem safado você faria para {alvo}?",
+      "O que você faria se ficasse sozinho(a) com {alvo} agora?",
+      "O que você achou do cheiro e da vibe de {alvo} de perto?",
+      "O que você diria para provocar {alvo} agora?",
+      "Qual elogio ousado você faria olhando nos olhos de {alvo}?",
+      "O que mais chama a sua atenção no corpo e na atitude de {alvo}?",
+      "Qual frase picante você mandaria para {alvo} numa madrugada?",
+      "Qual é a qualidade mais quente de {alvo} na sua opinião?",
+      "Você já imaginou {alvo} na cama ou num clima bem mais quente? O que passou pela sua cabeça?",
+      "Se {alvo} estivesse solteiro(a) e livre hoje, você daria em cima na cara dura?",
+      "O que você faria se {alvo} te chamasse para um motel ou quarto agora?",
+      "Você já teve ciúme de {alvo} mesmo sem ter nada sério?",
+      "Entre beijar {alvo} agora ou virar uma dose inteira, o que você faria sem pensar?"
+    ],
+    desafiosSolo: [
+      "Mostre a última conversa apimentada ou flerte que você teve (pode tampar o nome).",
+      "Deixe alguém da roda escolher uma foto recente da sua galeria para mostrar ao grupo.",
+      "Mande um áudio de 5 segundos para um contato escolhido pelo grupo dizendo: 'Tô pensando naquilo ainda...'.",
+      "Mostre suas últimas pesquisas no Instagram ou histórico recente.",
+      "Tire uma peça de roupa ou acessório (relógio, tênis, casaco ou blusa) até o fim da rodada.",
+      "Imite como você reage quando está muito a fim de alguém no rolê.",
+      "Deixe a pessoa à sua direita mandar um emoji sugestivo para o segundo contato do seu WhatsApp.",
+      "Mande um 'oi, sumido(a)' para alguém que o grupo escolher da sua lista de conversas.",
+      "Mostre quem são as três primeiras pessoas na sua lista de buscas do Instagram.",
+      "Faça uma declaração sedutora olhando para a câmera como se fosse mandar para um crush e mande para todos da roda salvarem.",
+      "Deixe o grupo ler em voz alta a última mensagem recebida no seu direct do Instagram.",
+      "Mostre a última foto que você mandou no WhatsApp.",
+      "Fique sem olhar para o celular pelos próximos 15 minutos — se olhar, bebe duas doses.",
+      "Mande um 'tá acordado(a)?' para alguém que o grupo escolher.",
+      "Simule no ar como é o seu beijo e sua pegada, deixe qualquer um gravar.",
+      "Deixe alguém da roda escrever um status ou nota curta no seu Instagram por 5 minutos.",
+      "Beba uma dose sem usar as mãos ou vire duas doses.",
+      "Faça uma dança sensual de 10 segundos no meio da roda.",
+      "Escolha alguém da roda para fazer uma pergunta sem filtro que você é obrigado(a) a responder.",
+      "Mostre a última foto tirada na câmera frontal do seu celular.",
+      "Mostre suas últimas 3 reações a stories no Instagram.",
+      "Mande um emoji de fogo para a última pessoa que falou com você.",
+      "Deixe o grupo ver a barra de pesquisa do seu YouTube ou TikTok.",
+      "Tire uma peça de roupa ou acessório até o final da rodada.",
+      "Mande um 'precisamos conversar...' para alguém que a roda escolher.",
+      "Faça uma declaração dramática e apaixonada para um objeto da sala, e depois beije ele.",
+      "Mostre a última pessoa que você stalkeou hoje.",
+      "Deixe alguém escrever um recado curto no seu bloco de notas.",
+      "Mostre a última mensagem enviada no WhatsApp (sem mostrar o nome).",
+      "Fique sem falar por 1 rodada inteira — se falar, bebe duas doses.",
+      "Escolha alguém da roda para te dar um desafio extra agora.",
+      "Mostre a última foto ou vídeo ousado que você guardou ou recebeu no celular.",
+      "Deixe alguém da roda escolher uma pessoa do seu WhatsApp para você mandar um emoji provocante.",
+      "Tire uma peça de roupa (meia, tênis, blusa ou casaco) e deixe à vista até o fim da rodada.",
+      "Deixe alguém da roda olhar a aba de conversas arquivadas ou ocultas do seu celular por 5 segundos.",
+      "Deixe a pessoa à sua frente escolher o próximo gole ou dose que você vai tomar ou vire duas doses.",
+      "Mostre a última pessoa com quem você trocou mensagem privada antes deste jogo.",
+      "Deixe alguém da roda mexer na sua galeria de fotos por 10 segundos sem bloquear a tela."
+    ],
+    desafiosPair: [
+      "Dê um beijo em {alvo}.",
+      "Dê um beijo no pescoço de {alvo}.",
+      "Faça uma massagem de 30 segundos nos ombros de {alvo}.",
+      "Dê uma mordida leve no ombro ou pescoço de {alvo}.",
+      "Sente no colo de {alvo} (ou vice-versa) até a próxima jogada.",
+      "Deixe {alvo} escolher onde você deve dar um beijo nele(a) (rosto, pescoço ou boca).",
+      "Troque de lugar e fique colado(a) com {alvo} pelas próximas duas rodadas.",
+      "Dê um selinho demorado em {alvo}.",
+      "Passe a mão pelo cabelo ou rosto de {alvo} olhando nos olhos por 10 segundos.",
+      "Dê um beijo na mão e depois no rosto bem perto da boca de {alvo}.",
+      "Fique de mãos dadas ou abraçado(a) com {alvo} até chegar a sua vez novamente.",
+      "Troque uma peça de acessório ou roupa com {alvo} até o fim do jogo.",
+      "{alvo} tem que virar um shot junto com você.",
+      "Dê três beijos seguidos no rosto ou pescoço de {alvo}.",
+      "Encoste a testa na testa de {alvo} e respirem fundo por 10 segundos sem desviar o olhar.",
+      "Deixe {alvo} fazer qualquer pergunta íntima para você responder na hora.",
+      "Faça uma cantada pesada e direta olhando nos olhos de {alvo}.",
+      "Dê um abraço apertado de 15 segundos em {alvo}.",
+      "Escolha entre dar um beijo em {alvo} ou virar uma dose dupla agora.",
+      "Dê um beijo no rosto bem perto do canto da boca de {alvo}.",
+      "Faça uma massagem rápida e sedutora nos ombros de {alvo}.",
+      "Dê um abraço apertado e demorado em {alvo}.",
+      "Deixe {alvo} escolher uma cantada para você fazer de forma sedutora para outra pessoa da roda.",
+      "Aproxime o rosto do de {alvo} por 5 segundos sem encostar.",
+      "Simule com {alvo}, sem dizer uma única palavra, como você provoca alguém que quer pegar.",
+      "Fique de mãos dadas com {alvo} até a próxima rodada.",
+      "Troque de lugar com {alvo} para a próxima rodada.",
+      "Dê um toque carinhoso no rosto ou cabelo de {alvo}.",
+      "Deixe {alvo} te fazer uma pergunta direta agora.",
+      "Dê dois beijos no rosto de {alvo} bem devagar.",
+      "Apoie a cabeça no ombro de {alvo} por 10 segundos.",
+      "Escolha entre dar um beijo em {alvo} ou tomar uma dose agora.",
+      "Faça um cumprimento bem estiloso e próximo com {alvo}.",
+      "Deixe {alvo} escolher quem bebe uma dose agora (você ou {alvo}).",
+      "Dê um beijo na testa de {alvo} bem devagar.",
+      "Fique lado a lado com {alvo} até o fim desta rodada.",
+      "Dê um beijo (ou chupão) no pescoço de {alvo} deixando bem marcado (ou quase).",
+      "Passe os dedos pelos lábios ou queixo de {alvo} olhando nos olhos por 5 segundos.",
+      "Sente bem perto ou no colo de {alvo} por 1 rodada inteira.",
+      "Dê um beijo demorado no canto da boca ou no pescoço de {alvo}.",
+      "Puxe {alvo} pela cintura ou nuca para perto por 5 segundos.",
+      "Deixe {alvo} escolher uma parte do corpo (mão, pescoço, rosto ou ombro) para você beijar.",
+      "Fique abraçado(a) ou colado(a) com {alvo} até a próxima jogada.",
+      "Dê um beijo no rosto bem próximo da boca de {alvo} sem desviar o olhar.",
+      "Fique em um lugar fechado com {alvo} por 2 minutos.",
+      "Fale algo bem picante no ouvido de {alvo}.",
+      "Morda de leve a orelha de {alvo}.",
+      "Deixe {alvo} pegar em qualquer parte do seu corpo."
+    ],
+    quemBebeTemas: {
+      "Animais": ["Foca", "Formiga", "Capivara", "Lobo", "Flamingo", "Tamanduá", "Pinguim", "Camaleão", "Gorila", "Coruja", "Tubarão", "Preguiça", "Lontra", "Gato", "Pato", "Sapo", "Panda", "Zebra"],
+      "Frutas": ["Abacaxi", "Morango", "Kiwi", "Melancia", "Uva", "Banana", "Manga", "Maracujá", "Limão", "Cereja", "Pitaya", "Caju", "Amora", "Goiaba", "Pera", "Coco", "Figo", "Caqui"],
+      "Cores": ["Vermelho", "Roxo", "Amarelo", "Verde", "Azul", "Preto", "Rosa", "Laranja", "Branco", "Dourado", "Cinza", "Vinho", "Bege", "Lilás", "Ciano", "Prata", "Marrom", "Turquesa"],
+      "Objetos": ["Torradeira", "Guardanapo", "Abajur", "Ventilador", "Travesseiro", "Espelho", "Cadeado", "Chinelo", "Caneca", "Vassoura", "Martelo", "Tesoura", "Panela", "Almofada", "Balde", "Lâmpada", "Pente", "Garfo"],
+      "Personagens": ["Batman", "Shrek", "Naruto", "Goku", "Coringa", "Barbie", "Mario", "Luigi", "Pikachu", "Bob Esponja", "Homer", "Chaves", "Kiko", "Chiquinha", "Elsa", "Woody", "Buzz", "Venom"],
+      "Comidas": ["Coxinha", "Pastel", "Pizza", "Pudim", "Brigadeiro", "Tapioca", "Sushi", "Lasanha", "Paçoca", "Pipoca", "Empada", "Churros", "Açaí", "Pão de Queijo", "Bolo", "Taco", "Kibe", "Donut"],
+      "Bebidas": ["Cerveja", "Tequila", "Vodka", "Gin", "Whisky", "Cachaça", "Vinho", "Champanhe", "Rum", "Saquê", "Chopp", "Caipirinha", "Licor", "Conhaque", "Suco", "Café", "Refri", "Água"],
+      "Lugares": ["Praia", "Motel", "Padaria", "Sauna", "Favela", "Castelo", "Deserto", "Ilha", "Caverna", "Circo", "Estádio", "Museu", "Cassino", "Floresta", "Fazenda", "Cinema", "Parque", "Bar"],
+      "Profissões": ["Bombeiro", "Dentista", "Piloto", "Padeiro", "Mágico", "Palhaço", "Juiz", "Médico", "Chef", "Pintor", "Pirata", "Ninja", "Policial", "Ator", "Cantor", "Barman", "Mecânico", "Surfista"],
+      "Superpoderes": ["Invisível", "Teleporte", "Voo", "Superforça", "Raio-X", "Telepatia", "Fogo", "Gelo", "Velocidade", "Elástico", "Imortal", "Magneto", "Sônico", "Sombra", "Veneno", "Clone", "Cura", "Trovão"],
+      "Instrumentos": ["Violão", "Bateria", "Piano", "Flauta", "Saxofone", "Trompete", "Violino", "Sanfona", "Pandeiro", "Harpa", "Guitarra", "Baixo", "Triângulo", "Tambor", "Teclado", "Gaita", "Berimbau", "Ukulele"],
+      "Esportes": ["Futebol", "Surf", "Boxe", "Tênis", "Judô", "Vôlei", "Basquete", "Skate", "Natação", "Golfe", "Xadrez", "Karatê", "Ciclismo", "Remo", "Esgrima", "Sinuca", "Boliche", "Corrida"]
+    }
+  };
+
+  // Runtime state per game
+  let deckIndices = { euNunca: [], maisProvavel: [] };
+  let euNuncaMode = 'nunca'; // 'nunca' = quem NUNCA fez bebe | 'ja' = quem JÁ fez bebe
+  let euNuncaCurrentText = '';
+  let vdQueue = [];
+  let vdCurrentPlayer = null;
+  let roletaState = { phase: 'collect', playerIdx: 0, qNum: 1, pool: [], currentItem: null };
+  let confissaoState = { phase: 'collect', list: [], blankCount: 0, idx: 0 };
+  let hotPotatoCleanup = null;
+
+  // --- COMPATIBILITY LOGIC (GENDER + ORIENTATION + RELATIONSHIP STATUS) ---
+  function isSamePerson(a, b) {
+    return a.name.trim().toLowerCase() === b.name.trim().toLowerCase();
+  }
+
+  function arePartners(personA, personB) {
+    if (personA.status !== 'casado' || personB.status !== 'casado') return false;
+    const aPartner = (personA.partner || '').trim().toLowerCase();
+    const bPartner = (personB.partner || '').trim().toLowerCase();
+    const aName = personA.name.trim().toLowerCase();
+    const bName = personB.name.trim().toLowerCase();
+    return (aPartner && aPartner === bName) || (bPartner && bPartner === aName);
+  }
+
+  function canPairWith(personA, personB) {
+    if (isSamePerson(personA, personB)) return false;
+
+    // Se algum dos dois é casado/comprometido:
+    // Só pode cair desafio/verdade com alvo entre o próprio casal cadastrado na roda!
+    if (personA.status === 'casado' || personB.status === 'casado') {
+      return arePartners(personA, personB);
+    }
+
+    const aMan = personA.gender === 'H';
+    const aWoman = personA.gender === 'M';
+    const bMan = personB.gender === 'H';
+    const bWoman = personB.gender === 'M';
+
+    // MULHER HOMO -> MULHER HOMO E MULHER BI
+    if (aWoman && personA.orientation === 'homo') {
+      return bWoman && (personB.orientation === 'homo' || personB.orientation === 'bi');
+    }
+
+    // MULHER BI -> MULHER BI, MULHER HOMO, HOMEM HETERO, HOMEM BI
+    if (aWoman && personA.orientation === 'bi') {
+      return (bWoman && (personB.orientation === 'bi' || personB.orientation === 'homo')) ||
+             (bMan && (personB.orientation === 'hetero' || personB.orientation === 'bi'));
+    }
+
+    // MULHER HETERO -> HOMEM HETERO E HOMEM BI
+    if (aWoman && personA.orientation === 'hetero') {
+      return bMan && (personB.orientation === 'hetero' || personB.orientation === 'bi');
+    }
+
+    // HOMEM HETERO -> MULHER BI E MULHER HETERO
+    if (aMan && personA.orientation === 'hetero') {
+      return bWoman && (personB.orientation === 'bi' || personB.orientation === 'hetero');
+    }
+
+    // HOMEM BI -> HOMEM BI, HOMEM HOMO, MULHER BI E MULHER HETERO
+    if (aMan && personA.orientation === 'bi') {
+      return (bMan && (personB.orientation === 'bi' || personB.orientation === 'homo')) ||
+             (bWoman && (personB.orientation === 'bi' || personB.orientation === 'hetero'));
+    }
+
+    // HOMEM HOMO -> HOMEM HOMO E HOMEM BI
+    if (aMan && personA.orientation === 'homo') {
+      return bMan && (personB.orientation === 'homo' || personB.orientation === 'bi');
+    }
+
+    return false;
+  }
+
+  function getCompatibleTargets(player, allPlayers) {
+    if (player.status === 'casado') {
+      if (!player.partner) return [];
+      return allPlayers.filter(other => !isSamePerson(player, other) && arePartners(player, other));
+    }
+    return allPlayers.filter(other => canPairWith(player, other));
+  }
+
+  // --- PLAYERS MANAGEMENT ---
+  function updatePartnerOptions() {
+    const partnerModeSelect = document.getElementById('playerPartnerModeInput');
+    if (!partnerModeSelect) return;
+    const prevValue = partnerModeSelect.value;
+    const baseOptions = [
+      '<option value="__new__">Parceiro(a): Cadastrar junto agora</option>',
+      '<option value="">Parceiro(a): Não está na roda</option>'
+    ];
+    const existingOptions = players.map(p =>
+      `<option value="${escapeHtml(p.name)}">Parceiro(a) já na roda: ${escapeHtml(p.name)}</option>`
+    );
+    partnerModeSelect.innerHTML = baseOptions.concat(existingOptions).join('');
+    if (prevValue === '__new__' || prevValue === '' || players.some(p => p.name === prevValue)) {
+      partnerModeSelect.value = prevValue;
+    } else {
+      partnerModeSelect.value = '__new__';
+    }
+    onPartnerModeChange();
+  }
+
+  function onPartnerModeChange() {
+    const statusInput = document.getElementById('playerStatusInput');
+    const partnerModeSelect = document.getElementById('playerPartnerModeInput');
+    const newPartnerFields = document.getElementById('newPartnerFields');
+    const btnAdd = document.getElementById('btnAddPlayer');
+    if (!partnerModeSelect || !newPartnerFields) return;
+
+    const isRegisteringTogether = statusInput.value === 'casado' && partnerModeSelect.value === '__new__';
+    if (isRegisteringTogether) {
+      newPartnerFields.classList.remove('hidden');
+      if (btnAdd) btnAdd.textContent = '+ Adicionar casal';
+    } else {
+      newPartnerFields.classList.add('hidden');
+      if (btnAdd) btnAdd.textContent = '+ Adicionar';
+    }
+  }
+
+  function onStatusChange() {
+    const statusInput = document.getElementById('playerStatusInput');
+    const partnerModeSelect = document.getElementById('playerPartnerModeInput');
+    const genderInput = document.getElementById('playerGenderInput');
+    const partnerGenderInput = document.getElementById('partnerGenderInput');
+    if (statusInput.value === 'casado') {
+      updatePartnerOptions();
+      partnerModeSelect.classList.remove('hidden');
+      partnerModeSelect.value = '__new__';
+      // Sugere gênero oposto por padrão apenas para facilitar, mantendo livre para alterar
+      if (partnerGenderInput) {
+        partnerGenderInput.value = genderInput.value === 'H' ? 'M' : 'H';
+      }
+      onPartnerModeChange();
+    } else {
+      partnerModeSelect.classList.add('hidden');
+      partnerModeSelect.value = '__new__';
+      onPartnerModeChange();
+    }
+  }
+
+  function formatBadge(p) {
+    const gMap = { H: 'H', M: 'M' };
+    const oMap = { hetero: 'Hétero', homo: 'Homo', bi: 'Bi/Pan' };
+    let statusLabel = 'Solteiro(a)';
+    if (p.status === 'casado') {
+      statusLabel = p.partner ? `Com ${p.partner}` : 'Comprometido(a) • fora da roda';
+    }
+    return `${gMap[p.gender]} • ${oMap[p.orientation]} • ${statusLabel}`;
+  }
+
+  let pendingGameId = null;
+
+  function renderPlayers() {
+    const container = document.getElementById('playersList');
+    const box = document.getElementById('playersBox');
+    const banner = document.getElementById('emptyPlayersBanner');
+    document.getElementById('playerCount').textContent = players.length;
+    updatePartnerOptions();
+    if (players.length === 0) {
+      box.classList.add('needs-players');
+      banner.classList.remove('hidden');
+      container.innerHTML = `<span class="empty-players-hint">⚠️ Nenhum jogador na lista ainda. Digite um nome acima e toque em <strong>+ Adicionar</strong>.</span>`;
+      return;
+    }
+    box.classList.remove('needs-players');
+    banner.classList.add('hidden');
+    container.innerHTML = players.map((p, i) => `
+      <span class="chip">
+        ${escapeHtml(p.name)} <small>(${formatBadge(p)})</small>
+        <button onclick="removePlayer(${i})">×</button>
+      </span>
+    `).join('');
+  }
+
+  function addPlayer() {
+    const nameInput = document.getElementById('playerNameInput');
+    const genderInput = document.getElementById('playerGenderInput');
+    const orientationInput = document.getElementById('playerOrientationInput');
+    const statusInput = document.getElementById('playerStatusInput');
+    const partnerModeSelect = document.getElementById('playerPartnerModeInput');
+    const partnerNameInput = document.getElementById('partnerNameInput');
+    const partnerGenderInput = document.getElementById('partnerGenderInput');
+    const partnerOrientationInput = document.getElementById('partnerOrientationInput');
+
+    const name = nameInput.value.trim();
+    if (!name) {
+      nameInput.focus();
+      return;
+    }
+
+    const status = statusInput.value;
+
+    // Caso 1: Casado/Comprometido e cadastrando o(a) parceiro(a) junto agora
+    if (status === 'casado' && partnerModeSelect.value === '__new__') {
+      const partnerName = partnerNameInput.value.trim();
+      if (!partnerName) {
+        partnerNameInput.focus();
+        return;
+      }
+      if (partnerName.toLowerCase() === name.toLowerCase()) {
+        partnerNameInput.focus();
+        return;
+      }
+
+      players.push({
+        name,
+        gender: genderInput.value,
+        orientation: orientationInput.value,
+        status: 'casado',
+        partner: partnerName
+      });
+
+      players.push({
+        name: partnerName,
+        gender: partnerGenderInput.value,
+        orientation: partnerOrientationInput.value,
+        status: 'casado',
+        partner: name
+      });
+
+      nameInput.value = '';
+      partnerNameInput.value = '';
+      renderPlayers();
+      return;
+    }
+
+    // Caso 2: Casado/Comprometido selecionando alguém já na roda ou "Não está na roda"
+    const selectedPartner = status === 'casado' ? partnerModeSelect.value.trim() : '';
+
+    if (selectedPartner) {
+      const existingPartner = players.find(p => p.name.trim().toLowerCase() === selectedPartner.toLowerCase());
+      if (existingPartner) {
+        existingPartner.status = 'casado';
+        existingPartner.partner = name;
+      }
+    }
+
+    let reciprocalPartner = selectedPartner;
+    if (!reciprocalPartner && status === 'casado') {
+      const waitingPartner = players.find(p => p.status === 'casado' && p.partner && p.partner.trim().toLowerCase() === name.toLowerCase());
+      if (waitingPartner) {
+        reciprocalPartner = waitingPartner.name;
+      }
+    }
+
+    players.push({
+      name,
+      gender: genderInput.value,
+      orientation: orientationInput.value,
+      status,
+      partner: status === 'casado' ? reciprocalPartner : ''
+    });
+
+    nameInput.value = '';
+    partnerNameInput.value = '';
+    renderPlayers();
+  }
+
+  function removePlayer(idx) {
+    const removed = players[idx];
+    players.splice(idx, 1);
+    if (removed) {
+      players.forEach(p => {
+        if (p.partner && p.partner.trim().toLowerCase() === removed.name.trim().toLowerCase()) {
+          p.partner = '';
+        }
+      });
+    }
+    renderPlayers();
+  }
+
+  function getActivePlayers() {
+    return players.length > 0 ? players : [
+      { name: 'Jogador 1', gender: 'H', orientation: 'bi', status: 'solteiro' },
+      { name: 'Jogador 2', gender: 'M', orientation: 'bi', status: 'solteiro' }
+    ];
+  }
+
+  function pickRandom(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  function shuffle(arr) {
+    const copy = [...arr];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  }
+
+  function clearActiveHandlers() {
+    if (hotPotatoCleanup) {
+      hotPotatoCleanup();
+      hotPotatoCleanup = null;
+    }
+  }
+
+  // --- NAVIGATION ---
+  function enterLobby() {
+    document.getElementById('screenWelcome').classList.add('hidden');
+    document.getElementById('appHeader').classList.remove('hidden');
+    document.getElementById('screenHome').classList.remove('hidden');
+    document.getElementById('headerTitle').textContent = '🔥 FUZUÊ 🔥';
+  }
+
+  function goHome() {
+    clearActiveHandlers();
+    currentGame = null;
+    document.getElementById('screenWelcome').classList.add('hidden');
+    document.getElementById('appHeader').classList.remove('hidden');
+    document.getElementById('screenHome').classList.remove('hidden');
+    document.getElementById('screenGame').classList.add('hidden');
+    document.getElementById('screenOnlineLobby').classList.add('hidden');
+    if (typeof fzBroadcastSoon === 'function') fzBroadcastSoon();
+    document.getElementById('btnBack').classList.add('hidden');
+    document.getElementById('btnReset').classList.add('hidden');
+    document.getElementById('headerTitle').textContent = '🔥 FUZUÊ 🔥';
+  }
+
+  const GAME_RULES = {
+    euNunca: `
+      <strong>Objetivo:</strong> Leia a frase em voz alta para a roda. A cada carta, o jogo sorteia aleatoriamente quem vai beber: às vezes quem <strong>NUNCA FEZ</strong> e às vezes quem <strong>JÁ FEZ</strong> o que está escrito!<br><br>
+      💡 <strong>Exemplo:</strong> Se aparecer <em>"Eu nunca beijei duas pessoas na mesma noite"</em> com o aviso <strong>"Quem JÁ FEZ terá que beber!"</strong>, só quem já viveu isso toma um gole.
+    `,
+    maisProvavel: `
+      <strong>Objetivo:</strong> Leia a pergunta, contem <strong>"1, 2, 3!"</strong> e todo mundo aponta ao mesmo tempo para a pessoa da roda que mais combina com a frase. A pessoa mais votada <strong>bebe!</strong><br><br>
+      💡 <strong>Exemplo:</strong> <em>"Quem é mais provável de mandar mensagem pro ex às 3h?"</em> → No 3, todos apontam juntos; quem receber mais dedos apontados toma uma dose.
+    `,
+    verdadeDesafio: `
+      <strong>Objetivo:</strong> O jogador sorteado escolhe entre responder uma <strong>Verdade</strong> sem mentir ou cumprir um <strong>Desafio</strong> (com alvos compatíveis com seu gênero, sexualidade e estado civil). Não pode trocar — se recusar, <strong>bebe!</strong><br><br>
+      💡 <strong>Exemplo:</strong> O jogador escolhe <strong>Desafio</strong> → se não quiser cumprir a tarefa sorteada, vira uma dose para passar a vez.
+    `,
+    roletaPerguntas: `
+      <strong>Objetivo:</strong> Cada pessoa escreve <strong>2 perguntas anônimas</strong> sem ninguém ver. Depois, o app sorteia uma pergunta e escolhe alguém da roda (nunca o autor) para responder na lata ou <strong>beber</strong>!<br><br>
+      💡 <strong>Exemplo:</strong> Ana escreve <em>"Quem aqui você beijaria hoje?"</em> → O app sorteia essa pergunta para <strong>Lucas</strong> responder ou beber.
+    `,
+    confissao: `
+      <strong>Objetivo:</strong> Na sua vez, conte em voz alta uma confissão ou história pessoal (pode ser <strong>verdade</strong> ou <strong>mentira</strong>). Todos da roda debatem e votam se é verdadeira ou mentirosa. Depois que todos votarem, você revela a verdade — <strong>quem errar bebe 1 shot!</strong><br><br>
+      💡 <strong>Exemplo:</strong> Você conta uma história absurda que aconteceu numa viagem → A roda aposta se é verdade ou blefe; quem errar o palpite vira <strong>1 shot</strong>.
+    `,
+    batataQuente: `
+      <strong>Objetivo:</strong> Todos os jogadores encostam <strong>1 dedo na tela</strong> ao mesmo tempo. Assim que parar de entrar dedos por 1,5 segundo, o fogo começa a pular entre os dedos por 3 segundos e explode em um só — <strong>quem ficar com o fogo bebe!</strong><br><br>
+      💡 <strong>Exemplo:</strong> 4 amigos encostam o dedo → aparecem 4 batatas 🥔 → o fogo 🔥 pula rápido e para no dedo do Pedro → <strong>Pedro bebe!</strong>
+    `,
+    quemBebe: `
+      <strong>Objetivo:</strong> Todo mundo recebe um novo nome dentro de um tema. O primeiro participante diz: <em>"Quem bebe é o(a) [novo nome de alguém]"</em>. A pessoa chamada responde na hora: <em>"[Seu novo nome] mesmo não, quem bebe é o(a) [novo nome de outra pessoa]"</em> — quem gaguejar, errar ou demorar <strong>bebe!</strong><br><br>
+      💡 <strong>Exemplo:</strong> <em>"Quem bebe é o(a) <strong>Foca</strong>."</em> → <em>"<strong>Foca</strong> mesmo não, quem bebe é o(a) <strong>Capivara</strong>!"</em>
+    `,
+    mestreMandou: `
+      <strong>Objetivo:</strong> A cada rodada, todo mundo ganha um <strong>número aleatório</strong> (de 1 até o total de jogadores) e <strong>ninguém sabe qual número é o seu</strong>! O Mestre da rodada escolhe quantos números quiser às cegas e escreve o que eles têm que fazer. Ao enviar, o app revela quem é cada número escolhido — inclusive se o próprio Mestre cair no sorteio. <strong>Quem não cumprir bebe 1 shot!</strong><br><br>
+      💡 <strong>Exemplo:</strong> O Mestre escolhe os números <strong>1 e 2</strong> e escreve: <em>"Darem um selinho"</em>. Ao enviar, aparece quem é o #1 e quem é o #2 — quem recusar vira <strong>1 shot</strong>!
+    `,
+    reiDoCopo: `
+      <strong>Objetivo:</strong> Coloquem um <strong>copo grande</strong> no centro da roda com alguma bebida. Na sua vez, puxe uma carta aleatória do baralho de 52 cartas e cumpra a regra dela.<br><br>
+      🃏 <strong>Cartas:</strong> A (todos bebem) • 2 (escolhe quem bebe) • 3 (você bebe) • 4 (último mão no chão) • 5 (último mão pro alto) • 6 (parceiro de copo) • 7 (categoria) • 8 (bebe 1 shot) • 9 (coloca vodka no copo) • 10 (coloca bebida livre no copo) • J (homens bebem) • Q (mulheres bebem) • <strong>K (muda a regra de qualquer carta no app!)</strong>
+    `,
+    paranoia: `
+      <strong>Objetivo:</strong> Cada pessoa da roda envia <strong>1 pergunta secreta</strong> para quem quiser — sem limite de perguntas por pessoa e sem obrigação de todo mundo receber. Depois que todos enviarem, cada destinatário lê sua pergunta em segredo e fala <strong>apenas a resposta em voz alta</strong>.<br><br>
+      🔨 <strong>Leilão:</strong> Ao responder, o jogador clica em <strong>Começar leilão</strong>: a pergunta some da tela e ficam apenas os botões <strong>Mostrar pergunta</strong> e <strong>Próxima pergunta</strong>. O leilão rola entre os jogadores na roda (quem respondeu também pode dar lance para esconder)!
+    `
+  };
+
+  let gameAfterRulesId = null;
+
+  function openGame(gameId) {
+    if (players.length === 0 && gameId !== 'batataQuente' && gameId !== 'bombaCategorias') {
+      pendingGameId = gameId;
+      document.getElementById('noPlayersModal').classList.remove('hidden');
+      return;
+    }
+    showHowToPlayModal(gameId);
+  }
+
+  function showHowToPlayModal(gameId) {
+    gameAfterRulesId = gameId;
+    document.getElementById('howToPlayBody').innerHTML = GAME_RULES[gameId] || '';
+    document.getElementById('howToPlayModal').classList.remove('hidden');
+  }
+
+  function closeHowToPlayModal() {
+    document.getElementById('howToPlayModal').classList.add('hidden');
+    gameAfterRulesId = null;
+  }
+
+  function confirmHowToPlay() {
+    document.getElementById('howToPlayModal').classList.add('hidden');
+    if (gameAfterRulesId) {
+      const id = gameAfterRulesId;
+      gameAfterRulesId = null;
+      launchGame(id);
+    }
+  }
+
+  function launchGame(gameId) {
+    currentGame = gameId;
+    document.getElementById('screenHome').classList.add('hidden');
+    document.getElementById('screenGame').classList.remove('hidden');
+    document.getElementById('btnBack').classList.remove('hidden');
+    document.getElementById('btnReset').classList.remove('hidden');
+    resetCurrentGame();
+  }
+
+  function closeNoPlayersModal() {
+    document.getElementById('noPlayersModal').classList.add('hidden');
+  }
+
+  function focusAddPlayer() {
+    closeNoPlayersModal();
+    const box = document.getElementById('playersBox');
+    const input = document.getElementById('playerNameInput');
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    box.classList.remove('shake');
+    void box.offsetWidth;
+    box.classList.add('shake');
+    setTimeout(() => input.focus(), 250);
+  }
+
+  function proceedWithoutPlayers() {
+    closeNoPlayersModal();
+    if (pendingGameId) {
+      const id = pendingGameId;
+      pendingGameId = null;
+      showHowToPlayModal(id);
+    }
+  }
+
+  function resetCurrentGame() {
+    clearActiveHandlers();
+    const titles = {
+      euNunca: '1. Eu Nunca',
+      maisProvavel: '2. Quem é Mais Provável?',
+      verdadeDesafio: '3. Verdade ou Desafio',
+      roletaPerguntas: '4. Roleta das Perguntas',
+      confissao: '5. Assuma',
+      batataQuente: '6. Batata Quente',
+      quemBebe: '7. Quem bebe é o...',
+      mestreMandou: '8. O Mestre Mandou',
+      reiDoCopo: '9. Rei do Copo',
+      paranoia: '10. Paranóia',
+      impostor: '11. Impostor',
+      vocePrefere: '12. Você Prefere?',
+      bombaCategorias: '13. Bomba das Categorias',
+      cincoSegundos: '14. 5 Segundos',
+      duasVerdades: '15. 2 Verdades, 1 Mentira',
+      quemSouEu: '16. Quem Sou Eu?'
+    };
+    document.getElementById('headerTitle').textContent = titles[currentGame];
+
+    if (currentGame === 'euNunca') {
+      deckIndices.euNunca = shuffle(DATA.euNunca.map((_, i) => i));
+      renderEuNunca();
+    } else if (currentGame === 'maisProvavel') {
+      deckIndices.maisProvavel = shuffle(DATA.maisProvavel.map((_, i) => i));
+      renderMaisProvavel();
+    } else if (currentGame === 'verdadeDesafio') {
+      vdQueue = shuffle([...getActivePlayers()]);
+      nextVerdadeDesafioTurn();
+    } else if (currentGame === 'roletaPerguntas') {
+      roletaState = { phase: 'collect', playerIdx: 0, qNum: 1, pool: [], currentItem: null };
+      renderRoleta();
+    } else if (currentGame === 'confissao') {
+      initAssuma();
+    } else if (currentGame === 'batataQuente') {
+      renderBatataQuente();
+    } else if (currentGame === 'quemBebe') {
+      usedQuemBebeThemes = [];
+      renderQuemBebe();
+    } else if (currentGame === 'mestreMandou') {
+      initMestreMandou();
+    } else if (currentGame === 'reiDoCopo') {
+      initReiDoCopo();
+    } else if (currentGame === 'paranoia') {
+      initParanoia();
+    } else if (currentGame === 'impostor') {
+      initImpostor();
+    } else if (currentGame === 'vocePrefere') {
+      initVocePrefere();
+    } else if (currentGame === 'bombaCategorias') {
+      initBomba();
+    } else if (currentGame === 'cincoSegundos') {
+      initCinco();
+    } else if (currentGame === 'duasVerdades') {
+      initDuasVerdades();
+    } else if (currentGame === 'quemSouEu') {
+      initQuemSou();
+    }
+  }
+
+  // --- GAME 1: EU NUNCA ---
+  function renderEuNunca() {
+    const stage = document.getElementById('screenGame');
+    if (deckIndices.euNunca.length === 0) {
+      deckIndices.euNunca = shuffle(DATA.euNunca.map((_, i) => i));
+    }
+
+    const idx = deckIndices.euNunca.pop();
+    const text = DATA.euNunca[idx];
+    const whoDrinks = Math.random() < 0.5 ? 'nunca' : 'ja';
+    const subText = whoDrinks === 'nunca'
+      ? '🍺 Quem <strong>NUNCA FEZ</strong> terá que beber!'
+      : '🍺 Quem <strong>JÁ FEZ</strong> terá que beber!';
+
+    stage.innerHTML = `
+      <div class="prompt-card">
+        <span class="prompt-tag">EU NUNCA • 18+</span>
+        <div class="prompt-text">${escapeHtml(text)}</div>
+        <div class="prompt-sub">${subText}</div>
+      </div>
+      <div class="controls">
+        <button class="btn btn-primary" onclick="renderEuNunca()">Próxima →</button>
+      </div>
+    `;
+  }
+
+  // --- GAME 2: QUEM É MAIS PROVÁVEL ---
+  function renderMaisProvavel() {
+    const stage = document.getElementById('screenGame');
+    if (deckIndices.maisProvavel.length === 0) {
+      deckIndices.maisProvavel = shuffle(DATA.maisProvavel.map((_, i) => i));
+    }
+
+    const idx = deckIndices.maisProvavel.pop();
+    const text = DATA.maisProvavel[idx];
+
+    stage.innerHTML = `
+      <div class="prompt-card">
+        <span class="prompt-tag">QUEM É MAIS PROVÁVEL?</span>
+        <div class="prompt-text">${escapeHtml(text)}</div>
+        <div class="prompt-sub">🍺 Quem for escolhido pela roda terá que beber!</div>
+      </div>
+      <div class="controls">
+        <button class="btn btn-primary" onclick="renderMaisProvavel()">Próxima →</button>
+      </div>
+    `;
+  }
+
+  // --- GAME 3: VERDADE OU DESAFIO (100 CARTAS TOTAL: 50 VERDADES + 50 DESAFIOS, SEM CONTADOR) ---
+  function nextVerdadeDesafioTurn() {
+    if (vdQueue.length === 0) {
+      vdQueue = shuffle([...getActivePlayers()]);
+    }
+    vdCurrentPlayer = vdQueue.pop();
+    renderVerdadeDesafioChoice();
+  }
+
+  function renderVerdadeDesafioChoice() {
+    const stage = document.getElementById('screenGame');
+
+    stage.innerHTML = `
+      <div class="prompt-card">
+        <span class="prompt-tag">VEZ DE RESPONDER</span>
+        <div class="highlight-player" style="font-size:1.4rem; margin-bottom:16px;">${escapeHtml(vdCurrentPlayer.name)}</div>
+        <div class="prompt-text" style="margin:0;">Escolha entre Verdade ou Desafio</div>
+      </div>
+      <div class="controls">
+        <div class="btn-row">
+          <button class="btn btn-secondary" onclick="showVD('verdade')">😇 Verdade</button>
+          <button class="btn btn-primary" onclick="showVD('desafio')">🔥 Desafio</button>
+        </div>
+        <button class="btn btn-accent" onclick="showVD(Math.random() < 0.5 ? 'verdade' : 'desafio')">🎲 Sortear para mim</button>
+      </div>
+    `;
+  }
+
+  function showVD(type) {
+    const stage = document.getElementById('screenGame');
+    const allPlayers = getActivePlayers();
+    const isMarried = vdCurrentPlayer.status === 'casado';
+    const compatibleTargets = getCompatibleTargets(vdCurrentPlayer, allPlayers);
+
+    // Para jogadores casados/comprometidos, remove cartas solo que sugiram pegar/beijar terceiros da roda
+    const marriedBlockedPattern = /(esta roda|desta roda|aqui você|pegaria|beijaria|outra pessoa da roda)/i;
+    const availableVerdadesSolo = isMarried
+      ? DATA.verdadesSolo.filter(t => !marriedBlockedPattern.test(t))
+      : DATA.verdadesSolo;
+    const availableDesafiosSolo = isMarried
+      ? DATA.desafiosSolo.filter(t => !marriedBlockedPattern.test(t))
+      : DATA.desafiosSolo;
+
+    // Para casais na roda, remove apenas a carta de desafio que manda fazer cantada para "outra pessoa da roda"
+    const availableDesafiosPair = isMarried
+      ? DATA.desafiosPair.filter(t => !/outra pessoa da roda/i.test(t))
+      : DATA.desafiosPair;
+
+    let promptText = '';
+    if (type === 'verdade') {
+      if (compatibleTargets.length > 0 && Math.random() < 0.55) {
+        const target = pickRandom(compatibleTargets);
+        promptText = pickRandom(DATA.verdadesPair).replace(/\{alvo\}/g, target.name);
+      } else {
+        promptText = pickRandom(availableVerdadesSolo);
+      }
+    } else {
+      if (compatibleTargets.length > 0 && Math.random() < 0.65) {
+        const target = pickRandom(compatibleTargets);
+        promptText = pickRandom(availableDesafiosPair).replace(/\{alvo\}/g, target.name);
+      } else {
+        promptText = pickRandom(availableDesafiosSolo);
+      }
+    }
+
+    stage.innerHTML = `
+      <div class="prompt-card">
+        <span class="prompt-tag">${type === 'verdade' ? 'VERDADE • ' : 'DESAFIO • '}${escapeHtml(vdCurrentPlayer.name.toUpperCase())}</span>
+        <div class="prompt-text">${escapeHtml(promptText)}</div>
+        <div class="prompt-sub">⚠️ Não pode trocar! Se recusar, bebe.</div>
+      </div>
+      <div class="controls">
+        <button class="btn btn-primary" onclick="nextVerdadeDesafioTurn()">Concluído / Próximo jogador →</button>
+        <button class="btn btn-secondary" onclick="nextVerdadeDesafioTurn()">🍺 Recusei e bebi (pular vez)</button>
+      </div>
+    `;
+  }
+
+  // --- GAME 4: ROLETA DAS PERGUNTAS ---
+  function renderRoleta() {
+    const stage = document.getElementById('screenGame');
+    const plist = getActivePlayers();
+
+    if (roletaState.phase === 'collect') {
+      const current = plist[roletaState.playerIdx];
+      stage.innerHTML = `
+        <div class="form-box">
+          <span class="badge-18" style="align-self:flex-start;">ETAPA 1 • ENVIO ANÔNIMO</span>
+          <h3>Passe o celular para: <span style="color:var(--accent)">${escapeHtml(current.name)}</span></h3>
+          <p style="color:var(--muted); font-size:0.9rem;">Escreva sua pergunta anônima <strong>${roletaState.qNum} de 2</strong>. Ninguém verá quem escreveu.</p>
+          <textarea id="roletaInput" rows="3" placeholder="Ex: Você já sentiu tesão por alguém que está aqui hoje?"></textarea>
+          <button class="btn btn-primary" onclick="submitRoletaQuestion()">Salvar e esconder</button>
+          ${roletaState.pool.length > 0 ? `<button class="btn btn-secondary" onclick="startRoletaDraw()">Ir para o sorteio</button>` : ''}
+        </div>
+      `;
+    } else {
+      const item = roletaState.currentItem;
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">ROLETA DAS PERGUNTAS</span>
+          ${item ? `
+            <div class="prompt-text">"${escapeHtml(item.question)}"</div>
+            <div class="highlight-player" style="font-size:1.15rem; margin-top:18px;">Quem responde: ${escapeHtml(item.target)}</div>
+            <div class="prompt-sub">🍺 Responda com sinceridade ou tome uma dose!</div>
+          ` : `
+            <div class="prompt-text">Todas as perguntas enviadas já foram sorteadas!</div>
+            <div class="prompt-sub" style="color:var(--muted); font-weight:400;">Toque abaixo para iniciar uma nova rodada.</div>
+          `}
+        </div>
+        <div class="controls">
+          ${item ? `<button class="btn btn-primary" onclick="drawNextRoleta()">🎲 Sortear próxima pergunta e alvo</button>` : `<button class="btn btn-primary" onclick="resetCurrentGame()">Nova rodada de perguntas</button>`}
+        </div>
+      `;
+    }
+  }
+
+  function submitRoletaQuestion() {
+    const input = document.getElementById('roletaInput');
+    const text = input.value.trim();
+    if (!text) return;
+
+    const plist = getActivePlayers();
+    roletaState.pool.push({ author: plist[roletaState.playerIdx].name, question: text });
+
+    if (roletaState.qNum === 1) {
+      roletaState.qNum = 2;
+    } else {
+      roletaState.qNum = 1;
+      roletaState.playerIdx++;
+    }
+
+    if (roletaState.playerIdx >= plist.length) {
+      startRoletaDraw();
+    } else {
+      renderRoleta();
+    }
+  }
+
+  function startRoletaDraw() {
+    roletaState.phase = 'draw';
+    roletaState.pool = shuffle(roletaState.pool);
+    drawNextRoleta();
+  }
+
+  function drawNextRoleta() {
+    if (roletaState.pool.length === 0) {
+      roletaState.currentItem = null;
+      renderRoleta();
+      return;
+    }
+    const qObj = roletaState.pool.pop();
+    const plist = getActivePlayers();
+    const candidates = plist.filter(p => p.name !== qObj.author);
+    const targetObj = candidates.length > 0 ? pickRandom(candidates) : pickRandom(plist);
+
+    roletaState.currentItem = { question: qObj.question, target: targetObj.name };
+    renderRoleta();
+  }
+
+  // --- GAME 5: ASSUMA ---
+  let assumaState = {
+    queue: [],
+    currentPlayer: null,
+    roundNum: 1,
+    revealedAnswer: null // null | 'verdade' | 'mentira'
+  };
+
+  function initAssuma() {
+    assumaState.queue = shuffle([...getActivePlayers()]);
+    assumaState.roundNum = 1;
+    nextAssumaTurn();
+  }
+
+  function nextAssumaTurn() {
+    if (assumaState.queue.length === 0) {
+      assumaState.queue = shuffle([...getActivePlayers()]);
+    }
+    assumaState.currentPlayer = assumaState.queue.pop();
+    assumaState.revealedAnswer = null;
+    renderAssuma();
+  }
+
+  function revealAssuma(answer) {
+    assumaState.revealedAnswer = answer;
+    renderAssuma();
+  }
+
+  function renderAssuma() {
+    const stage = document.getElementById('screenGame');
+    const player = assumaState.currentPlayer;
+
+    if (!assumaState.revealedAnswer) {
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">🎭 ASSUMA • RODADA ${assumaState.roundNum}</span>
+          <div class="highlight-player" style="font-size:1.3rem; margin-bottom:14px;">Vez de: ${escapeHtml(player.name)}</div>
+          <div class="prompt-text" style="font-size:1.45rem; margin:10px 0;">Conte uma confissão ou história sua para a roda!</div>
+          <div class="prompt-sub">🗣️ A roda vota se é <strong>VERDADE</strong> ou <strong>MENTIRA</strong>.<br>🥃 Quem errar bebe 1 shot!</div>
+        </div>
+        <div class="controls">
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="revealAssuma('verdade')">✅ Era VERDADE!</button>
+            <button class="btn btn-secondary" onclick="revealAssuma('mentira')">🤥 Era MENTIRA!</button>
+          </div>
+          <button class="btn btn-accent" onclick="assumaState.roundNum++; nextAssumaTurn()">⏭️ Pular jogador</button>
+        </div>
+      `;
+    } else {
+      const isTruth = assumaState.revealedAnswer === 'verdade';
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">🎭 VEREDITO DE ${escapeHtml(player.name.toUpperCase())}</span>
+          <div class="prompt-text" style="font-size:1.75rem; margin:12px 0; color:${isTruth ? 'var(--success)' : 'var(--primary)'};">
+            ${isTruth ? '✅ ERA VERDADE!' : '🤥 ERA MENTIRA!'}
+          </div>
+          <div class="prompt-sub" style="font-size:1.05rem;">
+            ${isTruth
+              ? '🥃 Quem disse que era <strong>MENTIRA</strong> errou e bebe <strong>1 shot</strong>!'
+              : '🥃 Quem acreditou que era <strong>VERDADE</strong> caiu no blefe e bebe <strong>1 shot</strong>!'}
+          </div>
+        </div>
+        <div class="controls">
+          <button class="btn btn-primary" onclick="assumaState.roundNum++; nextAssumaTurn()">Próximo jogador →</button>
+        </div>
+      `;
+    }
+  }
+
+  // --- GAME 6: BATATA QUENTE ---
+  function renderBatataQuente() {
+    const stage = document.getElementById('screenGame');
+
+    stage.innerHTML = `
+      <div id="touchArena" class="touch-arena">
+        <div id="touchTimerBadge" class="touch-timer-badge hidden">3.0s</div>
+        <div id="touchStatus" class="touch-status">
+          <h3>Encostem os dedos na tela!</h3>
+          <p>Cada jogador coloca 1 dedo aqui ao mesmo tempo.</p>
+        </div>
+      </div>
+    `;
+
+    const arena = document.getElementById('touchArena');
+    const statusEl = document.getElementById('touchStatus');
+    const timerBadge = document.getElementById('touchTimerBadge');
+
+    const touches = new Map();
+    let state = 'waiting';
+    let armInterval = null;
+    let burnInterval = null;
+    let burnCountdownInterval = null;
+    let currentHotId = null;
+
+    function updatePosition(puck, clientX, clientY) {
+      const rect = arena.getBoundingClientRect();
+      puck.style.left = (clientX - rect.left) + 'px';
+      puck.style.top = (clientY - rect.top) + 'px';
+    }
+
+    function clearTimers() {
+      clearInterval(armInterval);
+      clearInterval(burnInterval);
+      clearInterval(burnCountdownInterval);
+      armInterval = null;
+      burnInterval = null;
+      burnCountdownInterval = null;
+    }
+
+    function scheduleArming() {
+      clearTimers();
+      if (touches.size < 2) {
+        state = 'waiting';
+        timerBadge.classList.add('hidden');
+        statusEl.innerHTML = touches.size === 1
+          ? `<h3>1 dedo na tela...</h3><p>Aguardando mais jogadores encostarem.</p>`
+          : `<h3>Encostem os dedos na tela!</h3><p>Cada jogador coloca 1 dedo aqui ao mesmo tempo.</p>`;
+        return;
+      }
+
+      state = 'arming';
+      let armLeft = 1.5;
+      timerBadge.classList.remove('hidden');
+      timerBadge.style.background = 'rgba(255, 158, 0, 0.22)';
+      timerBadge.style.borderColor = 'rgba(255, 158, 0, 0.55)';
+      timerBadge.textContent = `Travando: ${armLeft.toFixed(1)}s`;
+      statusEl.innerHTML = `<h3>${touches.size} jogadores prontos!</h3><p>Segurem firme... travando em 1,5 segundo.</p>`;
+
+      armInterval = setInterval(() => {
+        armLeft -= 0.1;
+        if (armLeft > 0) {
+          timerBadge.textContent = `Travando: ${armLeft.toFixed(1)}s`;
+        } else {
+          clearInterval(armInterval);
+          armInterval = null;
+          startBurning();
+        }
+      }, 100);
+    }
+
+    function startBurning() {
+      if (touches.size < 2) {
+        scheduleArming();
+        return;
+      }
+      state = 'burning';
+      let burnLeft = 3.0;
+      timerBadge.classList.remove('hidden');
+      timerBadge.style.background = 'rgba(255, 46, 99, 0.28)';
+      timerBadge.style.borderColor = 'rgba(255, 46, 99, 0.75)';
+      timerBadge.textContent = `🔥 ${burnLeft.toFixed(1)}s`;
+      statusEl.innerHTML = `<h3>🔥 BATATA QUENTE!</h3><p>Não tire o dedo ainda...</p>`;
+
+      const hop = () => {
+        const ids = Array.from(touches.keys());
+        if (ids.length === 0) return;
+        touches.forEach(t => {
+          t.el.classList.remove('hot');
+          t.el.textContent = '🥔';
+        });
+        currentHotId = pickRandom(ids);
+        const chosen = touches.get(currentHotId);
+        if (chosen) {
+          chosen.el.classList.add('hot');
+          chosen.el.textContent = '🔥';
+        }
+      };
+
+      hop();
+      burnInterval = setInterval(hop, 160);
+
+      burnCountdownInterval = setInterval(() => {
+        burnLeft -= 0.1;
+        if (burnLeft > 0) {
+          timerBadge.textContent = `🔥 ${burnLeft.toFixed(1)}s`;
+        } else {
+          clearTimers();
+          state = 'finished';
+          timerBadge.textContent = '💥 0.0s';
+          const ids = Array.from(touches.keys());
+          const loserId = ids.includes(currentHotId) ? currentHotId : pickRandom(ids);
+
+          touches.forEach((t, id) => {
+            if (id === loserId) {
+              t.el.classList.remove('hot');
+              t.el.classList.add('boom');
+              t.el.textContent = '🔥';
+            } else {
+              t.el.classList.remove('hot');
+              t.el.textContent = '🥔';
+              t.el.style.opacity = '0.35';
+            }
+          });
+
+          statusEl.innerHTML = `<h3>💥 EXPLODIU!</h3><p>O fogo parou! Tirem todos os dedos da tela para resetar.</p>`;
+        }
+      }, 100);
+    }
+
+    function handleTouchStart(e) {
+      e.preventDefault();
+      if (state === 'finished') return;
+
+      for (const t of e.changedTouches) {
+        if (!touches.has(t.identifier)) {
+          const puck = document.createElement('div');
+          puck.className = 'finger-puck';
+          puck.textContent = '🥔';
+          updatePosition(puck, t.clientX, t.clientY);
+          arena.appendChild(puck);
+          touches.set(t.identifier, { el: puck });
+        }
+      }
+
+      if (state === 'waiting' || state === 'arming') {
+        scheduleArming();
+      }
+    }
+
+    function handleTouchMove(e) {
+      e.preventDefault();
+      for (const t of e.changedTouches) {
+        const item = touches.get(t.identifier);
+        if (item) {
+          updatePosition(item.el, t.clientX, t.clientY);
+        }
+      }
+    }
+
+    function handleTouchEnd(e) {
+      e.preventDefault();
+      for (const t of e.changedTouches) {
+        const item = touches.get(t.identifier);
+        if (item) {
+          item.el.remove();
+          touches.delete(t.identifier);
+        }
+      }
+
+      if (touches.size === 0) {
+        clearTimers();
+        state = 'waiting';
+        timerBadge.classList.add('hidden');
+        statusEl.innerHTML = `<h3>Encostem os dedos na tela!</h3><p>Cada jogador coloca 1 dedo aqui ao mesmo tempo.</p>`;
+        return;
+      }
+
+      if (state === 'arming') {
+        scheduleArming();
+      }
+    }
+
+    arena.addEventListener('touchstart', handleTouchStart, { passive: false });
+    arena.addEventListener('touchmove', handleTouchMove, { passive: false });
+    arena.addEventListener('touchend', handleTouchEnd, { passive: false });
+    arena.addEventListener('touchcancel', handleTouchEnd, { passive: false });
+
+    hotPotatoCleanup = () => {
+      clearTimers();
+      arena.removeEventListener('touchstart', handleTouchStart);
+      arena.removeEventListener('touchmove', handleTouchMove);
+      arena.removeEventListener('touchend', handleTouchEnd);
+      arena.removeEventListener('touchcancel', handleTouchEnd);
+    };
+  }
+
+  // --- GAME 7: QUEM BEBE É O... ---
+  let usedQuemBebeThemes = [];
+
+  function renderQuemBebe() {
+    const stage = document.getElementById('screenGame');
+    const plist = getActivePlayers();
+    const themeNames = Object.keys(DATA.quemBebeTemas);
+    let availableThemes = themeNames.filter(t => !usedQuemBebeThemes.includes(t));
+    if (availableThemes.length === 0) {
+      usedQuemBebeThemes = [];
+      availableThemes = themeNames;
+    }
+    const chosenTheme = pickRandom(availableThemes);
+    usedQuemBebeThemes.push(chosenTheme);
+
+    const pool = shuffle(DATA.quemBebeTemas[chosenTheme]);
+    const assigned = plist.map((player, idx) => ({
+      playerName: player.name,
+      newName: pool[idx % pool.length]
+    }));
+
+    const ex1 = assigned[0] ? assigned[0].newName : pool[0];
+    const ex2 = assigned[1] ? assigned[1].newName : pool[1];
+
+    const rows = assigned.map(a => `
+      <div class="assign-item">
+        <span>${escapeHtml(a.playerName)} agora é</span>
+        <strong>${escapeHtml(a.newName)}</strong>
+      </div>
+    `).join('');
+
+    stage.innerHTML = `
+      <div class="prompt-card" style="justify-content:flex-start; padding-top:58px;">
+        <span class="prompt-tag">TEMA: ${escapeHtml(chosenTheme.toUpperCase())}</span>
+        <div class="assign-list" style="margin:auto 0;">${rows}</div>
+        <div class="prompt-sub">🍺 Quem gaguejar, errar o nome ou demorar bebe!</div>
+      </div>
+      <div class="controls">
+        <button class="btn btn-primary" onclick="renderQuemBebe()">🔄 Sortear novo tema e nomes</button>
+      </div>
+    `;
+  }
+
+  // --- GAME 8: O MESTRE MANDOU ---
+  let mestreState = {
+    masterOrder: [],
+    masterIdx: 0,
+    roundNum: 1,
+    assignments: [], // [{ player, num }]
+    phase: 'master', // 'master' | 'result'
+    selectedNums: [],
+    commandText: ''
+  };
+
+  function initMestreMandou() {
+    const plist = getActivePlayers();
+    mestreState.masterOrder = shuffle([...plist]);
+    mestreState.masterIdx = 0;
+    mestreState.roundNum = 1;
+    startMestreMandouRound();
+  }
+
+  function startMestreMandouRound() {
+    const plist = getActivePlayers();
+    const nums = shuffle(plist.map((_, i) => i + 1));
+    mestreState.assignments = plist.map((p, i) => ({
+      player: p,
+      num: nums[i]
+    }));
+    mestreState.phase = 'master';
+    mestreState.selectedNums = [];
+    mestreState.commandText = '';
+    renderMestreMandou();
+  }
+
+  function nextMestreMandouRound() {
+    mestreState.masterIdx++;
+    mestreState.roundNum++;
+    if (mestreState.masterIdx >= mestreState.masterOrder.length) {
+      mestreState.masterOrder = shuffle([...getActivePlayers()]);
+      mestreState.masterIdx = 0;
+    }
+    startMestreMandouRound();
+  }
+
+  function toggleMestreNum(n) {
+    const idx = mestreState.selectedNums.indexOf(n);
+    if (idx >= 0) {
+      mestreState.selectedNums.splice(idx, 1);
+    } else {
+      mestreState.selectedNums.push(n);
+      mestreState.selectedNums.sort((a, b) => a - b);
+    }
+    const inputEl = document.getElementById('mestreCommandInput');
+    if (inputEl) mestreState.commandText = inputEl.value;
+    renderMestreMandou();
+  }
+
+  function submitMestreOrder() {
+    const inputEl = document.getElementById('mestreCommandInput');
+    const cmd = inputEl ? inputEl.value.trim() : '';
+    if (mestreState.selectedNums.length === 0) {
+      if (typeof fzToast === 'function') fzToast('Escolha pelo menos 1 número para cumprir a ordem!');
+      return;
+    }
+    if (!cmd) {
+      if (inputEl) inputEl.focus();
+      return;
+    }
+    mestreState.commandText = cmd;
+    mestreState.phase = 'result';
+    renderMestreMandou();
+  }
+
+  function formatNumsList(nums) {
+    if (nums.length === 1) return `o número ${nums[0]}`;
+    const parts = nums.map(n => `o número ${n}`);
+    const last = parts.pop();
+    return `${parts.join(', ')} e ${last}`;
+  }
+
+  function renderMestreMandou() {
+    const stage = document.getElementById('screenGame');
+    const currentMaster = mestreState.masterOrder[mestreState.masterIdx];
+
+    if (mestreState.phase === 'master') {
+      const totalNums = mestreState.assignments.length;
+      let buttonsHtml = '';
+      for (let n = 1; n <= totalNums; n++) {
+        const isSel = mestreState.selectedNums.includes(n);
+        buttonsHtml += `<button type="button" class="num-btn ${isSel ? 'selected' : ''}" onclick="toggleMestreNum(${n})">${n}</button>`;
+      }
+
+      stage.innerHTML = `
+        <div class="form-box" style="flex:1; justify-content:space-between;">
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <span class="badge-18" style="align-self:flex-start;">👑 RODADA ${mestreState.roundNum} • MESTRE: ${escapeHtml(currentMaster.name.toUpperCase())}</span>
+            <h3>Vez de: <span style="color:var(--accent);">${escapeHtml(currentMaster.name)}</span></h3>
+            <p style="color:var(--muted); font-size:0.88rem;">Cada um recebeu um número aleatório nesta rodada e <strong>ninguém sabe o seu</strong>! Escolha quantos números quiser às cegas (você também pode ser um deles) e digite a ordem:</p>
+            <div class="num-grid">${buttonsHtml}</div>
+            <textarea id="mestreCommandInput" rows="3" placeholder="Ex: darem um selinho... ou se prendam no quarto por 1 minuto...">${escapeHtml(mestreState.commandText)}</textarea>
+          </div>
+          <button class="btn btn-primary" onclick="submitMestreOrder()">📢 Enviar ordem e revelar!</button>
+        </div>
+      `;
+      return;
+    }
+
+    if (mestreState.phase === 'result') {
+      const chosenAssignments = mestreState.selectedNums
+        .map(n => mestreState.assignments.find(a => a.num === n))
+        .filter(Boolean);
+
+      const chosenNames = chosenAssignments.map(a => a.player.name);
+      let namesPhrase = '';
+      if (chosenNames.length === 1) {
+        namesPhrase = chosenNames[0];
+      } else if (chosenNames.length > 1) {
+        const copyNames = [...chosenNames];
+        const lastName = copyNames.pop();
+        namesPhrase = `${copyNames.join(', ')} e ${lastName}`;
+      }
+
+      const masterPickedSelf = chosenAssignments.some(a => isSamePerson(a.player, currentMaster));
+      const masterNoticeHtml = masterPickedSelf
+        ? `<div class="highlight-player" style="margin-top:12px;">👑 O próprio Mestre ${escapeHtml(currentMaster.name)} também caiu no sorteio!</div>`
+        : '';
+
+      stage.innerHTML = `
+        <div class="prompt-card" style="justify-content:center; padding-top:58px;">
+          <span class="prompt-tag">👑 O MESTRE ${escapeHtml(currentMaster.name.toUpperCase())} MANDOU</span>
+          <div class="prompt-text" style="font-size:1.42rem; margin:14px 0 12px;">"O Mestre mandou ${escapeHtml(namesPhrase)} ${escapeHtml(mestreState.commandText)}"</div>
+          ${masterNoticeHtml}
+          <div class="prompt-sub">🥃 Quem não quiser cumprir bebe 1 shot!</div>
+        </div>
+        <div class="controls">
+          <button class="btn btn-primary" onclick="nextMestreMandouRound()">🔄 Próxima rodada (novos números)</button>
+        </div>
+      `;
+    }
+  }
+
+  // --- GAME 9: REI DO COPO ---
+  const REI_DEFAULT_RULES = {
+    'A': 'Todo mundo da roda bebe um pouco do copo!',
+    '2': 'Você escolhe alguém da roda para beber do copo.',
+    '3': 'Você bebe do copo!',
+    '4': 'A última pessoa a botar a mão no chão bebe do copo!',
+    '5': 'A última pessoa a levantar a mão bebe do copo!',
+    '6': 'Você escolhe um parceiro de copo: sempre que você beber, ele tem que beber também!',
+    '7': 'Você escolhe uma categoria e todo mundo fala algo dela em ordem até alguém perder (ex: Frutas). Quem perder bebe!',
+    '8': 'Você bebe um shot!',
+    '9': 'Você coloca vodka no copo do centro!',
+    '10': 'Você coloca a bebida que quiser no copo do centro!',
+    'J': 'Todos os homens bebem do copo!',
+    'Q': 'Todas as mulheres bebem do copo!',
+    'K': 'Rei! Você pode mudar a regra de qualquer carta do jogo (ou manter como está).'
+  };
+
+  const REI_RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+  const REI_SUITS = [
+    { symbol: '♠', color: 'black' },
+    { symbol: '♥', color: 'red' },
+    { symbol: '♦', color: 'red' },
+    { symbol: '♣', color: 'black' }
+  ];
+
+  let reiState = {
+    deck: [],
+    rules: {},
+    customEdited: {},
+    playerOrder: [],
+    playerIdx: 0,
+    currentCard: null,
+    editingK: false
+  };
+
+  function buildReiDeck() {
+    const cards = [];
+    for (const rank of REI_RANKS) {
+      for (const suit of REI_SUITS) {
+        cards.push({ rank, suit: suit.symbol, color: suit.color });
+      }
+    }
+    return shuffle(cards);
+  }
+
+  function initReiDoCopo() {
+    reiState.deck = buildReiDeck();
+    reiState.rules = { ...REI_DEFAULT_RULES };
+    reiState.customEdited = {};
+    reiState.playerOrder = [...getActivePlayers()];
+    reiState.playerIdx = 0;
+    reiState.currentCard = null;
+    reiState.editingK = false;
+    renderReiDoCopo();
+  }
+
+  function drawReiCard() {
+    if (reiState.deck.length === 0) {
+      reiState.deck = buildReiDeck();
+    }
+    if (reiState.currentCard !== null) {
+      reiState.playerIdx = (reiState.playerIdx + 1) % reiState.playerOrder.length;
+    }
+    reiState.currentCard = reiState.deck.pop();
+    reiState.editingK = false;
+    renderReiDoCopo();
+  }
+
+  function openReiRuleEditor() {
+    reiState.editingK = true;
+    renderReiDoCopo();
+  }
+
+  function cancelReiRuleEditor() {
+    reiState.editingK = false;
+    renderReiDoCopo();
+  }
+
+  function saveReiCustomRule() {
+    const rankSel = document.getElementById('reiEditRankSelect');
+    const ruleInput = document.getElementById('reiEditRuleInput');
+    if (!rankSel || !ruleInput) return;
+    const targetRank = rankSel.value;
+    const newText = ruleInput.value.trim();
+    if (!newText) {
+      ruleInput.focus();
+      return;
+    }
+    reiState.rules[targetRank] = newText;
+    reiState.customEdited[targetRank] = true;
+    reiState.editingK = false;
+    renderReiDoCopo();
+  }
+
+  function onReiEditRankChange() {
+    const rankSel = document.getElementById('reiEditRankSelect');
+    const ruleInput = document.getElementById('reiEditRuleInput');
+    if (!rankSel || !ruleInput) return;
+    ruleInput.value = reiState.rules[rankSel.value] || '';
+  }
+
+  function renderReiDoCopo() {
+    const stage = document.getElementById('screenGame');
+    const currentPlayer = reiState.playerOrder[reiState.playerIdx];
+    const remaining = reiState.deck.length;
+
+    if (reiState.editingK) {
+      const optionsHtml = REI_RANKS.map(r =>
+        `<option value="${r}">Carta ${r} — ${escapeHtml(reiState.rules[r]).slice(0, 42)}...</option>`
+      ).join('');
+
+      stage.innerHTML = `
+        <div class="form-box" style="flex:1; justify-content:space-between;">
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <span class="badge-18" style="align-self:flex-start;">👑 PODER DO REI (K)</span>
+            <h3>Mudar regra de uma carta</h3>
+            <p style="color:var(--muted); font-size:0.88rem;">Escolha qual carta terá a regra alterada para o resto da partida:</p>
+            <select id="reiEditRankSelect" onchange="onReiEditRankChange()">
+              ${optionsHtml}
+            </select>
+            <textarea id="reiEditRuleInput" rows="4" placeholder="Digite a nova regra para essa carta...">${escapeHtml(reiState.rules['A'])}</textarea>
+          </div>
+          <div class="controls">
+            <button class="btn btn-primary" onclick="saveReiCustomRule()">✅ Salvar nova regra</button>
+            <button class="btn btn-secondary" onclick="cancelReiRuleEditor()">Cancelar</button>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    if (!reiState.currentCard) {
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">🃏 REI DO COPO • ${remaining} CARTAS</span>
+          <div class="highlight-player" style="font-size:1.25rem; margin-bottom:14px;">Vez de: ${escapeHtml(currentPlayer.name)}</div>
+          <div class="prompt-text" style="font-size:1.45rem; margin:8px 0;">Coloquem o copo grande no centro da roda e puxem a primeira carta!</div>
+          <div class="prompt-sub">🥃 Baralho completo de 52 cartas embaralhado.</div>
+        </div>
+        <div class="controls">
+          <button class="btn btn-primary" onclick="drawReiCard()">🃏 Puxar carta</button>
+        </div>
+      `;
+      return;
+    }
+
+    const card = reiState.currentCard;
+    const ruleText = reiState.rules[card.rank];
+    const isModified = !!reiState.customEdited[card.rank];
+
+    stage.innerHTML = `
+      <div class="prompt-card" style="padding-top:52px; padding-bottom:24px;">
+        <span class="prompt-tag">VEZ DE: ${escapeHtml(currentPlayer.name.toUpperCase())}</span>
+        <div class="rei-deck-pill">Restam ${remaining} carta${remaining === 1 ? '' : 's'} no baralho</div>
+
+        <div class="playing-card ${card.color}">
+          <div class="card-corner">
+            <span>${card.rank}</span>
+            <small>${card.suit}</small>
+          </div>
+          <div class="card-center-suit">${card.suit}</div>
+          <div class="card-corner bottom">
+            <span>${card.rank}</span>
+            <small>${card.suit}</small>
+          </div>
+        </div>
+
+        ${isModified ? '<span class="custom-rule-badge">👑 Regra alterada pelo Rei</span>' : ''}
+        <div class="prompt-text" style="font-size:1.3rem; margin:6px 0;">${escapeHtml(ruleText)}</div>
+      </div>
+
+      <div class="controls">
+        ${card.rank === 'K' ? `<button class="btn btn-accent" onclick="openReiRuleEditor()">👑 Mudar regra de uma carta</button>` : ''}
+        <button class="btn btn-primary" onclick="drawReiCard()">🃏 Próximo jogador • Puxar carta →</button>
+      </div>
+    `;
+  }
+
+  // --- GAME 10: PARANÓIA ---
+  let paranoiaState = {
+    roundNum: 1,
+    senders: [],
+    senderIdx: 0,
+    messages: [], // [{ from, to, question }]
+    revealQueue: [],
+    revealIdx: 0,
+    subPhase: 'send' // 'send' | 'pass_to_answerer' | 'reading' | 'auction' | 'revealed'
+  };
+
+  function initParanoia() {
+    paranoiaState.roundNum = 1;
+    startParanoiaRound();
+  }
+
+  function startParanoiaRound() {
+    const plist = getActivePlayers();
+    paranoiaState.senders = shuffle([...plist]);
+    paranoiaState.senderIdx = 0;
+    paranoiaState.messages = [];
+    paranoiaState.revealQueue = [];
+    paranoiaState.revealIdx = 0;
+    paranoiaState.subPhase = 'send';
+    renderParanoia();
+  }
+
+  function submitParanoiaQuestion() {
+    const targetSel = document.getElementById('paranoiaTargetSelect');
+    const qInput = document.getElementById('paranoiaQuestionInput');
+    if (!targetSel || !qInput) return;
+
+    const toName = targetSel.value;
+    const question = qInput.value.trim();
+    if (!toName) return;
+    if (!question) {
+      qInput.focus();
+      return;
+    }
+
+    const sender = paranoiaState.senders[paranoiaState.senderIdx];
+    paranoiaState.messages.push({
+      from: sender.name,
+      to: toName,
+      question
+    });
+
+    paranoiaState.senderIdx++;
+    if (paranoiaState.senderIdx >= paranoiaState.senders.length) {
+      paranoiaState.revealQueue = [...paranoiaState.messages];
+      paranoiaState.revealIdx = 0;
+      paranoiaState.subPhase = 'pass_to_answerer';
+    }
+    renderParanoia();
+  }
+
+  function openParanoiaSecretQuestion() {
+    paranoiaState.subPhase = 'reading';
+    renderParanoia();
+  }
+
+  function startParanoiaAuction() {
+    paranoiaState.subPhase = 'auction';
+    renderParanoia();
+  }
+
+  function showParanoiaQuestionInAuction() {
+    paranoiaState.subPhase = 'revealed';
+    renderParanoia();
+  }
+
+  function nextParanoiaReveal() {
+    paranoiaState.revealIdx++;
+    if (paranoiaState.revealIdx >= paranoiaState.revealQueue.length) {
+      paranoiaState.roundNum++;
+      startParanoiaRound();
+      return;
+    }
+    paranoiaState.subPhase = 'pass_to_answerer';
+    renderParanoia();
+  }
+
+  function renderParanoia() {
+    const stage = document.getElementById('screenGame');
+    const plist = getActivePlayers();
+
+    // FASE 1: Envio secreto (1 pergunta por pessoa da roda, sem limite de recebimento por pessoa)
+    if (paranoiaState.subPhase === 'send') {
+      const sender = paranoiaState.senders[paranoiaState.senderIdx];
+      const others = plist.filter(p => p.name.toLowerCase() !== sender.name.toLowerCase());
+      const targets = others.length > 0 ? others : plist;
+
+      const optionsHtml = targets.map(t =>
+        `<option value="${escapeHtml(t.name)}">${escapeHtml(t.name)}</option>`
+      ).join('');
+
+      stage.innerHTML = `
+        <div class="form-box" style="flex:1; justify-content:space-between;">
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <span class="badge-18" style="align-self:flex-start;">👀 RODADA ${paranoiaState.roundNum} • ENVIO ${paranoiaState.senderIdx + 1}/${paranoiaState.senders.length}</span>
+            <h3>Passe o celular para: <span style="color:var(--accent);">${escapeHtml(sender.name)}</span></h3>
+            <p style="color:var(--muted); font-size:0.88rem;">Escolha quem vai receber sua mensagem secreta e escreva a pergunta:</p>
+            <select id="paranoiaTargetSelect" aria-label="Destinatário">
+              ${optionsHtml}
+            </select>
+            <textarea id="paranoiaQuestionInput" rows="3" placeholder="Ex: Quem desta roda você jamais ficaria de jeito nenhum?"></textarea>
+          </div>
+          <button class="btn btn-primary" onclick="submitParanoiaQuestion()">🔒 Enviar pergunta secreta</button>
+        </div>
+      `;
+      return;
+    }
+
+    const currentMsg = paranoiaState.revealQueue[paranoiaState.revealIdx];
+    const progressLabel = `${paranoiaState.revealIdx + 1}/${paranoiaState.revealQueue.length}`;
+
+    // FASE 2A: Passar celular para quem recebeu a pergunta ler em segredo
+    if (paranoiaState.subPhase === 'pass_to_answerer') {
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">👀 PARANÓIA • PERGUNTA ${progressLabel}</span>
+          <div class="highlight-player" style="font-size:1.35rem; margin-bottom:14px;">Passe para: ${escapeHtml(currentMsg.to)}</div>
+          <div class="prompt-text" style="font-size:1.38rem; margin:10px 0;">Só <strong>${escapeHtml(currentMsg.to)}</strong> pode olhar a tela agora!</div>
+          <div class="prompt-sub">🤫 Leia a pergunta em segredo e fale apenas a resposta em voz alta.</div>
+        </div>
+        <div class="controls">
+          <button class="btn btn-primary" onclick="openParanoiaSecretQuestion()">👁️ Sou ${escapeHtml(currentMsg.to)} • Ver pergunta</button>
+        </div>
+      `;
+      return;
+    }
+
+    // FASE 2B: Jogador vê a pergunta em segredo, responde em voz alta e clica em "Começar leilão"
+    if (paranoiaState.subPhase === 'reading') {
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">🤫 SÓ ${escapeHtml(currentMsg.to.toUpperCase())} VÊ</span>
+          <div class="prompt-text" style="font-size:1.45rem; margin:12px 0;">"${escapeHtml(currentMsg.question)}"</div>
+          <div class="prompt-sub">🗣️ Fale <strong>apenas a resposta</strong> em voz alta e depois inicie o leilão!</div>
+        </div>
+        <div class="controls">
+          <button class="btn btn-primary" onclick="startParanoiaAuction()">🔨 Começar leilão</button>
+        </div>
+      `;
+      return;
+    }
+
+    // FASE 2C: Leilão em andamento (pergunta oculta, apenas 2 botões)
+    if (paranoiaState.subPhase === 'auction') {
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">🔨 LEILÃO • ${progressLabel}</span>
+          <div class="prompt-text" style="font-size:1.45rem; margin:12px 0;">Pergunta oculta • Leilão na roda!</div>
+          <div class="prompt-sub">Quem responder também pode dar lance para esconder.</div>
+        </div>
+        <div class="controls">
+          <button class="btn btn-primary" onclick="showParanoiaQuestionInAuction()">Mostrar pergunta</button>
+          <button class="btn btn-secondary" onclick="nextParanoiaReveal()">Próxima pergunta</button>
+        </div>
+      `;
+      return;
+    }
+
+    // FASE 2D: Pergunta revelada após clique em "Mostrar pergunta"
+    if (paranoiaState.subPhase === 'revealed') {
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">🔓 PERGUNTA REVELADA • ${progressLabel}</span>
+          <div class="prompt-text" style="font-size:1.42rem; margin:12px 0;">"${escapeHtml(currentMsg.question)}"</div>
+          <div class="prompt-sub">Para <strong>${escapeHtml(currentMsg.to)}</strong></div>
+        </div>
+        <div class="controls">
+          <button class="btn btn-secondary" onclick="startParanoiaAuction()">Esconder pergunta</button>
+          <button class="btn btn-primary" onclick="nextParanoiaReveal()">Próxima pergunta</button>
+        </div>
+      `;
+    }
+  }
+
+  // Init
+  renderPlayers();
+</script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+  /* ============================================================
+     FUZUÊ — camada adicionada: MODO ONLINE (PeerJS/WebRTC) +
+     6 JOGOS NOVOS, no mesmo estilo e estrutura do app original.
+     O anfitrião é a fonte da verdade: ele transmite a lista de
+     jogadores (com o cadastro de cada um), a tela atual e o HTML
+     público do palco. Segredos (Impostor / Quem Sou Eu) viajam
+     num campo privado, montado por conexão: cada celular só
+     recebe o segredo do seu próprio cadastro.
+     ============================================================ */
+
+  /* ---------- regras dos jogos novos (mesmo modal do original) ---------- */
+  GAME_RULES.impostor = `
+      <strong>Objetivo:</strong> Todo mundo recebe a <strong>mesma palavra secreta</strong> — menos uma pessoa, o <strong>Impostor</strong>, que não recebe palavra nenhuma. Cada um fala uma dica da palavra sem entregar demais. No fim, a roda vota em quem é o impostor.<br><br>
+      💡 <strong>Se a roda acertar:</strong> o impostor bebe 2 goles. <strong>Se errar:</strong> todo mundo bebe 1 gole, menos o impostor!<br><br>
+      📱 <strong>Online:</strong> a palavra (ou o IMPOSTOR) aparece só no celular de cada jogador, pelo cadastro.
+    `;
+  GAME_RULES.vocePrefere = `
+      <strong>Objetivo:</strong> Duas opções impossíveis aparecem na tela. Cada jogador escolhe a sua — no local, tocando na opção; no online, votando no próprio celular. Quando a roda terminar, a <strong>minoria bebe!</strong><br><br>
+      💡 <strong>Exemplo:</strong> <em>"Você prefere: só falar sussurrando pra sempre ou só falar gritando pra sempre?"</em> → quem ficou no lado menor vira um gole.
+    `;
+  GAME_RULES.bombaCategorias = `
+      <strong>Objetivo:</strong> Uma <strong>categoria</strong> aparece e o timer escondido começa (entre 20 e 60 segundos). Quem está com o celular fala <strong>uma palavra da categoria</strong> e passa o aparelho pra próxima pessoa. Quando o tempo acabar, a bomba explode na mão de quem estiver com ela — <strong>essa pessoa bebe!</strong><br><br>
+      💡 <strong>Exemplo:</strong> Categoria <em>"Frutas"</em> → "maçã!" passa, "uva!" passa, "melancia!" passa… 💥 explodiu? Bebe!
+    `;
+  GAME_RULES.cincoSegundos = `
+      <strong>Objetivo:</strong> Na sua vez, o app mostra um desafio do tipo <em>"Cite 3 coisas…"</em> e você tem só <strong>5 segundos</strong> pra falar as três em voz alta. Travou, repetiu ou o tempo acabou? <strong>Bebe!</strong><br><br>
+      💡 A roda é o juiz: falou as 3 a tempo, tá livre; enrolou, vira o gole.
+    `;
+  GAME_RULES.duasVerdades = `
+      <strong>Objetivo:</strong> O jogador da vez conta <strong>três afirmações</strong> sobre si: duas verdades e uma mentira (o app dá uma ideia de tema). Antes, ele marca em segredo qual número é a mentira. A roda vota tentando descobrir — <strong>quem votar errado bebe</strong>; se a roda inteira acertar, quem contou é que bebe!<br><br>
+      💡 Capricha no blefe: mentira boa é a que parece verdade.
+    `;
+  GAME_RULES.quemSouEu = `
+      <strong>Objetivo:</strong> Cada jogador recebe um <strong>personagem secreto</strong> que todo mundo vê — menos ele mesmo. Na sua vez, faça perguntas de <strong>sim ou não</strong> pra roda ("Eu sou uma pessoa real?") até achar que sabe quem você é. Tentou adivinhar e errou, ou desistiu? <strong>Bebe!</strong><br><br>
+      📱 <strong>Online:</strong> o seu personagem nunca aparece na sua tela — só na dos outros.
+    `;
+
+  /* ---------- decks dos jogos novos ---------- */
+  const FZ_DATA = {
+    impostor: [['Comida','Pizza'],['Comida','Sushi'],['Lugar','Praia'],['Lugar','Shopping'],['Objeto','Guarda-chuva'],['Objeto','Espelho'],['Animal','Cachorro'],['Animal','Gato'],['Profissão','Dentista'],['Profissão','DJ'],['Transporte','Ônibus'],['Transporte','Avião'],['Esporte','Futebol'],['Esporte','Surfe'],['Festa','Aniversário'],['Festa','Carnaval']],
+    prefere: [['Só falar sussurrando pra sempre','Só falar gritando pra sempre'],['Morar sem internet por 1 mês','Morar sem ar-condicionado por 1 mês'],['Ter Wi-Fi lento pra sempre','Ter a bateria sempre em 5%'],['Comer pizza todo dia','Nunca mais comer pizza'],['Chegar 1h atrasado em tudo','Chegar 2h adiantado em tudo'],['Ouvir a mesma música pra sempre','Nunca poder repetir uma música'],['Ser famoso e sem dinheiro','Ser rico e totalmente anônimo'],['Saber a data da sua morte','Saber a causa da sua morte'],['Perder todas as fotos do celular','Perder todos os contatos do celular'],['Falar todos os pensamentos em voz alta','Nunca mais falar nada']],
+    categorias: ['Marcas de carro','Frutas','Capitais do Brasil','Filmes famosos','Times de futebol','Sabores de pizza','Animais que voam','Coisas que tem na praia','Cantores brasileiros','Coisas vermelhas','Profissões','Países da Europa','Doces','Aplicativos de celular','Esportes','Coisas que cabem no bolso'],
+    cinco: ['Cite 3 coisas que você leva pra praia','Cite 3 desculpas pra chegar atrasado','Cite 3 coisas que tem numa pastelaria','Cite 3 músicas pra cantar no chuveiro','Cite 3 coisas que você faz antes de dormir','Cite 3 comidas de festa junina','Cite 3 coisas que assustam no escuro','Cite 3 lugares pra viajar no Brasil','Cite 3 coisas que você perde sempre','Cite 3 coisas que tem no seu quarto agora','Cite 3 superpoderes inúteis','Cite 3 motivos pra rir na hora errada'],
+    verdadesIdeias: ['Um talento escondido seu','Uma comida que você odeia (ou ama escondido)','Um lugar inusitado onde você já dormiu','Um medo bobo que você tem','Uma coisa que você já quebrou e escondeu','Um apelido antigo seu','Uma mania estranha sua','Um sonho que você já teve mais de uma vez'],
+    quemSou: ['Beyoncé','Neymar','Anitta','Albert Einstein','Homem-Aranha','Shrek','Barbie','Pelé','Batman','Taylor Swift','Um Minion','Cristiano Ronaldo','Xuxa','Bob Esponja','Ivete Sangalo','Luísa Sonza']
+  };
+  let fzUsed = {};
+  function fzPick(arr, key) {
+    if (!fzUsed[key] || fzUsed[key].length >= arr.length) fzUsed[key] = shuffle(arr.map((_, i) => i));
+    return arr[fzUsed[key].pop()];
+  }
+  function fzToast(msg) {
+    let t = document.getElementById('fzToast');
+    if (!t) { t = document.createElement('div'); t.id = 'fzToast'; t.className = 'fz-toast hidden'; document.body.appendChild(t); }
+    t.textContent = msg; t.classList.remove('hidden');
+    clearTimeout(t._h); t._h = setTimeout(() => t.classList.add('hidden'), 2800);
+  }
+
+  /* ============================================================
+     MODO ONLINE
+     ============================================================ */
+  let fzMode = 'local';
+  let fzIsHost = false;
+  let fzMe = '';
+  let fzRoomCode = '';
+  let fzPeer = null;
+  let fzConns = {};       // anfitrião: nome -> conexão
+  let fzHostConn = null;  // convidado: conexão com o anfitrião
+  let fzPriv = null;      // segredo privado recebido (só do meu cadastro)
+  let fzGuestVote = null;
+  const FZ_PREFIX = 'fuzue-party-';
+
+  function toggleOnlinePanel() { document.getElementById('onlinePanel').classList.toggle('hidden'); }
+  function showOnlineForm(which) {
+    document.getElementById('onlineCreateForm').classList.toggle('hidden', which !== 'create');
+    document.getElementById('onlineJoinForm').classList.toggle('hidden', which !== 'join');
+  }
+  function onOnlineStatusChange(prefix) {
+    const st = document.getElementById(prefix + 'Status').value;
+    document.getElementById(prefix + 'Partner').classList.toggle('hidden', st !== 'casado');
+  }
+  function enterLobbyLocal() {
+    fzMode = 'local';
+    document.getElementById('onlineBar').classList.add('hidden');
+    enterLobby();
+  }
+  function fzGenCode() {
+    const c = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let s = '';
+    for (let i = 0; i < 4; i++) s += c[Math.floor(Math.random() * c.length)];
+    return s;
+  }
+  function fzReadProfile(prefix) {
+    const name = document.getElementById(prefix + 'Name').value.trim().slice(0, 18);
+    if (!name) { fzToast('Coloca seu nome pra entrar 🙂'); document.getElementById(prefix + 'Name').focus(); return null; }
+    const status = document.getElementById(prefix + 'Status').value;
+    return {
+      name,
+      gender: document.getElementById(prefix + 'Gender').value,
+      orientation: document.getElementById(prefix + 'Orientation').value,
+      status,
+      partner: status === 'casado' ? document.getElementById(prefix + 'Partner').value.trim().slice(0, 18) : ''
+    };
+  }
+  function fzShowLobby(text) {
+    document.getElementById('screenWelcome').classList.add('hidden');
+    document.getElementById('screenHome').classList.add('hidden');
+    document.getElementById('screenGame').classList.add('hidden');
+    document.getElementById('appHeader').classList.remove('hidden');
+    document.getElementById('screenOnlineLobby').classList.remove('hidden');
+    document.getElementById('headerTitle').textContent = '🔥 FUZUÊ 🔥';
+    document.getElementById('roomCodeBig').textContent = fzRoomCode;
+    document.getElementById('lobbyConnText').textContent = text;
+    document.getElementById('lobbyHostControls').classList.toggle('hidden', !fzIsHost);
+    document.getElementById('lobbyGuestWait').classList.toggle('hidden', fzIsHost);
+    fzRenderLobbyPlayers();
+  }
+  function fzRenderLobbyPlayers() {
+    const el = document.getElementById('lobbyPlayers');
+    document.getElementById('lobbyCount').textContent = players.length;
+    el.innerHTML = players.map(p => {
+      const host = p.name === fzMe && fzIsHost ? ' 👑' : '';
+      const me = p.name === fzMe ? ' (você)' : '';
+      return `<span class="chip">${escapeHtml(p.name)}${host}${me}<small>${escapeHtml(formatBadge(p))}</small></span>`;
+    }).join('') || '<span class="chip">Só você por enquanto…</span>';
+    const btn = document.getElementById('btnStartOnline');
+    if (btn) btn.disabled = players.length < 3;
+  }
+  function fzCreateRoom() {
+    if (typeof Peer === 'undefined') { fzToast('A conexão online não carregou — confere sua internet e tenta de novo.'); return; }
+    const profile = fzReadProfile('on'); if (!profile) return;
+    fzMode = 'online'; fzIsHost = true; fzMe = profile.name; fzRoomCode = fzGenCode();
+    players = [profile]; fzPriv = null;
+    fzShowLobby('Abrindo a sala ' + fzRoomCode + '…');
+    try { fzPeer = new Peer(FZ_PREFIX + fzRoomCode.toLowerCase()); }
+    catch (e) { document.getElementById('lobbyConnText').textContent = 'Não deu pra abrir a sala. Tenta de novo.'; return; }
+    fzPeer.on('open', () => {
+      document.getElementById('lobbyConnText').textContent = 'Sala aberta! Você é o anfitrião 👑 — manda o código pra galera entrar.';
+      fzRenderLobbyPlayers();
+      fzToast('🎉 Sala ' + fzRoomCode + ' criada!');
+    });
+    fzPeer.on('connection', conn => fzSetupHostConn(conn));
+    fzPeer.on('error', err => {
+      if (err && err.type === 'unavailable-id') {
+        fzRoomCode = fzGenCode();
+        document.getElementById('roomCodeBig').textContent = fzRoomCode;
+        try { fzPeer.destroy(); } catch (e) {}
+        fzPeer = new Peer(FZ_PREFIX + fzRoomCode.toLowerCase());
+        fzPeer.on('open', () => { document.getElementById('lobbyConnText').textContent = 'Sala aberta com código novo: ' + fzRoomCode; fzRenderLobbyPlayers(); });
+        fzPeer.on('connection', conn => fzSetupHostConn(conn));
+      } else {
+        document.getElementById('lobbyConnText').textContent = 'Problema na conexão da sala. A galera pode precisar entrar de novo.';
+      }
+    });
+  }
+  function fzSetupHostConn(conn) {
+    conn.on('open', () => {
+      conn.on('data', msg => {
+        if (!msg || !msg.type) return;
+        if (msg.type === 'join') {
+          const prof = msg.profile; if (!prof || !prof.name) return;
+          const name = String(prof.name).trim().slice(0, 18);
+          if (players.some(p => p.name.toLowerCase() === name.toLowerCase())) {
+            try { conn.send({ type: 'error', message: 'Já tem alguém com esse nome na sala. Troca o nome e tenta de novo!' }); } catch (e) {}
+            return;
+          }
+          conn._fzName = name; fzConns[name] = conn;
+          players.push({ name, gender: prof.gender || 'H', orientation: prof.orientation || 'bi', status: prof.status || 'solteiro', partner: prof.partner || '' });
+          fzToast('👋 ' + name + ' entrou na sala!');
+          fzRenderLobbyPlayers(); renderPlayers(); fzBroadcast();
+        } else if (msg.type === 'action') {
+          fzHandleGuestAction(conn._fzName, msg);
+        }
+      });
+      conn.on('close', () => {
+        const nm = conn._fzName; if (!nm) return;
+        delete fzConns[nm];
+        players = players.filter(p => p.name !== nm);
+        fzToast('👋 ' + nm + ' saiu da sala.');
+        fzRenderLobbyPlayers(); renderPlayers(); fzBroadcast();
+      });
+    });
+  }
+  function fzJoinRoom() {
+    if (typeof Peer === 'undefined') { fzToast('A conexão online não carregou — confere sua internet e tenta de novo.'); return; }
+    const profile = fzReadProfile('jn'); if (!profile) return;
+    const code = document.getElementById('jnCode').value.trim().toUpperCase();
+    if (code.length < 4) { fzToast('Confere o código da sala — ele tem 4 caracteres.'); return; }
+    fzMode = 'online'; fzIsHost = false; fzMe = profile.name; fzRoomCode = code; fzPriv = null; fzGuestVote = null;
+    players = [profile];
+    fzShowLobby('Procurando a sala ' + code + '…');
+    try { fzPeer = new Peer(); } catch (e) { document.getElementById('lobbyConnText').textContent = 'Não deu pra conectar. Tenta de novo.'; return; }
+    let joined = false;
+    fzPeer.on('open', () => {
+      const conn = fzPeer.connect(FZ_PREFIX + code.toLowerCase(), { reliable: true });
+      fzHostConn = conn;
+      conn.on('open', () => { joined = true; conn.send({ type: 'join', profile }); });
+      conn.on('data', msg => { if (msg) fzHandleSync(msg); });
+      conn.on('close', () => { document.getElementById('lobbyConnText').textContent = 'O anfitrião encerrou a sala ou a conexão caiu.'; fzToast('📴 Conexão com a sala encerrada.'); });
+      setTimeout(() => { if (!joined) document.getElementById('lobbyConnText').textContent = 'Sala ' + code + ' não encontrada. Confere o código com o anfitrião — e se ele deixou a página da sala aberta.'; }, 9000);
+    });
+    fzPeer.on('error', err => {
+      document.getElementById('lobbyConnText').textContent = (err && err.type === 'peer-unavailable')
+        ? 'Sala ' + code + ' não encontrada. Confere o código com o anfitrião.'
+        : 'Problema na conexão. Tenta entrar de novo.';
+    });
+  }
+  function fzCopyCode() {
+    const txt = 'Bora de Fuzuê! 🎉 Entra na minha sala com o código: ' + fzRoomCode;
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => fzToast('📋 Convite copiado — cola no grupo da galera!'));
+    else fzToast('Código da sala: ' + fzRoomCode);
+  }
+  function fzStartOnline() {
+    if (players.length < 3) { fzToast('Chama pelo menos 3 pessoas pra roda ficar boa!'); return; }
+    document.getElementById('screenOnlineLobby').classList.add('hidden');
+    const bar = document.getElementById('onlineBar');
+    bar.classList.remove('hidden', 'local');
+    bar.innerHTML = '🌐 <strong>Modo online</strong> · Sala <strong>' + escapeHtml(fzRoomCode) + '</strong> · Você é <strong>' + escapeHtml(fzMe) + '</strong> 👑 anfitrião — quem escolhe os jogos é você, e cada carta secreta vai só pro celular do dono.';
+    enterLobby();
+    fzBroadcast();
+  }
+  function fzCurrentView() {
+    if (!document.getElementById('screenGame').classList.contains('hidden')) return 'game';
+    if (!document.getElementById('screenHome').classList.contains('hidden')) return 'home';
+    if (!document.getElementById('screenOnlineLobby').classList.contains('hidden')) return 'lobby';
+    return 'welcome';
+  }
+  function fzPrivateFor(name) {
+    // Segredos montados POR JOGADOR: o pacote dos outros nunca sai do anfitrião.
+    if (currentGame === 'impostor' && impState.phase !== 'vote' && impState.phase !== 'result') {
+      const idx = players.findIndex(p => p.name === name);
+      if (idx === -1) return null;
+      return { game: 'impostor', secret: idx === impState.impostorIdx ? 'IMPOSTOR' : impState.word, category: impState.category };
+    }
+    if (currentGame === 'quemSouEu') {
+      const mine = qsState.assign[name];
+      if (!mine) return null;
+      const others = {};
+      Object.keys(qsState.assign).forEach(n => { if (n !== name) others[n] = qsState.assign[n]; });
+      return { game: 'quemSouEu', others };
+    }
+    if (currentGame === 'vocePrefere' && vpState.phase === 'vote') return { game: 'vocePrefere', a: vpState.a, b: vpState.b };
+    return null;
+  }
+  function fzBroadcast() {
+    if (fzMode !== 'online' || !fzIsHost) return;
+    const view = fzCurrentView();
+    const stageHTML = view === 'game' ? document.getElementById('screenGame').innerHTML : '';
+    const title = document.getElementById('headerTitle').textContent;
+    Object.keys(fzConns).forEach(nm => {
+      const conn = fzConns[nm]; if (!conn || !conn.open) return;
+      try { conn.send({ type: 'sync', players, view, gameId: currentGame, stageHTML, title, priv: fzPrivateFor(nm) }); } catch (e) {}
+    });
+  }
+  let fzBcTimer = null;
+  function fzBroadcastSoon() { clearTimeout(fzBcTimer); fzBcTimer = setTimeout(fzBroadcast, 250); }
+  function fzHandleSync(msg) {
+    if (msg.type === 'error') { fzToast('⚠️ ' + msg.message); document.getElementById('lobbyConnText').textContent = msg.message; return; }
+    if (msg.type !== 'sync') return;
+    players = msg.players || players;
+    fzPriv = msg.priv || null;
+    renderPlayers();
+    if (msg.view === 'lobby') { fzShowLobby('Conectado à sala ' + fzRoomCode + ' ✅ Esperando o anfitrião começar…'); return; }
+    document.getElementById('screenOnlineLobby').classList.add('hidden');
+    document.getElementById('screenWelcome').classList.add('hidden');
+    document.getElementById('appHeader').classList.remove('hidden');
+    const bar = document.getElementById('onlineBar');
+    bar.classList.remove('hidden', 'local');
+    bar.innerHTML = '🌐 <strong>Modo online</strong> · Sala <strong>' + escapeHtml(fzRoomCode) + '</strong> · Você é <strong>' + escapeHtml(fzMe) + '</strong> — suas cartas secretas chegam só aqui, no seu celular.';
+    if (msg.view === 'home') {
+      document.getElementById('screenGame').classList.add('hidden');
+      document.getElementById('screenHome').classList.remove('hidden');
+      document.getElementById('btnBack').classList.add('hidden');
+      document.getElementById('btnReset').classList.add('hidden');
+      document.getElementById('headerTitle').textContent = '🔥 FUZUÊ 🔥';
+    } else if (msg.view === 'game') {
+      document.getElementById('screenHome').classList.add('hidden');
+      document.getElementById('screenGame').classList.remove('hidden');
+      document.getElementById('btnBack').classList.remove('hidden');
+      document.getElementById('btnReset').classList.add('hidden');
+      document.getElementById('headerTitle').textContent = msg.title || '🔥 FUZUÊ 🔥';
+      currentGame = msg.gameId;
+      fzRenderGuestStage(msg);
+    }
+  }
+  function fzRenderGuestStage(msg) {
+    const stage = document.getElementById('screenGame');
+    let privHTML = '';
+    if (fzPriv && fzPriv.game === 'impostor') {
+      privHTML = `<div class="private-card"><span class="prompt-tag">🔒 SÓ VOCÊ VÊ ISTO</span>
+        <div class="secret-word">${fzPriv.secret === 'IMPOSTOR' ? '🕵️ VOCÊ É O IMPOSTOR!' : escapeHtml(fzPriv.secret)}</div>
+        <p style="color:var(--muted); font-size:0.88rem; line-height:1.45">${fzPriv.secret === 'IMPOSTOR' ? 'Você não recebeu a palavra. Escute as dicas dos outros, disfarce e não seja descoberto!' : 'Categoria: ' + escapeHtml(fzPriv.category) + ' · Dê uma dica sem entregar a palavra!'}</p></div>`;
+    } else if (fzPriv && fzPriv.game === 'quemSouEu') {
+      const list = Object.keys(fzPriv.others).map(n => `<div style="margin:6px 0"><strong>${escapeHtml(n)}</strong> é <strong>${escapeHtml(fzPriv.others[n])}</strong></div>`).join('');
+      privHTML = `<div class="private-card"><span class="prompt-tag">🔒 PERSONAGENS DOS OUTROS (o seu continua secreto!)</span><div style="margin-top:10px">${list}</div></div>`;
+    } else if (fzPriv && fzPriv.game === 'vocePrefere') {
+      const picked = fzGuestVote;
+      privHTML = `<div class="private-card"><span class="prompt-tag">🗳️ SEU VOTO (só no seu celular)</span>
+        <div class="vote-grid">
+          <button class="vote-btn ${picked === 'A' ? 'picked' : ''}" onclick="fzGuestVotePrefere('A')">${escapeHtml(fzPriv.a)}</button>
+          <button class="vote-btn ${picked === 'B' ? 'picked' : ''}" onclick="fzGuestVotePrefere('B')">${escapeHtml(fzPriv.b)}</button>
+        </div>
+        <p style="color:var(--muted); font-size:0.85rem; margin-top:10px">${picked ? 'Voto registrado! Esperando a roda terminar…' : 'Escolha uma opção — a minoria bebe!'}</p></div>`;
+    }
+    stage.innerHTML = privHTML + `<div class="mirrored-note">📡 Tela espelhada do anfitrião — ele comanda a rodada e tudo se atualiza aqui sozinho.</div>` + msg.stageHTML;
+  }
+  function fzGuestVotePrefere(side) {
+    fzGuestVote = side;
+    if (fzHostConn && fzHostConn.open) { try { fzHostConn.send({ type: 'action', action: 'prefereVote', side }); } catch (e) {} }
+    fzToast('🗳️ Voto registrado!');
+  }
+  function fzHandleGuestAction(name, msg) {
+    if (!name || !msg) return;
+    if (msg.action === 'prefereVote' && currentGame === 'vocePrefere' && vpState.phase === 'vote') {
+      vpState.votes[name] = msg.side;
+      renderVocePrefere();
+      fzBroadcastSoon();
+    }
+  }
+  // Espelha automaticamente qualquer mudança de palco do anfitrião (vale pros 10 jogos originais também)
+  window.addEventListener('load', () => {
+    const stage = document.getElementById('screenGame');
+    if (stage && typeof MutationObserver !== 'undefined') {
+      new MutationObserver(() => fzBroadcastSoon()).observe(stage, { childList: true, subtree: true, characterData: true });
+    }
+    // Convidado online não abre jogo por conta própria: quem escolhe é o anfitrião e a tela abre sozinha aqui.
+    const grid = document.querySelector('.games-grid');
+    if (grid) grid.addEventListener('click', e => {
+      if (fzMode === 'online' && !fzIsHost) {
+        e.preventDefault(); e.stopPropagation();
+        fzToast('🎛️ No online, quem escolhe o jogo é o anfitrião — já já abre aí no seu celular!');
+      }
+    }, true);
+  });
+
+  /* ============================================================
+     JOGO NOVO 11: IMPOSTOR
+     ============================================================ */
+  let impState = { word: '', category: '', impostorIdx: 0, phase: 'pass', idx: 0, votes: {}, myVote: null };
+  function initImpostor() {
+    const pair = fzPick(FZ_DATA.impostor, 'imp');
+    const plist = getActivePlayers();
+    impState = { word: pair[1], category: pair[0], impostorIdx: Math.floor(Math.random() * plist.length), phase: 'pass', idx: 0, votes: {}, myVote: null };
+    renderImpostor();
+  }
+  function impReveal() { impState.phase = 'reveal'; renderImpostor(); fzBroadcastSoon(); }
+  function impNext() {
+    impState.idx++;
+    if (impState.idx >= getActivePlayers().length) { impState.phase = 'discuss'; }
+    else impState.phase = 'pass';
+    renderImpostor(); fzBroadcastSoon();
+  }
+  function impStartVote() { impState.phase = 'vote'; impState.votes = {}; impState.myVote = null; renderImpostor(); fzBroadcastSoon(); }
+  function impVote(i) { impState.myVote = i; renderImpostor(); }
+  function impResult() {
+    if (impState.myVote === null) { fzToast('A roda precisa votar em alguém primeiro!'); return; }
+    impState.phase = 'result'; renderImpostor(); fzBroadcastSoon();
+  }
+  function renderImpostor() {
+    const stage = document.getElementById('screenGame');
+    const plist = getActivePlayers();
+    const online = fzMode === 'online';
+    if (impState.phase === 'pass') {
+      const p = plist[impState.idx];
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">IMPOSTOR • CARTA SECRETA ${impState.idx + 1}/${plist.length}</span>
+          <div class="highlight-player" style="font-size:1.4rem; margin-bottom:12px;">${escapeHtml(p.name)}</div>
+          <div class="prompt-text" style="margin:0;">${online ? 'Sua palavra secreta já foi enviada pro seu celular 📲' : 'Pegue o celular, toque em revelar e veja sua palavra — sem ninguém espiar!'}</div>
+          <div class="prompt-sub">${online ? 'Só o cadastro de ' + escapeHtml(p.name) + ' consegue ver a carta dele(a).' : 'Todo mundo recebe a mesma palavra… menos o impostor.'}</div>
+        </div>
+        <div class="controls"><button class="btn btn-primary" onclick="impReveal()">${online ? 'Já olhei no meu celular →' : 'Revelar minha carta 🔒'}</button></div>`;
+    } else if (impState.phase === 'reveal') {
+      const p = plist[impState.idx];
+      const isImp = impState.idx === impState.impostorIdx;
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">🔒 SÓ ${escapeHtml(p.name).toUpperCase()} PODE VER</span>
+          <div class="prompt-text">${isImp ? '🕵️ VOCÊ É O IMPOSTOR!' : escapeHtml(impState.word)}</div>
+          <div class="prompt-sub">${isImp ? 'Você NÃO recebeu a palavra. Escute as dicas, disfarce e tente descobrir qual é a palavra dos outros!' : 'Categoria: ' + escapeHtml(impState.category) + ' · Memorize e esconda a tela!'}</div>
+        </div>
+        <div class="controls"><button class="btn btn-primary" onclick="impNext()">Esconder e passar →</button></div>`;
+    } else if (impState.phase === 'discuss') {
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">IMPOSTOR • HORA DAS DICAS</span>
+          <div class="prompt-text">Cada um fala UMA dica da palavra 🗣️</div>
+          <div class="prompt-sub">Dica óbvia demais entrega a palavra pro impostor; dica vaga demais faz a roda desconfiar de você. Depois das dicas, votem!</div>
+        </div>
+        <div class="controls"><button class="btn btn-primary" onclick="impStartVote()">Todo mundo deu a dica — votar! 🗳️</button></div>`;
+    } else if (impState.phase === 'vote') {
+      const btns = plist.map((p, i) => `<button class="vote-btn ${impState.myVote === i ? 'picked' : ''}" onclick="impVote(${i})">${escapeHtml(p.name)}</button>`).join('');
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">IMPOSTOR • VOTAÇÃO</span>
+          <div class="prompt-text">Quem é o impostor? 🤔</div>
+          <div class="prompt-sub">A roda debate e escolhe junto tocando no nome. Sem voltar atrás!</div>
+        </div>
+        <div class="vote-grid">${btns}</div>
+        <div class="controls"><button class="btn btn-primary" onclick="impResult()">Revelar o impostor 🎭</button></div>`;
+    } else {
+      const imp = plist[impState.impostorIdx];
+      const caught = impState.myVote === impState.impostorIdx;
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">IMPOSTOR • REVELAÇÃO</span>
+          <div class="prompt-text">${caught ? '🎯 Vocês pegaram ele(a)!' : '😈 O impostor escapou!'}</div>
+          <div class="prompt-sub">O impostor era <strong>${escapeHtml(imp.name)}</strong> e a palavra era <strong>${escapeHtml(impState.word)}</strong>.<br>${caught ? '🍻 ' + escapeHtml(imp.name) + ' bebe 2 goles!' : '🍻 Todo mundo bebe 1 gole — menos ' + escapeHtml(imp.name) + '!'}</div>
+        </div>
+        <div class="controls"><button class="btn btn-primary" onclick="initImpostor()">Jogar de novo →</button></div>`;
+    }
+  }
+
+  /* ============================================================
+     JOGO NOVO 12: VOCÊ PREFERE?
+     ============================================================ */
+  let vpState = { a: '', b: '', phase: 'vote', votes: {}, countA: 0, countB: 0 };
+  function initVocePrefere() {
+    const pair = fzPick(FZ_DATA.prefere, 'pref');
+    vpState = { a: pair[0], b: pair[1], phase: 'vote', votes: {}, countA: 0, countB: 0 };
+    renderVocePrefere();
+  }
+  function vpTap(side) { if (side === 'A') vpState.countA++; else vpState.countB++; renderVocePrefere(); }
+  function vpResult() { vpState.phase = 'result'; renderVocePrefere(); fzBroadcastSoon(); }
+  function renderVocePrefere() {
+    const stage = document.getElementById('screenGame');
+    const online = fzMode === 'online';
+    if (vpState.phase === 'vote') {
+      const guestVotes = Object.keys(vpState.votes).length;
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">VOCÊ PREFERE?</span>
+          <div class="prompt-text" style="font-size:1.25rem;">${escapeHtml(vpState.a)}<br><span style="color:var(--accent)">— ou —</span><br>${escapeHtml(vpState.b)}</div>
+          <div class="prompt-sub">${online ? 'Cada um vota no próprio celular 📲 A minoria bebe!' : 'Cada um toca na sua opção quando for chamado — a minoria bebe!'}</div>
+        </div>
+        ${online ? `<div class="prompt-sub" style="text-align:center; margin-top:12px">🗳️ Votos recebidos dos celulares: <strong>${guestVotes}</strong> (o anfitrião revela quando a roda terminar)</div>`
+                 : `<div class="vote-grid">
+                      <button class="vote-btn" onclick="vpTap('A')">👈 Opção A<br><small>${vpState.countA} voto(s)</small></button>
+                      <button class="vote-btn" onclick="vpTap('B')">Opção B 👉<br><small>${vpState.countB} voto(s)</small></button>
+                    </div>`}
+        <div class="controls"><button class="btn btn-primary" onclick="vpResult()">Revelar resultado 🎉</button></div>`;
+    } else {
+      let a = vpState.countA, b = vpState.countB;
+      if (online) { Object.values(vpState.votes).forEach(v => { if (v === 'A') a++; else b++; }); }
+      const tie = a === b;
+      const minority = a < b ? 'A' : 'B';
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">VOCÊ PREFERE? • RESULTADO</span>
+          <div class="prompt-text" style="font-size:1.2rem;">A: ${a} voto(s) · B: ${b} voto(s)</div>
+          <div class="prompt-sub">${tie ? '🤝 Empate! Ninguém bebe dessa vez (ou todo mundo bebe um golinho, vocês decidem).' : '🍻 A minoria escolheu <strong>' + (minority === 'A' ? escapeHtml(vpState.a) : escapeHtml(vpState.b)) + '</strong> — quem votou nela, bebe!'}</div>
+        </div>
+        <div class="controls"><button class="btn btn-primary" onclick="initVocePrefere()">Próxima →</button></div>`;
+    }
+  }
+
+  /* ============================================================
+     JOGO NOVO 13: BOMBA DAS CATEGORIAS
+     ============================================================ */
+  let bombTimer = null;
+  function initBomba() {
+    const stage = document.getElementById('screenGame');
+    const cat = fzPick(FZ_DATA.categorias, 'cat');
+    stage.innerHTML = `
+      <div class="prompt-card">
+        <span class="prompt-tag">BOMBA DAS CATEGORIAS</span>
+        <div class="prompt-text">${escapeHtml(cat)}</div>
+        <div class="prompt-sub">Toque em começar: falem palavras dessa categoria e passem o celular rápido. O tempo é secreto… 💣</div>
+      </div>
+      <div class="controls"><button class="btn btn-primary" onclick="startBomba('${escapeHtml(cat).replace(/'/g, "\\'")}')">Começar a bomba 💣</button></div>`;
+  }
+  function startBomba(cat) {
+    const stage = document.getElementById('screenGame');
+    stage.innerHTML = `
+      <div class="prompt-card">
+        <span class="prompt-tag">💣 PASSA RÁPIDO!</span>
+        <div class="bomb-anim">💣</div>
+        <div class="prompt-text">${escapeHtml(cat)}</div>
+        <div class="prompt-sub">Falou uma palavra válida? Passa o celular pra próxima pessoa — AGORA!</div>
+      </div>`;
+    fzBroadcastSoon();
+    const total = 20000 + Math.random() * 40000;
+    clearTimeout(bombTimer);
+    bombTimer = setTimeout(() => {
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">💥 EXPLODIU!</span>
+          <div class="bomb-anim" style="animation:none">💥</div>
+          <div class="prompt-text">Explodiu na sua mão!</div>
+          <div class="prompt-sub">🍻 Quem estava com o celular agora bebe 1 gole!</div>
+        </div>
+        <div class="controls"><button class="btn btn-primary" onclick="initBomba()">Outra categoria →</button></div>`;
+      if (navigator.vibrate) { try { navigator.vibrate([120, 60, 200]); } catch (e) {} }
+      fzBroadcastSoon();
+    }, total);
+  }
+
+  /* ============================================================
+     JOGO NOVO 14: 5 SEGUNDOS
+     ============================================================ */
+  let fiveTimer = null;
+  let fiveState = { idx: 0, prompt: '' };
+  function initCinco() {
+    fiveState = { idx: 0, prompt: fzPick(FZ_DATA.cinco, 'cinco') };
+    renderCincoTurn();
+  }
+  function renderCincoTurn() {
+    const stage = document.getElementById('screenGame');
+    const plist = getActivePlayers();
+    const p = plist[fiveState.idx % plist.length];
+    stage.innerHTML = `
+      <div class="prompt-card">
+        <span class="prompt-tag">5 SEGUNDOS • VEZ DE</span>
+        <div class="highlight-player" style="font-size:1.4rem; margin-bottom:12px;">${escapeHtml(p.name)}</div>
+        <div class="prompt-text">${escapeHtml(fiveState.prompt)}</div>
+        <div class="prompt-sub">Preparado? Toque em começar e fale as 3 coisas em voz alta!</div>
+      </div>
+      <div class="controls"><button class="btn btn-primary" onclick="startCinco()">Começar ⏱️</button></div>`;
+  }
+  function startCinco() {
+    const stage = document.getElementById('screenGame');
+    const plist = getActivePlayers();
+    const p = plist[fiveState.idx % plist.length];
+    let remain = 5.0;
+    stage.innerHTML = `
+      <div class="prompt-card">
+        <span class="prompt-tag">⏱️ VALENDO, ${escapeHtml(p.name).toUpperCase()}!</span>
+        <div class="timer-big" id="fiveNum">5.0</div>
+        <div class="prompt-text" style="font-size:1.15rem;">${escapeHtml(fiveState.prompt)}</div>
+      </div>
+      <div class="controls">
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="finishCinco(true)">✅ Conseguiu!</button>
+          <button class="btn btn-secondary" onclick="finishCinco(false)">🍻 Não deu</button>
+        </div>
+      </div>`;
+    fzBroadcastSoon();
+    clearInterval(fiveTimer);
+    fiveTimer = setInterval(() => {
+      remain = Math.round((remain - 0.1) * 10) / 10;
+      const el = document.getElementById('fiveNum');
+      if (el) el.textContent = remain.toFixed(1);
+      if (remain <= 0) { clearInterval(fiveTimer); finishCinco(false, true); }
+    }, 100);
+  }
+  function finishCinco(ok, timeout) {
+    clearInterval(fiveTimer);
+    const stage = document.getElementById('screenGame');
+    const plist = getActivePlayers();
+    const p = plist[fiveState.idx % plist.length];
+    stage.innerHTML = `
+      <div class="prompt-card">
+        <span class="prompt-tag">5 SEGUNDOS • RESULTADO</span>
+        <div class="prompt-text">${ok ? '⚡ ' + escapeHtml(p.name) + ' conseguiu!' : '⏰ ' + (timeout ? 'O tempo acabou, ' : '') + escapeHtml(p.name) + ' não conseguiu!'}</div>
+        <div class="prompt-sub">${ok ? 'Rápido demais! Tá livre dessa. 😎' : '🍻 ' + escapeHtml(p.name) + ' bebe 1 gole!'}</div>
+      </div>
+      <div class="controls"><button class="btn btn-primary" onclick="nextCinco()">Próximo jogador →</button></div>`;
+    fzBroadcastSoon();
+  }
+  function nextCinco() { fiveState.idx++; fiveState.prompt = fzPick(FZ_DATA.cinco, 'cinco'); renderCincoTurn(); fzBroadcastSoon(); }
+
+  /* ============================================================
+     JOGO NOVO 15: 2 VERDADES, 1 MENTIRA
+     ============================================================ */
+  let dvState = { idx: 0, phase: 'idea', lie: null, vote: null };
+  function initDuasVerdades() { dvState = { idx: 0, phase: 'idea', lie: null, vote: null }; renderDuasVerdades(); }
+  function dvSetLie(n) { dvState.lie = n; dvState.phase = 'vote'; renderDuasVerdades(); fzBroadcastSoon(); }
+  function dvVote(n) { dvState.vote = n; renderDuasVerdades(); }
+  function dvReveal() { if (dvState.vote === null) { fzToast('A roda precisa votar primeiro!'); return; } dvState.phase = 'result'; renderDuasVerdades(); fzBroadcastSoon(); }
+  function dvNext() { dvState.idx++; dvState.phase = 'idea'; dvState.lie = null; dvState.vote = null; renderDuasVerdades(); fzBroadcastSoon(); }
+  function renderDuasVerdades() {
+    const stage = document.getElementById('screenGame');
+    const plist = getActivePlayers();
+    const p = plist[dvState.idx % plist.length];
+    if (dvState.phase === 'idea') {
+      const idea = fzPick(FZ_DATA.verdadesIdeias, 'dvidea');
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">2 VERDADES, 1 MENTIRA • VEZ DE</span>
+          <div class="highlight-player" style="font-size:1.4rem; margin-bottom:12px;">${escapeHtml(p.name)}</div>
+          <div class="prompt-text" style="font-size:1.15rem;">Conte 3 afirmações sobre: <strong>${escapeHtml(idea)}</strong></div>
+          <div class="prompt-sub">Duas verdades e UMA mentira, fora de ordem. Depois, marque aqui em segredo qual número é a mentira (1, 2 ou 3):</div>
+        </div>
+        <div class="vote-grid" style="grid-template-columns:1fr 1fr 1fr">
+          <button class="vote-btn" onclick="dvSetLie(1)">🤫 A 1 é mentira</button>
+          <button class="vote-btn" onclick="dvSetLie(2)">🤫 A 2 é mentira</button>
+          <button class="vote-btn" onclick="dvSetLie(3)">🤫 A 3 é mentira</button>
+        </div>`;
+    } else if (dvState.phase === 'vote') {
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">2 VERDADES, 1 MENTIRA • VOTAÇÃO</span>
+          <div class="prompt-text">Qual afirmação de ${escapeHtml(p.name)} é a MENTIRA? 🤔</div>
+          <div class="prompt-sub">A roda debate e vota junto. Quem errar, bebe!</div>
+        </div>
+        <div class="vote-grid" style="grid-template-columns:1fr 1fr 1fr">
+          <button class="vote-btn ${dvState.vote === 1 ? 'picked' : ''}" onclick="dvVote(1)">A 1</button>
+          <button class="vote-btn ${dvState.vote === 2 ? 'picked' : ''}" onclick="dvVote(2)">A 2</button>
+          <button class="vote-btn ${dvState.vote === 3 ? 'picked' : ''}" onclick="dvVote(3)">A 3</button>
+        </div>
+        <div class="controls"><button class="btn btn-primary" onclick="dvReveal()">Revelar 🎭</button></div>`;
+    } else {
+      const hit = dvState.vote === dvState.lie;
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">2 VERDADES, 1 MENTIRA • REVELAÇÃO</span>
+          <div class="prompt-text">${hit ? '🎯 A roda achou a mentira!' : '😈 ' + escapeHtml(p.name) + ' enganou a roda!'}</div>
+          <div class="prompt-sub">A mentira era a afirmação <strong>nº ${dvState.lie}</strong>.<br>${hit ? '🍻 ' + escapeHtml(p.name) + ' bebe — a roda foi mais esperta!' : '🍻 Quem votou errado bebe 1 gole!'}</div>
+        </div>
+        <div class="controls"><button class="btn btn-primary" onclick="dvNext()">Próximo jogador →</button></div>`;
+    }
+  }
+
+  /* ============================================================
+     JOGO NOVO 16: QUEM SOU EU?
+     ============================================================ */
+  let qsState = { assign: {}, idx: 0, phase: 'show' };
+  function initQuemSou() {
+    const plist = getActivePlayers();
+    const chars = shuffle([...FZ_DATA.quemSou]);
+    qsState = { assign: {}, idx: 0, phase: 'show' };
+    plist.forEach((p, i) => { qsState.assign[p.name] = chars[i % chars.length]; });
+    renderQuemSou();
+  }
+  function qsGuess(ok) {
+    if (ok) { qsState.phase = 'done'; } else { qsState.phase = 'drank'; }
+    renderQuemSou(); fzBroadcastSoon();
+  }
+  function qsNext() { qsState.idx++; qsState.phase = 'show'; renderQuemSou(); fzBroadcastSoon(); }
+  function renderQuemSou() {
+    const stage = document.getElementById('screenGame');
+    const plist = getActivePlayers();
+    const p = plist[qsState.idx % plist.length];
+    const online = fzMode === 'online';
+    if (qsState.phase === 'show') {
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">QUEM SOU EU? • VEZ DE</span>
+          <div class="highlight-player" style="font-size:1.4rem; margin-bottom:12px;">${escapeHtml(p.name)}</div>
+          <div class="prompt-text">${online ? 'O personagem de ' + escapeHtml(p.name) + ' está nos celulares dos OUTROS jogadores 👑' : escapeHtml(p.name) + ', feche os olhos ou vire de costas! 🙈'}</div>
+          <div class="prompt-sub">${online ? escapeHtml(p.name) + ' faz perguntas de sim ou não pra roda até tentar adivinhar.' : 'Todo mundo olhando a tela, menos ' + escapeHtml(p.name) + ':'}</div>
+          ${online ? '' : `<div class="prompt-text" style="color:var(--accent)">${escapeHtml(p.name)} é… ${escapeHtml(qsState.assign[p.name])} 👑</div>`}
+        </div>
+        <div class="controls">
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="qsGuess(true)">🎉 Acertou!</button>
+            <button class="btn btn-secondary" onclick="qsGuess(false)">🍻 Desistiu / errou</button>
+          </div>
+        </div>`;
+    } else if (qsState.phase === 'done') {
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">QUEM SOU EU? • ACERTOU!</span>
+          <div class="prompt-text">👑 ${escapeHtml(p.name)} era ${escapeHtml(qsState.assign[p.name])}!</div>
+          <div class="prompt-sub">Descobriu só nas perguntas de sim ou não. Tá livre! 😎</div>
+        </div>
+        <div class="controls"><button class="btn btn-primary" onclick="qsNext()">Próximo jogador →</button></div>`;
+    } else {
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">QUEM SOU EU? • NÃO FOI DESSA VEZ</span>
+          <div class="prompt-text">👑 ${escapeHtml(p.name)} era ${escapeHtml(qsState.assign[p.name])}!</div>
+          <div class="prompt-sub">🍻 ${escapeHtml(p.name)} bebe 1 gole e a gente passa pro próximo!</div>
+        </div>
+        <div class="controls"><button class="btn btn-primary" onclick="qsNext()">Próximo jogador →</button></div>`;
+    }
+  }
+</script>
+</body>
+</html>
