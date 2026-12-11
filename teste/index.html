@@ -1337,7 +1337,7 @@
   const FZ_PREFIX = 'fuzue-party-';
   let fzMqtt = null;
   let fzGuestSynced = false;
-  const FZ_BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+  const FZ_BROKERS = ['wss://mqtt.eclipseprojects.io:443/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
   function fzTopic(suffix) { return 'fuzue-party/' + fzRoomCode.toLowerCase() + '/' + suffix; }
   function fzGuestTopic(name) { return fzTopic('toguest/' + encodeURIComponent(String(name).toLowerCase())); }
   function fzPublish(topic, obj) {
