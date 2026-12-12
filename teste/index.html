@@ -639,6 +639,24 @@
     color: #22d3ee;
   }
 
+  body.mode-innocent .btn-primary,
+  body.mode-innocent .btn-add-player {
+    background: linear-gradient(135deg, #0284c7, #2563eb);
+    box-shadow: 0 8px 24px rgba(37, 99, 235, 0.35);
+  }
+
+  body.mode-innocent .btn-accent {
+    background: linear-gradient(135deg, #0ea5e9, #3b82f6);
+    color: #ffffff;
+  }
+
+  body.mode-innocent .vote-btn.picked,
+  body.mode-innocent .num-btn.selected {
+    border-color: #06b6d4;
+    background: rgba(6, 182, 212, 0.24);
+    box-shadow: 0 0 14px rgba(6, 182, 212, 0.32);
+  }
+
   .prompt-text {
     font-size: 1.54rem;
     font-weight: 800;
@@ -1232,7 +1250,7 @@
     </div>
 
     <div class="hero">
-      <span id="homeBadge" class="badge-18">🔥 MODO MALICIOSO • +18</span>
+      <span id="homeBadge" class="badge-18">😈 MODO MALICIOSO - +18 QUENTE</span>
       <h1>Escolha a brincadeira</h1>
       <p id="homeSubtitle">Cadastre os jogadores abaixo para personalizar os sorteios.</p>
     </div>
@@ -1854,7 +1872,7 @@
     {
       id: 'cincoSegundos',
       emoji: '⏱️',
-      title: '14. 5 Segundos',
+      title: '14. Jogo dos 5 segundos',
       innocentOk: true,
       descMalicious: 'Cite 3 coisas em 5 segundos. No final a roda vota se você conseguiu!',
       descInnocent: 'Cite 3 coisas em 5 segundos. No final a roda vota se você conseguiu!'
@@ -2090,8 +2108,8 @@
     }
     if (badge) {
       badge.textContent = gameVibe === 'innocent'
-        ? '😇 MODO INOCENTE • FAMÍLIA E AMIGOS'
-        : '😈 MODO MALICIOSO • +18 QUENTE';
+        ? '😇 MODO INOCENTE - FAMÍLIA E AMIGOS'
+        : '😈 MODO MALICIOSO - +18 QUENTE';
     }
     renderGamesGrid();
     if (fzMode === 'online' && fzIsHost && !fromSync) {
@@ -2099,19 +2117,32 @@
     }
   }
 
+  function getDisplayGameTitle(gameId) {
+    const filtered = GAMES_CATALOG.filter(g => gameVibe === 'malicious' || g.innocentOk);
+    const idx = filtered.findIndex(g => g.id === gameId);
+    const game = filtered[idx];
+    if (!game) return GAME_TITLES[gameId] || '🔥 FUZUÊ 🔥';
+    const baseName = game.title.replace(/^\d+\.\s*/, '');
+    return `${idx + 1}. ${baseName}`;
+  }
+
   function renderGamesGrid() {
     const grid = document.getElementById('gamesGrid');
     if (!grid) return;
     const filtered = GAMES_CATALOG.filter(g => gameVibe === 'malicious' || g.innocentOk);
-    grid.innerHTML = filtered.map(g => `
+    grid.innerHTML = filtered.map((g, idx) => {
+      const baseName = g.title.replace(/^\d+\.\s*/, '');
+      const displayTitle = `${idx + 1}. ${baseName}`;
+      return `
       <button class="game-card" onclick="openGame('${g.id}')">
         <div class="game-emoji">${g.emoji}</div>
         <div class="game-info">
-          <h3>${escapeHtml(g.title)}</h3>
+          <h3>${escapeHtml(displayTitle)}</h3>
           <p>${escapeHtml(gameVibe === 'innocent' ? g.descInnocent : g.descMalicious)}</p>
         </div>
       </button>
-    `).join('');
+    `;
+    }).join('');
   }
 
   // --- WAKE LOCK & VISIBILITY KEEPALIVE ---
@@ -2527,7 +2558,7 @@
     impostor: '11. Impostor',
     vocePrefere: '12. Você Prefere?',
     bombaCategorias: '13. Bomba das Categorias',
-    cincoSegundos: '14. 5 Segundos',
+    cincoSegundos: '14. Jogo dos 5 segundos',
     duasVerdades: '15. 2 Verdades, 1 Mentira',
     quemSouEu: '16. Quem Sou Eu?'
   };
@@ -2681,7 +2712,7 @@
 
   function showHowToPlayModal(gameId) {
     gameAfterRulesId = gameId;
-    document.getElementById('howToPlayTitle').textContent = GAME_TITLES[gameId] || 'Regras';
+    document.getElementById('howToPlayTitle').textContent = getDisplayGameTitle(gameId) || 'Regras';
     document.getElementById('howToPlayBody').innerHTML = getGameRulesHtml(gameId);
     document.getElementById('howToPlayModal').classList.remove('hidden');
   }
@@ -2737,7 +2768,7 @@
   function resetCurrentGame() {
     if (fzMode === 'online' && !fzIsHost) return;
     clearActiveHandlers();
-    document.getElementById('headerTitle').textContent = GAME_TITLES[currentGame] || '🔥 FUZUÊ 🔥';
+    document.getElementById('headerTitle').textContent = getDisplayGameTitle(currentGame) || '🔥 FUZUÊ 🔥';
 
     if (currentGame === 'euNunca') {
       deckIndices.euNunca = [];
@@ -4895,7 +4926,7 @@
     if (st.phase === 'ready') {
       stage.innerHTML = `
         <div class="prompt-card">
-          <span class="prompt-tag">⏱️ 5 SEGUNDOS • VEZ DE</span>
+          <span class="prompt-tag">⏱️ JOGO DOS 5 SEGUNDOS • VEZ DE</span>
           <div class="highlight-player" style="font-size:1.4rem; margin-bottom:12px;">${escapeHtml(st.playerName)}</div>
           <div class="prompt-text">${escapeHtml(st.prompt)}</div>
         </div>
@@ -5792,7 +5823,7 @@
     document.getElementById('btnModeSwitch').classList.remove('hidden');
     document.getElementById('btnBack').classList.add('hidden');
     document.getElementById('btnReset').classList.add('hidden');
-    document.getElementById('headerTitle').textContent = GAME_TITLES[currentGame] || '🔥 FUZUÊ 🔥';
+    document.getElementById('headerTitle').textContent = getDisplayGameTitle(currentGame) || '🔥 FUZUÊ 🔥';
 
     const gs = msg.gameState;
     if (!gs) return;
