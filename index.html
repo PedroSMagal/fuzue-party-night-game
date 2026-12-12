@@ -1350,6 +1350,39 @@
   </div>
 </div>
 
+<!-- MALICIOUS PROFILE SETUP MODAL (LOCAL & ONLINE) -->
+<div id="maliciousProfileModal" class="modal-backdrop hidden">
+  <div class="modal-card" style="max-width: 410px; text-align: left;">
+    <div style="text-align: center; margin-bottom: 12px;">
+      <span class="badge-18" id="malProfileStepBadge" style="margin-bottom: 8px;">😈 MODO MALICIOSO ATIVADO</span>
+      <h3 id="malProfileTitle" style="margin-bottom: 6px;">Perfil para o Modo Malicioso</h3>
+      <p id="malProfileSubtitle" style="margin-bottom: 0;">O jogo mudou para o <strong>Modo Malicioso 😈</strong>! Preencha seus dados para personalizar os sorteios e desafios.</p>
+    </div>
+    <div class="player-form-grid" style="margin-bottom: 14px;">
+      <select id="malProfGender" aria-label="Gênero">
+        <option value="H">Gênero: Homem</option>
+        <option value="M">Gênero: Mulher</option>
+      </select>
+      <select id="malProfOrientation" aria-label="Sexualidade">
+        <option value="hetero">Heterossexual</option>
+        <option value="homo">Homossexual</option>
+        <option value="bi">Bissexual / Pan</option>
+      </select>
+      <select id="malProfStatus" class="full-row" aria-label="Parceiro(a)" onchange="onMalProfileStatusChange()">
+        <option value="solteiro">Sem parceiro(a) / Solteiro(a)</option>
+        <option value="casado">Com parceiro(a) / Comprometido(a)</option>
+      </select>
+      <div id="malProfPartnerBox" class="full-row hidden" style="flex-direction: column; gap: 6px;">
+        <select id="malProfPartnerSelect" class="hidden" aria-label="Selecionar parceiro(a)" onchange="onMalProfilePartnerSelectChange()"></select>
+        <input type="text" id="malProfPartnerInput" placeholder="Nome do(a) parceiro(a)..." maxlength="18">
+      </div>
+    </div>
+    <div class="controls">
+      <button type="button" class="btn btn-primary" id="malProfileSaveBtn" onclick="saveMaliciousProfileStep()">Salvar e continuar →</button>
+    </div>
+  </div>
+</div>
+
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
   // --- GLOBAL STATE ---
@@ -4872,12 +4905,19 @@
     }
   }
 
+  let malProfileQueue = [];
+  let malProfileCurrentName = '';
+  let malProfileIsOnlineSelf = false;
+  let fzVibeEpoch = 0;
+
   function setGameVibe(vibe, fromSync) {
     if (fzMode === 'online' && !fzIsHost && !fromSync) {
       fzToast('Apenas o ADM pode alternar o modo da sala.');
       return;
     }
-    gameVibe = vibe === 'innocent' ? 'innocent' : 'malicious';
+    const prevVibe = gameVibe;
+    const nextVibe = vibe === 'innocent' ? 'innocent' : 'malicious';
+    gameVibe = nextVibe;
     document.body.classList.toggle('mode-innocent', gameVibe === 'innocent');
 
     const pairs = [
@@ -4904,8 +4944,206 @@
     renderPlayers();
     if (document.getElementById('lobbyPlayers')) fzRenderLobbyPlayers();
     renderGamesGrid();
-    if (fzMode === 'online' && fzIsHost && !fromSync) {
+
+    if (prevVibe === 'innocent' && nextVibe === 'malicious') {
+      if (fzMode === 'online') {
+        if (fzIsHost && !fromSync) {
+          fzVibeEpoch++;
+          players.forEach(p => { p.needsMaliciousProfile = true; });
+          renderPlayers();
+          if (document.getElementById('lobbyPlayers')) fzRenderLobbyPlayers();
+          fzSyncAll();
+        }
+        checkOnlineMaliciousProfilePrompt();
+      } else {
+        startLocalMaliciousProfileWizard();
+      }
+    } else if (nextVibe === 'innocent') {
+      closeMaliciousProfileModal();
+      if (fzMode === 'online' && fzIsHost && !fromSync) {
+        fzSyncAll();
+      }
+    } else if (fzMode === 'online' && fzIsHost && !fromSync) {
       fzSyncAll();
+    }
+  }
+
+  function closeMaliciousProfileModal() {
+    const modal = document.getElementById('maliciousProfileModal');
+    if (modal) modal.classList.add('hidden');
+    malProfileQueue = [];
+    malProfileCurrentName = '';
+    malProfileIsOnlineSelf = false;
+  }
+
+  function onMalProfileStatusChange() {
+    const st = document.getElementById('malProfStatus').value;
+    const box = document.getElementById('malProfPartnerBox');
+    const sel = document.getElementById('malProfPartnerSelect');
+    const inp = document.getElementById('malProfPartnerInput');
+    if (st !== 'casado') {
+      box.classList.add('hidden');
+      return;
+    }
+    box.classList.remove('hidden');
+    const others = players.filter(p => normalizeName(p.name) !== normalizeName(malProfileCurrentName));
+    if (others.length > 0) {
+      const opts = [
+        '<option value="">Parceiro(a) não está na roda</option>',
+        ...others.map(o => `<option value="${escapeHtml(o.name)}">Parceiro(a): ${escapeHtml(o.name)}</option>`),
+        '<option value="__other__">Outro nome (digitar)...</option>'
+      ];
+      sel.innerHTML = opts.join('');
+      sel.classList.remove('hidden');
+      const curPlayer = findPlayerByFuzzyName(malProfileCurrentName, players);
+      if (curPlayer && curPlayer.partner) {
+        const match = others.find(o => normalizeName(o.name) === normalizeName(curPlayer.partner));
+        if (match) {
+          sel.value = match.name;
+          inp.classList.add('hidden');
+          inp.value = match.name;
+          return;
+        }
+      }
+      sel.value = '';
+      inp.classList.add('hidden');
+      inp.value = '';
+    } else {
+      sel.classList.add('hidden');
+      inp.classList.remove('hidden');
+      inp.value = '';
+    }
+  }
+
+  function onMalProfilePartnerSelectChange() {
+    const sel = document.getElementById('malProfPartnerSelect');
+    const inp = document.getElementById('malProfPartnerInput');
+    if (sel.value === '__other__') {
+      inp.classList.remove('hidden');
+      inp.value = '';
+      inp.focus();
+    } else {
+      inp.classList.add('hidden');
+      inp.value = sel.value;
+    }
+  }
+
+  function openMaliciousProfileModalFor(playerName, isOnlineSelf, stepIndex, totalSteps) {
+    const p = findPlayerByFuzzyName(playerName, players);
+    if (!p) return;
+    malProfileCurrentName = p.name;
+    malProfileIsOnlineSelf = Boolean(isOnlineSelf);
+
+    const badge = document.getElementById('malProfileStepBadge');
+    const title = document.getElementById('malProfileTitle');
+    const sub = document.getElementById('malProfileSubtitle');
+    const btn = document.getElementById('malProfileSaveBtn');
+
+    if (isOnlineSelf) {
+      badge.textContent = '😈 MODO MALICIOSO ATIVADO';
+      title.textContent = `Sua vez, ${p.name}!`;
+      sub.innerHTML = 'O jogo foi mudado para o <strong>Modo Malicioso 😈</strong>! Informe seu gênero, sexualidade e se tem parceiro(a):';
+      btn.textContent = 'Confirmar meus dados ✓';
+    } else {
+      badge.textContent = `😈 MODO MALICIOSO • JOGADOR ${stepIndex} DE ${totalSteps}`;
+      title.textContent = p.name;
+      sub.innerHTML = `Passe o celular para <strong>${escapeHtml(p.name)}</strong> preencher gênero, sexualidade e se tem parceiro(a):`;
+      btn.textContent = stepIndex < totalSteps ? 'Salvar e próximo jogador →' : 'Salvar e concluir ✓';
+    }
+
+    document.getElementById('malProfGender').value = p.gender || 'H';
+    document.getElementById('malProfOrientation').value = p.orientation || 'hetero';
+    document.getElementById('malProfStatus').value = p.status === 'casado' ? 'casado' : 'solteiro';
+    onMalProfileStatusChange();
+
+    document.getElementById('maliciousProfileModal').classList.remove('hidden');
+  }
+
+  function startLocalMaliciousProfileWizard() {
+    if (players.length === 0) return;
+    malProfileQueue = players.map(p => p.name);
+    const total = malProfileQueue.length;
+    openMaliciousProfileModalFor(malProfileQueue[0], false, 1, total);
+  }
+
+  function checkOnlineMaliciousProfilePrompt() {
+    if (fzMode !== 'online' || gameVibe !== 'malicious' || !fzMe) return;
+    const meObj = findPlayerByFuzzyName(fzMe, players);
+    if (!meObj || !meObj.needsMaliciousProfile) return;
+    const modal = document.getElementById('maliciousProfileModal');
+    if (modal && !modal.classList.contains('hidden') && malProfileIsOnlineSelf) return;
+    openMaliciousProfileModalFor(meObj.name, true, 1, 1);
+  }
+
+  function saveMaliciousProfileStep() {
+    const gender = document.getElementById('malProfGender').value;
+    const orientation = document.getElementById('malProfOrientation').value;
+    const status = document.getElementById('malProfStatus').value;
+    let partner = '';
+
+    if (status === 'casado') {
+      const sel = document.getElementById('malProfPartnerSelect');
+      const inp = document.getElementById('malProfPartnerInput');
+      if (!sel.classList.contains('hidden')) {
+        partner = sel.value === '__other__' ? inp.value.trim().slice(0, 18) : sel.value.trim().slice(0, 18);
+      } else {
+        partner = inp.value.trim().slice(0, 18);
+      }
+      if (normalizeName(partner) === normalizeName(malProfileCurrentName)) {
+        partner = '';
+      }
+    }
+
+    if (malProfileIsOnlineSelf) {
+      const meObj = findPlayerByFuzzyName(fzMe, players);
+      if (meObj) {
+        meObj.gender = gender;
+        meObj.orientation = orientation;
+        meObj.status = status;
+        meObj.partner = partner;
+        meObj.needsMaliciousProfile = false;
+      }
+      if (fzJoinProfile) {
+        fzJoinProfile.gender = gender;
+        fzJoinProfile.orientation = orientation;
+        fzJoinProfile.status = status;
+        fzJoinProfile.partner = partner;
+        fzJoinProfile.needsMaliciousProfile = false;
+      }
+      closeMaliciousProfileModal();
+      reconcileOnlineCouples();
+      renderPlayers();
+      if (document.getElementById('lobbyPlayers')) fzRenderLobbyPlayers();
+
+      if (fzIsHost) {
+        fzSyncAll();
+      } else {
+        fzSendAction('updateMaliciousProfile', { gender, orientation, status, partner });
+      }
+      fzToast('😈 Perfil malicioso atualizado!');
+      return;
+    }
+
+    // Local wizard step
+    const targetObj = findPlayerByFuzzyName(malProfileCurrentName, players);
+    if (targetObj) {
+      targetObj.gender = gender;
+      targetObj.orientation = orientation;
+      targetObj.status = status;
+      targetObj.partner = partner;
+      targetObj.needsMaliciousProfile = false;
+    }
+    reconcileOnlineCouples();
+    renderPlayers();
+
+    malProfileQueue.shift();
+    if (malProfileQueue.length > 0) {
+      const total = players.length;
+      const stepNum = total - malProfileQueue.length + 1;
+      openMaliciousProfileModalFor(malProfileQueue[0], false, stepNum, total);
+    } else {
+      closeMaliciousProfileModal();
+      fzToast('😈 Perfis de todos os jogadores configurados!');
     }
   }
 
@@ -5270,7 +5508,8 @@
         gender: 'H',
         orientation: 'bi',
         status: 'solteiro',
-        partner: ''
+        partner: '',
+        needsMaliciousProfile: true
       });
       nameInput.value = '';
       if (partnerNameInput) partnerNameInput.value = '';
@@ -8126,7 +8365,8 @@
         gender: 'H',
         orientation: 'bi',
         status: 'solteiro',
-        partner: ''
+        partner: '',
+        needsMaliciousProfile: true
       };
     }
     const status = document.getElementById(prefix + 'Status').value;
@@ -8446,6 +8686,7 @@
       players,
       onlineStatus: fzOnlineStatus,
       gameVibe,
+      vibeEpoch: fzVibeEpoch,
       currentGame,
       inLobby: !document.getElementById('screenOnlineLobby').classList.contains('hidden'),
       gameState: currentGame ? gameStates[currentGame] : null
@@ -8595,6 +8836,19 @@
       dvState.votes[sender] = payload.n;
       renderDuasVerdades();
       fzSyncAll();
+    } else if (action === 'updateMaliciousProfile') {
+      const pObj = findPlayerByFuzzyName(sender, players);
+      if (pObj) {
+        pObj.gender = payload.gender || 'H';
+        pObj.orientation = payload.orientation || 'hetero';
+        pObj.status = payload.status === 'casado' ? 'casado' : 'solteiro';
+        pObj.partner = pObj.status === 'casado' ? String(payload.partner || '').trim().slice(0, 18) : '';
+        pObj.needsMaliciousProfile = false;
+        reconcileOnlineCouples();
+        renderPlayers();
+        if (document.getElementById('lobbyPlayers')) fzRenderLobbyPlayers();
+        fzSyncAll();
+      }
     }
   }
 
@@ -8617,8 +8871,13 @@
     if (msg.onlineStatus) {
       fzOnlineStatus = msg.onlineStatus;
     }
+    if (typeof msg.vibeEpoch === 'number') {
+      fzVibeEpoch = msg.vibeEpoch;
+    }
     if (msg.gameVibe && msg.gameVibe !== gameVibe) {
       setGameVibe(msg.gameVibe, true);
+    } else if (gameVibe === 'malicious') {
+      checkOnlineMaliciousProfilePrompt();
     }
 
     if (msg.inLobby) {
@@ -8724,4 +8983,3 @@
 </script>
 </body>
 </html>
-
