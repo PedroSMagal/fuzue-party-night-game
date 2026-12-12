@@ -1172,6 +1172,10 @@
       </div>
 
       <div id="onlineCreateForm" class="hidden">
+        <div class="vibe-switcher" role="group" aria-label="Clima da sala" style="margin-bottom:10px;">
+          <button type="button" id="btnVibeInnocentOnline" class="vibe-btn" onclick="setGameVibe('innocent')">Inocente 😇</button>
+          <button type="button" id="btnVibeMaliciousOnline" class="vibe-btn active-malicious" onclick="setGameVibe('malicious')">Malicioso 😈</button>
+        </div>
         <div class="player-form-grid">
           <select id="onGender" aria-label="Gênero">
             <option value="H">Gênero: Homem</option>
@@ -1193,6 +1197,10 @@
       </div>
 
       <div id="onlineJoinForm" class="hidden">
+        <div class="vibe-switcher" role="group" aria-label="Clima da sala" style="margin-bottom:10px;">
+          <button type="button" id="btnVibeInnocentJoin" class="vibe-btn" onclick="setGameVibe('innocent')">Inocente 😇</button>
+          <button type="button" id="btnVibeMaliciousJoin" class="vibe-btn active-malicious" onclick="setGameVibe('malicious')">Malicioso 😈</button>
+        </div>
         <div class="player-form-grid">
           <select id="jnGender" aria-label="Gênero">
             <option value="H">Gênero: Homem</option>
@@ -4730,6 +4738,9 @@
   }
 
   function getCompatibleTargets(player, allPlayers) {
+    if (gameVibe === 'innocent') {
+      return allPlayers.filter(other => !isSamePerson(player, other));
+    }
     if (player.status === 'casado') {
       const direct = allPlayers.filter(other => !isSamePerson(player, other) && arePartners(player, other));
       if (direct.length > 0) return direct;
@@ -4825,6 +4836,42 @@
   }
 
   // --- VIBE MODE (INOCENTE vs MALICIOSO) ---
+  function updateFormFieldsForVibe() {
+    const isInnocent = gameVibe === 'innocent';
+
+    // Local form fields
+    const localExtraIds = ['playerGenderInput', 'playerOrientationInput', 'playerStatusInput'];
+    localExtraIds.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle('hidden', isInnocent);
+    });
+    if (isInnocent) {
+      const pm = document.getElementById('playerPartnerModeInput');
+      const np = document.getElementById('newPartnerFields');
+      const btnAdd = document.getElementById('btnAddPlayer');
+      if (pm) pm.classList.add('hidden');
+      if (np) np.classList.add('hidden');
+      if (btnAdd) btnAdd.textContent = '+ Adicionar';
+    } else {
+      onStatusChange();
+    }
+
+    // Online create/join form fields
+    ['onGender', 'onOrientation', 'onStatus', 'jnGender', 'jnOrientation', 'jnStatus'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle('hidden', isInnocent);
+    });
+    if (isInnocent) {
+      const onP = document.getElementById('onPartner');
+      const jnP = document.getElementById('jnPartner');
+      if (onP) onP.classList.add('hidden');
+      if (jnP) jnP.classList.add('hidden');
+    } else {
+      onOnlineStatusChange('on');
+      onOnlineStatusChange('jn');
+    }
+  }
+
   function setGameVibe(vibe, fromSync) {
     if (fzMode === 'online' && !fzIsHost && !fromSync) {
       fzToast('Apenas o ADM pode alternar o modo da sala.');
@@ -4833,18 +4880,29 @@
     gameVibe = vibe === 'innocent' ? 'innocent' : 'malicious';
     document.body.classList.toggle('mode-innocent', gameVibe === 'innocent');
 
-    const btnInn = document.getElementById('btnVibeInnocent');
-    const btnMal = document.getElementById('btnVibeMalicious');
+    const pairs = [
+      ['btnVibeInnocent', 'btnVibeMalicious'],
+      ['btnVibeInnocentOnline', 'btnVibeMaliciousOnline'],
+      ['btnVibeInnocentJoin', 'btnVibeMaliciousJoin']
+    ];
+    pairs.forEach(([innId, malId]) => {
+      const bInn = document.getElementById(innId);
+      const bMal = document.getElementById(malId);
+      if (bInn && bMal) {
+        bInn.className = 'vibe-btn' + (gameVibe === 'innocent' ? ' active-innocent' : '');
+        bMal.className = 'vibe-btn' + (gameVibe === 'malicious' ? ' active-malicious' : '');
+      }
+    });
+
     const badge = document.getElementById('homeBadge');
-    if (btnInn && btnMal) {
-      btnInn.className = 'vibe-btn' + (gameVibe === 'innocent' ? ' active-innocent' : '');
-      btnMal.className = 'vibe-btn' + (gameVibe === 'malicious' ? ' active-malicious' : '');
-    }
     if (badge) {
       badge.textContent = gameVibe === 'innocent'
         ? '😇 MODO INOCENTE - FAMÍLIA E AMIGOS'
         : '😈 MODO MALICIOSO - +18 QUENTE';
     }
+    updateFormFieldsForVibe();
+    renderPlayers();
+    if (document.getElementById('lobbyPlayers')) fzRenderLobbyPlayers();
     renderGamesGrid();
     if (fzMode === 'online' && fzIsHost && !fromSync) {
       fzSyncAll();
@@ -5093,6 +5151,7 @@
   }
 
   function formatBadge(p) {
+    if (gameVibe === 'innocent') return '';
     const gMap = { H: 'H', M: 'M' };
     const oMap = { hetero: 'Hétero', homo: 'Homo', bi: 'Bi/Pan' };
     let statusLabel = 'Solteiro(a)';
@@ -5157,10 +5216,11 @@
         const isSelf = lower === fzMe.toLowerCase();
         const isOnline = isSelf || fzOnlineStatus[lower] !== false;
         const canKick = fzIsHost && !isSelf;
+        const badgeText = formatBadge(p);
         return `
           <span class="chip">
             <span class="online-dot ${isOnline ? '' : 'offline'}" title="${isOnline ? 'Online' : 'Reconectando'}"></span>
-            ${escapeHtml(p.name)}${isSelf ? ' (você)' : ''} <small>(${formatBadge(p)})</small>
+            ${escapeHtml(p.name)}${isSelf ? ' (você)' : ''}${badgeText ? ` <small>(${escapeHtml(badgeText)})</small>` : ''}
             ${canKick ? `<button type="button" class="chip-remove" title="Remover" onclick="removePlayerByName('${escapeJsSingle(p.name)}')">×</button>` : ''}
           </span>
         `;
@@ -5177,12 +5237,15 @@
     }
     box.classList.remove('needs-players');
     banner.classList.add('hidden');
-    container.innerHTML = players.map((p, i) => `
+    container.innerHTML = players.map((p, i) => {
+      const badgeText = formatBadge(p);
+      return `
       <span class="chip">
-        ${escapeHtml(p.name)} <small>(${formatBadge(p)})</small>
+        ${escapeHtml(p.name)}${badgeText ? ` <small>(${escapeHtml(badgeText)})</small>` : ''}
         <button type="button" class="chip-remove" onclick="removePlayer(${i})">×</button>
       </span>
-    `).join('');
+    `;
+    }).join('');
   }
 
   function addPlayer() {
@@ -5198,6 +5261,20 @@
     const name = nameInput.value.trim();
     if (!name) {
       nameInput.focus();
+      return;
+    }
+
+    if (gameVibe === 'innocent') {
+      players.push({
+        name,
+        gender: 'H',
+        orientation: 'bi',
+        status: 'solteiro',
+        partner: ''
+      });
+      nameInput.value = '';
+      if (partnerNameInput) partnerNameInput.value = '';
+      renderPlayers();
       return;
     }
 
@@ -8043,6 +8120,15 @@
       document.getElementById(prefix + 'Name').focus();
       return null;
     }
+    if (gameVibe === 'innocent') {
+      return {
+        name,
+        gender: 'H',
+        orientation: 'bi',
+        status: 'solteiro',
+        partner: ''
+      };
+    }
     const status = document.getElementById(prefix + 'Status').value;
     return {
       name,
@@ -8080,11 +8166,12 @@
       const host = isSelf && fzIsHost ? ' 👑 ADM' : '';
       const me = isSelf ? ' (você)' : '';
       const canKick = fzIsHost && !isSelf;
+      const badgeText = formatBadge(p);
       return `
         <span class="chip">
           <span class="online-dot ${isOnline ? '' : 'offline'}" title="${isOnline ? 'Online' : 'Reconectando'}"></span>
           ${escapeHtml(p.name)}${host}${me}
-          <small>(${escapeHtml(formatBadge(p))})</small>
+          ${badgeText ? `<small>(${escapeHtml(badgeText)})</small>` : ''}
           ${canKick ? `<button type="button" class="chip-remove" title="Remover" onclick="removePlayerByName('${escapeJsSingle(p.name)}')">×</button>` : ''}
         </span>
       `;
@@ -8630,9 +8717,11 @@
   }
 
   // --- INIT ---
+  updateFormFieldsForVibe();
   renderPlayers();
   renderGamesGrid();
   checkUrlInviteParam();
 </script>
 </body>
 </html>
+
