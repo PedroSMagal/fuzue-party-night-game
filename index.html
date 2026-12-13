@@ -1143,6 +1143,17 @@
     max-width: 92vw;
     text-align: center;
   }
+
+  .fz-rule-big{font-size:1.35rem;font-weight:900;text-align:center;padding:12px;border-radius:14px;background:rgba(255,158,0,.18);border:2px solid var(--accent);margin:12px 0;line-height:1.3}
+  .fz-score-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin:14px 0}
+  .fz-score-row{display:flex;justify-content:space-between;padding:6px 2px;border-bottom:1px solid var(--border);font-weight:700}
+  .fz-fuse-wrap{height:14px;background:rgba(255,255,255,.12);border-radius:99px;overflow:hidden;margin:14px 0}
+  .fz-fuse-bar{height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--primary));transition:width .25s linear}
+  .fz-timer-wrap{height:10px;background:rgba(255,255,255,.12);border-radius:99px;overflow:hidden;margin:10px 0}
+  .fz-timer-bar{height:100%;width:100%;background:var(--success);transition:width .2s linear}
+  .fz-event-overlay{position:fixed;inset:0;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;z-index:999;padding:20px}
+  .fz-event-card{background:var(--surface-2);border:3px solid var(--accent);border-radius:24px;padding:28px;text-align:center;max-width:420px;width:100%}
+  .fz-alt-btn{touch-action:none;user-select:none;-webkit-user-select:none}
 </style>
 </head>
 <body>
@@ -1151,6 +1162,7 @@
   <button id="btnModeSwitch" class="btn-icon" onclick="backToWelcomeMode()">⇄ Modo</button>
   <button id="btnBack" class="btn-icon hidden" onclick="goHome()">← Jogos</button>
   <div id="headerTitle" class="header-title">🔥 FUZUÊ 🔥</div>
+  <button id="btnHelp" class="btn-icon hidden" onclick="fzShowCurrentRules()" title="Como jogar">?</button>
   <button id="btnReset" class="btn-icon hidden" onclick="resetCurrentGame()">Resetar</button>
 </header>
 
@@ -1313,6 +1325,12 @@
         </div>
       </div>
       <div id="playersList" class="chips"></div>
+      <button type="button" id="btnTogglePlayersForm" class="btn btn-secondary" style="margin-top:10px" onclick="fzTogglePlayersForm()">Ocultar Cadastro</button>
+    </div>
+
+    <div id="fzScoreBox" class="fz-score-box"></div>
+    <div class="controls" style="margin-bottom:6px">
+      <button type="button" class="btn btn-accent" onclick="fzOpenRandomGame()">🎲 Jogo aleatório</button>
     </div>
 
     <div id="gamesGrid" class="games-grid"></div>
@@ -1343,6 +1361,7 @@
     <span class="badge-18" style="margin-bottom: 8px;">COMO JOGAR</span>
     <h3 id="howToPlayTitle">Regras</h3>
     <div id="howToPlayBody" class="rules-callout"></div>
+    <label style="display:flex;gap:8px;align-items:center;justify-content:center;margin:10px 0;font-size:.9rem"><input type="checkbox" id="howToPlayDontShow"> Não mostrar de novo neste jogo</label>
     <div class="controls">
       <button class="btn btn-primary" onclick="confirmHowToPlay()">Começar jogo</button>
       <button class="btn btn-secondary" onclick="closeHowToPlayModal()">← Voltar</button>
@@ -1379,6 +1398,7 @@
     </div>
     <div class="controls">
       <button type="button" class="btn btn-primary" id="malProfileSaveBtn" onclick="saveMaliciousProfileStep()">Salvar e continuar →</button>
+      <button type="button" class="btn btn-secondary" onclick="closeMaliciousProfileModal()">Fechar / cancelar</button>
     </div>
   </div>
 </div>
@@ -4840,13 +4860,300 @@
     t._h = setTimeout(() => t.classList.add('hidden'), 3000);
   }
 
-  let fzUsed = {};
-  function fzPick(arr, key) {
-    const fullKey = key + '_' + gameVibe;
-    if (!fzUsed[fullKey] || fzUsed[fullKey].length === 0) {
-      fzUsed[fullKey] = shuffle(arr.map((_, i) => i));
+
+  // ===== MELHORIAS: persistência, placar, som/vibração, timer, eventos =====
+  function fzStoreGet(key, fallback) {
+    try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch (e) { return fallback; }
+  }
+  function fzStoreSet(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {} }
+
+  let fzUsed = fzStoreGet('fuzue_used_v1', {});
+  if (!fzUsed || typeof fzUsed !== 'object' || Array.isArray(fzUsed)) fzUsed = {};
+  let fzLastPick = fzStoreGet('fuzue_lastpick_v1', {});
+  function fzSaveDecks() { fzStoreSet('fuzue_used_v1', fzUsed); fzStoreSet('fuzue_lastpick_v1', fzLastPick); }
+
+  // Baralho sem reposição persistente; ao reembaralhar evita repetir a última carta.
+  function fzPickIndex(arr, fullKey, eligibleFn) {
+    if (!Array.isArray(fzUsed[fullKey])) fzUsed[fullKey] = [];
+    fzUsed[fullKey] = fzUsed[fullKey].filter(i => Number.isInteger(i) && i >= 0 && i < arr.length);
+    let pool = eligibleFn ? fzUsed[fullKey].filter(i => eligibleFn(arr[i], i)) : fzUsed[fullKey];
+    if (pool.length === 0) {
+      let all = arr.map((_, i) => i);
+      if (eligibleFn) { const f = all.filter(i => eligibleFn(arr[i], i)); if (f.length) all = f; }
+      fzUsed[fullKey] = shuffle(all);
+      // evita a última carta sair de novo logo na virada do baralho
+      if (fzUsed[fullKey].length > 1 && fzUsed[fullKey][fzUsed[fullKey].length - 1] === fzLastPick[fullKey]) {
+        const last = fzUsed[fullKey].pop(); fzUsed[fullKey].unshift(last);
+      }
+      pool = fzUsed[fullKey];
     }
-    return arr[fzUsed[fullKey].pop()];
+    const idx = pool[Math.floor(Math.random() * pool.length)];
+    fzUsed[fullKey] = fzUsed[fullKey].filter(i => i !== idx);
+    fzLastPick[fullKey] = idx;
+    fzSaveDecks();
+    return idx;
+  }
+  function fzPick(arr, key) { return arr[fzPickIndex(arr, key + '_' + gameVibe)]; }
+  function fzPickFiltered(arr, key, eligibleFn) { return arr[fzPickIndex(arr, key + '_' + gameVibe, eligibleFn)]; }
+
+  // deckIndices por vibe (Eu Nunca / Mais Provável), persistente
+  let deckIndices = fzStoreGet('fuzue_deckindices_v1', null);
+  if (!deckIndices || !deckIndices.euNunca || !deckIndices.maisProvavel) {
+    deckIndices = { euNunca: { innocent: [], malicious: [] }, maisProvavel: { innocent: [], malicious: [] } };
+  }
+  ['euNunca', 'maisProvavel'].forEach(k => {
+    if (Array.isArray(deckIndices[k])) deckIndices[k] = { innocent: [], malicious: deckIndices[k] };
+    ['innocent', 'malicious'].forEach(v => { if (!Array.isArray(deckIndices[k][v])) deckIndices[k][v] = []; });
+  });
+  function fzDeckNext(name, deck) {
+    const key = name + '_' + gameVibe;
+    let rest = deckIndices[name][gameVibe].filter(i => Number.isInteger(i) && i >= 0 && i < deck.length);
+    if (rest.length === 0) {
+      rest = shuffle(deck.map((_, i) => i));
+      if (rest.length > 1 && rest[rest.length - 1] === fzLastPick[key]) { const l = rest.pop(); rest.unshift(l); }
+    }
+    const idx = rest.pop();
+    deckIndices[name][gameVibe] = rest;
+    fzLastPick[key] = idx;
+    fzStoreSet('fuzue_deckindices_v1', deckIndices); fzSaveDecks();
+    return deck[idx];
+  }
+
+  // Jogadores locais persistentes
+  (function fzLoadLocalPlayers() {
+    const saved = fzStoreGet('fuzue_players_v1', null);
+    if (Array.isArray(saved) && saved.length && saved.every(p => p && typeof p.name === 'string')) players = saved;
+  })();
+  function fzSaveLocalPlayers() { if (fzMode === 'local') fzStoreSet('fuzue_players_v1', players); }
+
+  // --- Placar da noite ---
+  let fzScore = fzStoreGet('fuzue_score_v1', {});
+  if (!fzScore || typeof fzScore !== 'object' || Array.isArray(fzScore)) fzScore = {};
+  const fzScoredKeys = new Set();
+  function fzAddScore(names, points, dedupeKey) {
+    if (fzMode === 'online' && !fzIsHost) return; // placar vale no aparelho de quem sorteia (ADM)
+    if (dedupeKey) { if (fzScoredKeys.has(dedupeKey)) return; fzScoredKeys.add(dedupeKey); }
+    const list = (Array.isArray(names) ? names : [names]).filter(Boolean);
+    if (!list.length) return;
+    const field = gameVibe === 'innocent' ? 'prendas' : 'doses';
+    list.forEach(n => {
+      if (!fzScore[n]) fzScore[n] = { doses: 0, prendas: 0 };
+      fzScore[n][field] = (fzScore[n][field] || 0) + (points || 1);
+    });
+    fzStoreSet('fuzue_score_v1', fzScore);
+    renderScoreBoard();
+  }
+  function fzScoreTotal(n) { const s = fzScore[n] || {}; return (s.doses || 0) + (s.prendas || 0); }
+  function renderScoreBoard() {
+    const box = document.getElementById('fzScoreBox');
+    if (!box) return;
+    const names = [...new Set([...players.map(p => p.name), ...Object.keys(fzScore)])];
+    const inn = gameVibe === 'innocent';
+    if (!names.length || names.every(n => fzScoreTotal(n) === 0)) {
+      box.innerHTML = `<strong>🏆 Placar da noite</strong><div style="color:var(--muted);font-size:.88rem;margin-top:6px">Quem ${inn ? 'pagar prenda' : 'beber'} nos jogos entra aqui automaticamente.</div>`;
+      return;
+    }
+    const sorted = names.sort((a, b) => fzScoreTotal(b) - fzScoreTotal(a));
+    box.innerHTML = `<strong>🏆 Placar da noite</strong> <small style="color:var(--muted)">(${inn ? 'prendas' : 'doses'} acumuladas)</small>` +
+      sorted.map((n, i) => `<div class="fz-score-row"><span>${i + 1}. ${escapeHtml(n)}</span><span>${inn ? '🎲' : '🍺'} ${fzScoreTotal(n)}</span></div>`).join('') +
+      `<div class="btn-row" style="margin-top:10px"><button type="button" class="btn btn-accent" onclick="fzShowChampion()">👑 Campeão do fuzuê</button><button type="button" class="btn btn-secondary" onclick="fzResetScore()">Zerar placar</button></div>`;
+  }
+  function fzResetScore() { fzScore = {}; fzScoredKeys.clear(); fzStoreSet('fuzue_score_v1', fzScore); renderScoreBoard(); fzToast('Placar zerado!'); }
+  function fzShowChampion() {
+    const names = [...new Set([...players.map(p => p.name), ...Object.keys(fzScore)])];
+    if (!names.length) { fzToast('Cadastre jogadores primeiro!'); return; }
+    const inn = gameVibe === 'innocent';
+    const sorted = names.sort((a, b) => fzScoreTotal(a) - fzScoreTotal(b));
+    const champ = sorted[0];
+    const most = sorted[sorted.length - 1];
+    fzShowEventOverlay('👑 CAMPEÃO DO FUZUÊ', `<strong>${escapeHtml(champ)}</strong> ${inn ? 'pagou menos prendas' : 'bebeu menos'} (${fzScoreTotal(champ)}) e leva a coroa da noite!` +
+      (most !== champ ? `<br><br>🍻 E quem mais ${inn ? 'pagou prenda' : 'bebeu'} foi <strong>${escapeHtml(most)}</strong> (${fzScoreTotal(most)}).` : ''));
+    fzFx('verdict');
+  }
+
+  // --- Som (WebAudio) + vibração ---
+  let fzAudioCtx = null;
+  function fzFx(kind) {
+    try { if (navigator.vibrate) navigator.vibrate(kind === 'boom' ? [150, 70, 250] : kind === 'verdict' ? [60, 40, 60] : 35); } catch (e) {}
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!fzAudioCtx) fzAudioCtx = new AC();
+      if (fzAudioCtx.state === 'suspended') fzAudioCtx.resume();
+      const notes = kind === 'boom' ? [160, 90, 55] : kind === 'verdict' ? [523, 659, 784] : kind === 'tick' ? [880] : [440, 587];
+      notes.forEach((f, i) => {
+        const o = fzAudioCtx.createOscillator(), g = fzAudioCtx.createGain();
+        o.type = kind === 'boom' ? 'sawtooth' : 'sine'; o.frequency.value = f;
+        const t = fzAudioCtx.currentTime + i * (kind === 'tick' ? 0 : 0.09);
+        g.gain.setValueAtTime(kind === 'tick' ? 0.04 : 0.12, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + (kind === 'boom' ? 0.35 : 0.16));
+        o.connect(g); g.connect(fzAudioCtx.destination); o.start(t); o.stop(t + 0.4);
+      });
+    } catch (e) {}
+  }
+
+  // --- Timer opcional de 30s (VD / Assuma / Paranoia) ---
+  let fzTimerOn = !!fzStoreGet('fuzue_timer30_v1', false);
+  let fzOptTimer = null;
+  function fzTimerHtml() {
+    return `<div style="margin-top:10px"><button type="button" class="btn btn-secondary" onclick="fzToggleOptTimer()">⏱️ Timer 30s: ${fzTimerOn ? 'LIGADO' : 'desligado'}</button>` +
+      (fzTimerOn ? `<div class="fz-timer-wrap"><div id="fzTimerBar" class="fz-timer-bar"></div></div>` : '') + `</div>`;
+  }
+  function fzToggleOptTimer() {
+    fzTimerOn = !fzTimerOn; fzStoreSet('fuzue_timer30_v1', fzTimerOn);
+    fzToast(fzTimerOn ? '⏱️ Timer de 30s ligado!' : 'Timer de 30s desligado.');
+    if (currentGame === 'verdadeDesafio') renderVerdadeDesafio();
+    else if (currentGame === 'confissao') renderAssuma();
+    else if (currentGame === 'paranoia') renderParanoia();
+  }
+  function fzStartOptTimer() {
+    clearInterval(fzOptTimer); fzOptTimer = null;
+    if (!fzTimerOn) return;
+    let left = 30;
+    fzOptTimer = setInterval(() => {
+      left -= 0.2;
+      const bar = document.getElementById('fzTimerBar');
+      if (bar) bar.style.width = Math.max(0, left / 30 * 100) + '%';
+      if (left <= 5 && Math.round(left * 5) % 5 === 0) fzFx('tick');
+      if (left <= 0) { clearInterval(fzOptTimer); fzOptTimer = null; fzFx('boom'); fzToast(gameVibe === 'innocent' ? '⏰ Tempo esgotado! Paga prenda!' : '⏰ Tempo esgotado! Bebe!'); }
+    }, 200);
+  }
+  let fzBombTickInterval = null;
+  function fzClearFxTimers() { clearInterval(fzOptTimer); fzOptTimer = null; clearInterval(fzBombTickInterval); fzBombTickInterval = null; }
+
+  // --- Marcador genérico de quem bebeu/pagou (local, alimenta o placar) ---
+  let fzMarks = {};
+  function fzMarkReset(key) { fzMarks[key] = { selected: [], scored: false }; }
+  function fzMarkState(key) { if (!fzMarks[key]) fzMarkReset(key); return fzMarks[key]; }
+  function fzToggleMark(key, name, rerenderFn) {
+    const m = fzMarkState(key);
+    if (m.scored) return;
+    const i = m.selected.indexOf(name);
+    if (i >= 0) m.selected.splice(i, 1); else m.selected.push(name);
+    fzFx('tick');
+    if (rerenderFn && typeof rerenderFn === 'object' && rerenderFn.classList) {
+      rerenderFn.classList.toggle('picked', m.selected.includes(name));
+      rerenderFn.textContent = (m.selected.includes(name) ? '✅ ' : '') + name;
+    } else if (rerenderFn && typeof window[rerenderFn] === 'function') window[rerenderFn]();
+  }
+  function fzMarkNobody(key, rerenderFn) {
+    const m = fzMarkState(key);
+    if (m.scored) return;
+    m.selected = [];
+    fzFx('tick');
+    if (rerenderFn && typeof window[rerenderFn] === 'function') window[rerenderFn]();
+  }
+  // Registra os marcados no placar (points por pessoa). Retorna quantos entraram.
+  function fzMarkConfirm(key, points, dedupeKey) {
+    const m = fzMarkState(key);
+    if (m.scored || !m.selected.length) return 0;
+    fzAddScore([...m.selected], points || 1, dedupeKey);
+    m.scored = true;
+    fzFx('verdict');
+    return m.selected.length;
+  }
+  function fzMarkHtml(key, title, rerenderFn) {
+    const m = fzMarkState(key);
+    const inn = gameVibe === 'innocent';
+    const btns = getActivePlayers().map(pl =>
+      `<button type="button" class="vote-btn ${m.selected.includes(pl.name) ? 'picked' : ''}" ${m.scored ? 'disabled' : ''} onclick="fzToggleMark('${key}','${escapeJsSingle(pl.name)}',${rerenderFn ? `'${rerenderFn}'` : 'this'})">${m.selected.includes(pl.name) ? '✅ ' : ''}${escapeHtml(pl.name)}</button>`).join('');
+    return `<div class="prompt-sub" style="margin-top:14px"><strong>${title}</strong><br><small>Toque nos nomes — entra no placar da noite (${inn ? 'prenda' : 'dose'}). Opcional: pode pular.</small></div>` +
+      `<div class="vote-grid">${btns}</div>` +
+      (m.scored
+        ? `<div class="prompt-sub">✅ Registrado no placar: ${escapeHtml(m.selected.join(', '))}</div>`
+        : `<div class="controls" style="margin-top:8px"><button type="button" class="btn btn-secondary" onclick="fzMarkNobody('${key}','${rerenderFn || ''}')">Ninguém / limpar</button></div>`);
+  }
+
+  // --- Eventos surpresa (mais variedade, em mais jogos) ---
+  let fzEventCount = 0;
+  let fzLastEventIdx = -1;
+  // [título, textoMalicioso, textoInocente, tipo] tipo: info|todos|marcar
+  const FZ_EVENTS = [
+    ['🔥 RODADA DUPLA', 'A próxima consequência vale em DOBRO (2 doses)!', 'A próxima prenda vale em DOBRO!', 'info'],
+    ['🍻 TODOS JUNTOS', 'Todo mundo bebe um gole agora!', 'Todo mundo paga uma prenda leve agora!', 'todos'],
+    ['🔄 TROCA DE LUGAR', 'Todo mundo troca de lugar com quem está à esquerda!', 'Todo mundo troca de lugar com quem está à esquerda!', 'info'],
+    ['🛡️ IMUNIDADE', 'Quem está na vez ganhou imunidade na próxima rodada: se perder, não bebe!', 'Quem está na vez ganhou imunidade na próxima prenda!', 'info'],
+    ['👑 REI/RAINHA DA RODA', 'Quem está na vez escolhe alguém para beber junto na próxima consequência!', 'Quem está na vez escolhe alguém para pagar a próxima prenda junto!', 'info'],
+    ['🎭 MÍMICA RELÂMPAGO', 'Alguém da roda faz uma mímica em 10 segundos; quem errar o palpite, bebe!', 'Alguém da roda faz uma mímica em 10 segundos; quem errar o palpite, paga prenda!', 'marcar'],
+    ['🪞 ESPELHO / REBOTE', 'Quem beber na próxima rodada escolhe outra pessoa para beber junto (rebote)!', 'Quem pagar prenda na próxima rodada escolhe outra pessoa para pagar junto (rebote)!', 'info'],
+    ['↩️ CARTA REVERSA', 'A consequência da próxima rodada inverte: quem ganharia, bebe; quem beberia, escapa!', 'A consequência da próxima rodada inverte: quem ganharia paga prenda; quem pagaria, escapa!', 'info'],
+    ['⚡ DESAFIO RELÂMPAGO', 'Desafio de 15 segundos para a roda: quem não cumprir, bebe!', 'Desafio de 15 segundos para a roda: quem não cumprir, paga prenda!', 'marcar'],
+    ['🗳️ VOTAÇÃO EXPRESSA', 'Votação rápida: quem é o(a) mais provável de aprontar hoje? O mais votado bebe!', 'Votação rápida: quem é o(a) mais provável de aprontar hoje? O mais votado paga prenda!', 'marcar'],
+    ['🎲 SORTE OU AZAR', 'Quem está na vez escolhe: cara ou coroa. Errou, bebe dobrado; acertou, escolhe quem bebe!', 'Quem está na vez escolhe: cara ou coroa. Errou, prenda dobrada; acertou, escolhe quem paga!', 'marcar'],
+    ['🧊 CONGELADO', 'Todo mundo congela! O último a ficar imóvel bebe.', 'Todo mundo congela! O último a ficar imóvel paga prenda.', 'marcar'],
+    ['📱 CELULAR NA MESA', 'Celulares no centro da mesa: o primeiro que pegar o seu, bebe!', 'Celulares no centro da mesa: o primeiro que pegar o seu, paga prenda!', 'marcar'],
+    ['🤐 SILÊNCIO PREMIADO', '1 minuto sem falar: quem quebrar o silêncio, bebe!', '1 minuto sem falar: quem quebrar o silêncio, paga prenda!', 'marcar'],
+    ['🏆 DUELO RÁPIDO', 'Dois jogadores se encaram sem rir por 20 segundos: quem rir primeiro, bebe!', 'Dois jogadores se encaram sem rir por 20 segundos: quem rir primeiro, paga prenda!', 'marcar'],
+    ['🌊 ONDA DA RODA', 'A onda passa pela roda: quem errar o ritmo, bebe!', 'A onda passa pela roda: quem errar o ritmo, paga prenda!', 'marcar']
+  ];
+  function fzShowEventOverlay(title, html, extraHtml) {
+    fzCloseEventOverlay();
+    const ov = document.createElement('div');
+    ov.id = 'fzEventOverlay'; ov.className = 'fz-event-overlay';
+    ov.innerHTML = `<div class="fz-event-card"><div style="font-size:1.5rem;font-weight:900;margin-bottom:12px">${title}</div><div style="font-size:1.1rem;line-height:1.45;margin-bottom:18px">${html}</div>${extraHtml || ''}<button type="button" class="btn btn-primary" onclick="fzCloseEventOverlay()">Bora! →</button></div>`;
+    document.body.appendChild(ov);
+  }
+  function fzCloseEventOverlay() { const ov = document.getElementById('fzEventOverlay'); if (ov) ov.remove(); }
+  function fzEventMarkConfirm() {
+    const n = fzMarkConfirm('evento', 1, 'evento-' + fzEventCount + '-' + Date.now());
+    if (n) fzToast('✅ ' + n + ' registrado(s) no placar!');
+    fzCloseEventOverlay();
+  }
+  function fzEventAllConfirm() {
+    fzAddScore(getActivePlayers().map(p => p.name), 1, 'evento-todos-' + fzEventCount + '-' + Date.now());
+    fzFx('verdict');
+    fzToast('✅ Todo mundo entrou no placar!');
+    fzCloseEventOverlay();
+  }
+  function fzMaybeEvent() {
+    fzEventCount++;
+    if (fzEventCount % 6 !== 0) return;
+    let idx = Math.floor(Math.random() * FZ_EVENTS.length);
+    if (idx === fzLastEventIdx) idx = (idx + 1) % FZ_EVENTS.length;
+    fzLastEventIdx = idx;
+    const ev = FZ_EVENTS[idx];
+    const inn = gameVibe === 'innocent';
+    const txt = inn ? ev[2] : ev[1];
+    let extra = '';
+    if (fzMode !== 'online' || fzIsHost) {
+      if (ev[3] === 'todos') {
+        extra = `<div class="controls" style="margin-bottom:10px"><button type="button" class="btn btn-accent" onclick="fzEventAllConfirm()">${inn ? '🎲 Registrar prenda de todos' : '🍺 Registrar dose de todos'}</button></div>`;
+      } else if (ev[3] === 'marcar') {
+        fzMarkReset('evento');
+        extra = fzMarkHtml('evento', inn ? 'Quem pagou prenda?' : 'Quem bebeu?', '') +
+          `<div class="controls" style="margin-bottom:10px"><button type="button" class="btn btn-accent" onclick="fzEventMarkConfirm()">✅ Registrar no placar</button></div>`;
+      }
+    }
+    setTimeout(() => { fzShowEventOverlay('⚡ EVENTO SURPRESA<br>' + ev[0], escapeHtml(txt), extra); fzFx('verdict'); }, 350);
+  }
+
+  // --- Cadastro recolhível / jogo aleatório / ajuda ---
+  let fzPlayersFormCollapsed = false;
+  function fzTogglePlayersForm(force) {
+    fzPlayersFormCollapsed = typeof force === 'boolean' ? force : !fzPlayersFormCollapsed;
+    const form = document.getElementById('localPlayerForm');
+    const btn = document.getElementById('btnTogglePlayersForm');
+    if (form && fzMode === 'local') form.classList.toggle('hidden', fzPlayersFormCollapsed);
+    if (btn) btn.textContent = fzPlayersFormCollapsed ? 'Mostrar Cadastro' : 'Ocultar Cadastro';
+  }
+  function fzOpenRandomGame() {
+    const filtered = GAMES_CATALOG.filter(g => gameVibe === 'malicious' || g.innocentOk);
+    if (!filtered.length) return;
+    openGame(pickRandom(filtered).id);
+  }
+  function fzShowCurrentRules() { if (currentGame) showHowToPlayModal(currentGame, true); }
+
+  // VD recusou -> placar + próximo
+  function vdRefused() {
+    fzAddScore([vdState.playerName], 1);
+    fzFx('verdict');
+    nextVerdadeDesafioTurn();
+  }
+  // Bomba: registrar quem estava na vez
+  function fzBombLoser(name) {
+    fzAddScore([name], 1, 'bomba-' + bombState.roundId);
+    fzFx('verdict');
+    fzToast((gameVibe === 'innocent' ? '🎲 ' : '🍺 ') + name + ' entrou no placar!');
   }
 
   let hotPotatoCleanup = null;
@@ -4866,6 +5173,7 @@
       clearInterval(fiveTimer);
       fiveTimer = null;
     }
+    fzClearFxTimers();
   }
 
   // --- VIBE MODE (INOCENTE vs MALICIOSO) ---
@@ -4949,7 +5257,7 @@
       if (fzMode === 'online') {
         if (fzIsHost && !fromSync) {
           fzVibeEpoch++;
-          players.forEach(p => { p.needsMaliciousProfile = true; });
+          players.forEach(p => { if (p.needsMaliciousProfile === true) p.needsMaliciousProfile = true; });
           renderPlayers();
           if (document.getElementById('lobbyPlayers')) fzRenderLobbyPlayers();
           fzSyncAll();
@@ -5060,8 +5368,9 @@
   }
 
   function startLocalMaliciousProfileWizard() {
-    if (players.length === 0) return;
-    malProfileQueue = players.map(p => p.name);
+    const need = players.filter(p => p.needsMaliciousProfile === true || !p.gender || !p.orientation || !p.status);
+    if (need.length === 0) return;
+    malProfileQueue = need.map(p => p.name);
     const total = malProfileQueue.length;
     openMaliciousProfileModalFor(malProfileQueue[0], false, 1, total);
   }
@@ -5134,12 +5443,13 @@
       targetObj.needsMaliciousProfile = false;
     }
     reconcileOnlineCouples();
+    fzSaveLocalPlayers();
     renderPlayers();
 
     malProfileQueue.shift();
     if (malProfileQueue.length > 0) {
-      const total = players.length;
-      const stepNum = total - malProfileQueue.length + 1;
+      const total = malProfileQueue.length + 1;
+      const stepNum = 2;
       openMaliciousProfileModalFor(malProfileQueue[0], false, stepNum, total);
     } else {
       closeMaliciousProfileModal();
@@ -5157,6 +5467,7 @@
   }
 
   function renderGamesGrid() {
+    renderScoreBoard();
     const grid = document.getElementById('gamesGrid');
     if (!grid) return;
     const filtered = GAMES_CATALOG.filter(g => gameVibe === 'malicious' || g.innocentOk);
@@ -5227,8 +5538,10 @@
         }
       } else {
         if (fzHostConn && fzHostConn.open) {
+          fzGuestOfflineSince = null;
           try { fzHostConn.send({ type: 'ping', name: fzMe }); } catch (e) {}
         } else {
+          fzGuestCheckTimeout();
           fzEnsureGuestConnected();
         }
       }
@@ -5254,7 +5567,19 @@
     fzPeer = null;
   }
 
+  let fzGuestOfflineSince = null;
+  let fzGuestTimeoutShown = false;
+  function fzGuestCheckTimeout() {
+    if (fzMode !== 'online' || fzIsHost || fzWasKicked) return;
+    if (fzHostConn && fzHostConn.open) { fzGuestOfflineSince = null; return; }
+    if (!fzGuestOfflineSince) fzGuestOfflineSince = Date.now();
+    if (!fzGuestTimeoutShown && Date.now() - fzGuestOfflineSince > 45000) {
+      fzGuestTimeoutShown = true;
+      fzShowEventOverlay('🚪 SALA ENCERRADA', 'Não conseguimos reconectar com o ADM. A sala pode ter sido encerrada.<br><br><button type="button" class="btn btn-primary" onclick="fzCloseEventOverlay(); backToWelcomeMode();">← Voltar ao início</button>');
+    }
+  }
   function fzEnsureGuestConnected() {
+    fzGuestCheckTimeout();
     if (fzMode !== 'online' || fzIsHost || fzWasKicked || !fzRoomCode || !fzJoinProfile) return;
     if (fzHostConn && fzHostConn.open) {
       try { fzHostConn.send({ type: 'resyncRequest', name: fzMe }); } catch (e) {}
@@ -5270,6 +5595,7 @@
       const conn = fzPeer.connect(FZ_PREFIX + fzRoomCode.toLowerCase(), { reliable: true });
       fzHostConn = conn;
       conn.on('open', () => {
+        fzGuestOfflineSince = null; fzGuestTimeoutShown = false;
         conn.send({ type: 'join', profile: fzJoinProfile, reconnect: true });
       });
       conn.on('data', msg => {
@@ -5438,6 +5764,8 @@
   }
 
   function renderPlayers() {
+    fzSaveLocalPlayers();
+    renderScoreBoard();
     const container = document.getElementById('playersList');
     const box = document.getElementById('playersBox');
     const banner = document.getElementById('emptyPlayersBanner');
@@ -5466,7 +5794,7 @@
       return;
     }
 
-    formEl.classList.remove('hidden');
+    formEl.classList.toggle('hidden', fzPlayersFormCollapsed && players.length >= 2);
     if (players.length === 0) {
       box.classList.add('needs-players');
       banner.classList.remove('hidden');
@@ -5484,6 +5812,16 @@
       </span>
     `;
     }).join('');
+  }
+
+  function resetPlayerForm() {
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+    set('playerNameInput', ''); set('partnerNameInput', '');
+    set('playerGenderInput', 'H'); set('playerOrientationInput', 'hetero');
+    set('playerStatusInput', 'solteiro'); set('partnerGenderInput', 'M'); set('partnerOrientationInput', 'hetero');
+    if (gameVibe !== 'innocent') onStatusChange();
+    const nameInput = document.getElementById('playerNameInput');
+    if (nameInput) nameInput.focus();
   }
 
   function addPlayer() {
@@ -5511,9 +5849,8 @@
         partner: '',
         needsMaliciousProfile: true
       });
-      nameInput.value = '';
-      if (partnerNameInput) partnerNameInput.value = '';
       renderPlayers();
+      resetPlayerForm();
       return;
     }
 
@@ -5531,7 +5868,8 @@
         gender: genderInput.value,
         orientation: orientationInput.value,
         status: 'casado',
-        partner: partnerName
+        partner: partnerName,
+        needsMaliciousProfile: false
       });
 
       players.push({
@@ -5539,12 +5877,12 @@
         gender: partnerGenderInput.value,
         orientation: partnerOrientationInput.value,
         status: 'casado',
-        partner: name
+        partner: name,
+        needsMaliciousProfile: false
       });
 
-      nameInput.value = '';
-      partnerNameInput.value = '';
       renderPlayers();
+      resetPlayerForm();
       return;
     }
 
@@ -5571,13 +5909,13 @@
       gender: genderInput.value,
       orientation: orientationInput.value,
       status,
-      partner: status === 'casado' ? reciprocalPartner : ''
+      partner: status === 'casado' ? reciprocalPartner : '',
+      needsMaliciousProfile: false
     });
 
     reconcileOnlineCouples();
-    nameInput.value = '';
-    partnerNameInput.value = '';
     renderPlayers();
+    resetPlayerForm();
   }
 
   function removePlayer(idx) {
@@ -5728,6 +6066,7 @@
     document.getElementById('headerTitle').textContent = '🔥 FUZUÊ 🔥';
   }
 
+  let fzCatalogScrollY = 0;
   function goHome() {
     if (fzMode === 'online' && !fzIsHost) {
       fzToast('Apenas o ADM pode voltar e escolher o próximo jogo.');
@@ -5743,7 +6082,10 @@
     document.getElementById('btnModeSwitch').classList.remove('hidden');
     document.getElementById('btnBack').classList.add('hidden');
     document.getElementById('btnReset').classList.add('hidden');
+    const hb = document.getElementById('btnHelp'); if (hb) hb.classList.add('hidden');
     document.getElementById('headerTitle').textContent = '🔥 FUZUÊ 🔥';
+    renderScoreBoard();
+    requestAnimationFrame(() => window.scrollTo(0, fzCatalogScrollY || 0));
     if (fzMode === 'online' && fzIsHost) fzSyncAll();
   }
 
@@ -5757,11 +6099,15 @@
       document.getElementById('noPlayersModal').classList.remove('hidden');
       return;
     }
+    const skip = fzStoreGet('fuzue_howto_skip_v1', {});
+    if (skip && skip[gameId]) { launchGame(gameId); return; }
     showHowToPlayModal(gameId);
   }
 
-  function showHowToPlayModal(gameId) {
-    gameAfterRulesId = gameId;
+  function showHowToPlayModal(gameId, isHelp) {
+    gameAfterRulesId = isHelp ? null : gameId;
+    const cb = document.getElementById('howToPlayDontShow');
+    if (cb) cb.checked = false;
     document.getElementById('howToPlayTitle').textContent = getDisplayGameTitle(gameId) || 'Regras';
     document.getElementById('howToPlayBody').innerHTML = getGameRulesHtml(gameId);
     document.getElementById('howToPlayModal').classList.remove('hidden');
@@ -5773,6 +6119,12 @@
   }
 
   function confirmHowToPlay() {
+    const cb = document.getElementById('howToPlayDontShow');
+    if (cb && cb.checked && gameAfterRulesId) {
+      const skip = fzStoreGet('fuzue_howto_skip_v1', {}) || {};
+      skip[gameAfterRulesId] = true;
+      fzStoreSet('fuzue_howto_skip_v1', skip);
+    }
     document.getElementById('howToPlayModal').classList.add('hidden');
     if (gameAfterRulesId) {
       const id = gameAfterRulesId;
@@ -5782,12 +6134,15 @@
   }
 
   function launchGame(gameId) {
+    fzCatalogScrollY = window.scrollY || 0;
     currentGame = gameId;
     document.getElementById('screenHome').classList.add('hidden');
     document.getElementById('screenGame').classList.remove('hidden');
     document.getElementById('btnModeSwitch').classList.add('hidden');
     document.getElementById('btnBack').classList.remove('hidden');
     document.getElementById('btnReset').classList.remove('hidden');
+    const hb2 = document.getElementById('btnHelp'); if (hb2) hb2.classList.remove('hidden');
+    fzMarks = {}; // marcações pendentes não vazam entre jogos
     resetCurrentGame();
   }
 
@@ -5821,10 +6176,8 @@
     document.getElementById('headerTitle').textContent = getDisplayGameTitle(currentGame) || '🔥 FUZUÊ 🔥';
 
     if (currentGame === 'euNunca') {
-      deckIndices.euNunca = [];
       nextEuNuncaRound();
     } else if (currentGame === 'maisProvavel') {
-      deckIndices.maisProvavel = [];
       nextMaisProvavelRound();
     } else if (currentGame === 'verdadeDesafio') {
       vdQueue = shuffle([...getActivePlayers()]);
@@ -5836,7 +6189,6 @@
     } else if (currentGame === 'batataQuente') {
       renderBatataQuente();
     } else if (currentGame === 'quemBebe') {
-      usedQuemBebeThemes = [];
       renderQuemBebe();
     } else if (currentGame === 'mestreMandou') {
       initMestreMandou();
@@ -5862,21 +6214,19 @@
   // =========================================================================
   // GAME 1: EU NUNCA
   // =========================================================================
-  let deckIndices = { euNunca: [], maisProvavel: [] };
   let euNuncaState = { text: '', whoDrinks: 'nunca', responses: {}, revealed: false };
 
   function nextEuNuncaRound() {
-    const deck = DATA.euNunca[gameVibe];
-    if (deckIndices.euNunca.length === 0) {
-      deckIndices.euNunca = shuffle(deck.map((_, i) => i));
-    }
-    const idx = deckIndices.euNunca.pop();
+    if (fzMode !== 'online') fzMarkConfirm('euNunca', 1, 'eununca-local-' + (euNuncaState.roundId || ''));
+    fzMarkReset('euNunca');
     euNuncaState = {
-      text: deck[idx % deck.length],
+      text: fzDeckNext('euNunca', DATA.euNunca[gameVibe]),
       whoDrinks: Math.random() < 0.5 ? 'nunca' : 'ja',
       responses: {},
-      revealed: false
+      revealed: false,
+      roundId: Date.now() + '-' + Math.random()
     };
+    fzFx('card'); fzMaybeEvent();
     renderEuNunca();
     if (fzMode === 'online' && fzIsHost) fzSyncAll();
   }
@@ -5896,13 +6246,19 @@
 
   function checkEuNuncaAutoReveal() {
     const plist = getActivePlayers();
-    if (Object.keys(euNuncaState.responses).length >= plist.length) {
+    if (Object.keys(euNuncaState.responses).length >= plist.length && !euNuncaState.revealed) {
       euNuncaState.revealed = true;
+      fzScoreEuNunca(); fzFx('verdict');
     }
   }
 
+  function fzScoreEuNunca() {
+    const drinkers = getActivePlayers().filter(p => euNuncaState.responses[p.name] === euNuncaState.whoDrinks).map(p => p.name);
+    fzAddScore(drinkers, 1, 'eununca-' + euNuncaState.roundId);
+  }
   function revealEuNuncaNow() {
     euNuncaState.revealed = true;
+    fzScoreEuNunca(); fzFx('verdict');
     renderEuNunca();
     if (fzMode === 'online' && fzIsHost) fzSyncAll();
   }
@@ -5924,7 +6280,8 @@
         <div class="prompt-card">
           <span class="prompt-tag">EU NUNCA • ${inn ? 'INOCENTE 😇' : 'MALICIOSO 😈'}</span>
           <div class="prompt-text">${escapeHtml(st.text)}</div>
-          <div class="prompt-sub">${ruleText}</div>
+          <div class="fz-rule-big">${ruleText}</div>
+          ${fzMarkHtml('euNunca', inn ? '🎲 Quem pagou prenda?' : '🍺 Quem bebeu?', 'renderEuNunca')}
         </div>
         <div class="controls">
           <button class="btn btn-primary" onclick="nextEuNuncaRound()">Próxima →</button>
@@ -5942,7 +6299,7 @@
         <div class="prompt-card">
           <span class="prompt-tag">EU NUNCA • ONLINE</span>
           <div class="prompt-text">${escapeHtml(st.text)}</div>
-          <div class="prompt-sub">${ruleText}</div>
+          <div class="fz-rule-big">${ruleText}</div>
           <div class="online-vote-status">
             Responderam: <strong>${answeredNames.length}/${totalPlayers}</strong>
             ${answeredNames.length > 0 ? `<br><small>(${escapeHtml(answeredNames.join(', '))})</small>` : ''}
@@ -5980,7 +6337,7 @@
         <div class="prompt-card">
           <span class="prompt-tag">EU NUNCA • RESULTADO</span>
           <div class="prompt-text" style="font-size:1.35rem;">${escapeHtml(st.text)}</div>
-          <div class="prompt-sub">${ruleText}</div>
+          <div class="fz-rule-big">${ruleText}</div>
           ${verdictHtml}
         </div>
         <div class="controls">
@@ -5995,23 +6352,47 @@
   // =========================================================================
   let maisProvavelState = { text: '', votes: {}, revealed: false };
 
+  function fzMaisProvavelTotalVotes() {
+    return Object.values(maisProvavelState.localVotes || {}).reduce((a, b) => a + b, 0);
+  }
+  function undoMaisProvavelVote() {
+    if (fzMode === 'online' || maisProvavelState.revealed) return;
+    const hist = maisProvavelState.localVoteHistory || [];
+    const last = hist.pop();
+    if (!last) { fzToast('Nenhum voto para desfazer.'); return; }
+    maisProvavelState.localVotes[last] = Math.max(0, (maisProvavelState.localVotes[last] || 0) - 1);
+    if (!maisProvavelState.localVotes[last]) delete maisProvavelState.localVotes[last];
+    fzFx('tick');
+    renderMaisProvavel();
+  }
   function nextMaisProvavelRound() {
-    const deck = DATA.maisProvavel[gameVibe];
-    if (deckIndices.maisProvavel.length === 0) {
-      deckIndices.maisProvavel = shuffle(deck.map((_, i) => i));
-    }
-    const idx = deckIndices.maisProvavel.pop();
-    maisProvavelState = { text: deck[idx % deck.length], votes: {}, revealed: false };
+    maisProvavelState = { text: fzDeckNext('maisProvavel', DATA.maisProvavel[gameVibe]), votes: {}, localVotes: {}, localVoteHistory: [], revealed: false, roundId: Date.now() + '-' + Math.random() };
+    fzFx('card'); fzMaybeEvent();
     renderMaisProvavel();
     if (fzMode === 'online' && fzIsHost) fzSyncAll();
   }
 
   function submitMaisProvavelVote(targetName) {
+    if (fzMode !== 'online') {
+      if (maisProvavelState.revealed) return;
+      maisProvavelState.localVotes = maisProvavelState.localVotes || {};
+      maisProvavelState.localVoteHistory = maisProvavelState.localVoteHistory || [];
+      if (fzMaisProvavelTotalVotes() >= getActivePlayers().length) {
+        fzToast('🗳️ Todos já votaram! (' + getActivePlayers().length + ' votos) Desfaça ou revele.');
+        return;
+      }
+      maisProvavelState.localVotes[targetName] = (maisProvavelState.localVotes[targetName] || 0) + 1;
+      maisProvavelState.localVoteHistory.push(targetName);
+      fzFx('tick');
+      renderMaisProvavel();
+      return;
+    }
     if (fzMode === 'online') {
       if (fzIsHost) {
         maisProvavelState.votes[fzMe] = targetName;
-        if (Object.keys(maisProvavelState.votes).length >= getActivePlayers().length) {
+        if (Object.keys(maisProvavelState.votes).length >= getActivePlayers().length && !maisProvavelState.revealed) {
           maisProvavelState.revealed = true;
+          fzScoreMaisProvavel(); fzFx('verdict');
         }
         renderMaisProvavel();
         fzSyncAll();
@@ -6021,8 +6402,16 @@
     }
   }
 
+  function fzScoreMaisProvavel() {
+    const tally = {};
+    if (fzMode === 'online') Object.values(maisProvavelState.votes).forEach(t => tally[t] = (tally[t] || 0) + 1);
+    else Object.entries(maisProvavelState.localVotes || {}).forEach(([t, n]) => tally[t] = n);
+    const max = Math.max(0, ...Object.values(tally));
+    if (max > 0) fzAddScore(Object.keys(tally).filter(t => tally[t] === max), 1, 'maisprov-' + maisProvavelState.roundId);
+  }
   function revealMaisProvavelNow() {
     maisProvavelState.revealed = true;
+    fzScoreMaisProvavel(); fzFx('verdict');
     renderMaisProvavel();
     if (fzMode === 'online' && fzIsHost) fzSyncAll();
   }
@@ -6037,16 +6426,36 @@
     const inn = gameVibe === 'innocent';
 
     if (!online) {
+      const lv = st.localVotes || {};
+      if (!st.revealed) {
+        const btns = plist.map(pl => `<button class="vote-btn" onclick="submitMaisProvavelVote('${escapeJsSingle(pl.name)}')">${escapeHtml(pl.name)}${lv[pl.name] ? ` <small style="color:var(--accent)">(${lv[pl.name]} voto${lv[pl.name] > 1 ? 's' : ''})</small>` : ''}</button>`).join('');
+        stage.innerHTML = `
+          <div class="prompt-card" style="min-height:200px">
+            <span class="prompt-tag">QUEM É MAIS PROVÁVEL?</span>
+            <div class="prompt-text">${escapeHtml(st.text)}</div>
+            <div class="prompt-sub">${inn ? '🎲 Toque nos nomes para votar — o mais escolhido paga prenda!' : '🍺 Toque nos nomes para votar — o mais escolhido bebe!'}<br><strong>Votos: ${fzMaisProvavelTotalVotes()}/${plist.length}</strong> (máx. 1 por participante)</div>
+          </div>
+          <div class="vote-grid">${btns}</div>
+          <div class="controls">
+            <button class="btn btn-accent" onclick="revealMaisProvavelNow()">👀 Encerrar e revelar</button>
+            <div class="btn-row">
+              <button class="btn btn-secondary" onclick="undoMaisProvavelVote()">↩️ Desfazer voto</button>
+              <button class="btn btn-secondary" onclick="nextMaisProvavelRound()">Pular →</button>
+            </div>
+          </div>`;
+        return;
+      }
+      const max = Math.max(0, ...Object.values(lv));
+      const winners = max > 0 ? Object.keys(lv).filter(t => lv[t] === max) : [];
+      const ranking = Object.entries(lv).sort((a, b) => b[1] - a[1]).map(([n, v]) => `<div class="assign-item"><span>${escapeHtml(n)}</span><strong>${v} voto${v > 1 ? 's' : ''}</strong></div>`).join('');
       stage.innerHTML = `
-        <div class="prompt-card">
-          <span class="prompt-tag">QUEM É MAIS PROVÁVEL?</span>
-          <div class="prompt-text">${escapeHtml(st.text)}</div>
-          <div class="prompt-sub">${inn ? '🎲 O mais escolhido pela roda paga prenda!' : '🍺 O mais escolhido pela roda bebe!'}</div>
+        <div class="prompt-card" style="justify-content:flex-start;padding-top:56px">
+          <span class="prompt-tag">RESULTADO DA VOTAÇÃO</span>
+          <div class="prompt-text" style="font-size:1.25rem;margin:6px 0 12px">${escapeHtml(st.text)}</div>
+          ${winners.length ? `<div class="drink-verdict-box">${inn ? '🎲' : '🍺'} ${escapeHtml(formatNamesList(winners))} ${winners.length === 1 ? (inn ? 'foi o(a) mais votado(a) e paga prenda' : 'foi o(a) mais votado(a) e bebe') : (inn ? 'empataram e pagam prenda' : 'empataram e bebem')}!!</div>` : '<div class="drink-verdict-box safe">🤷 Ninguém recebeu votos!</div>'}
+          <div class="assign-list">${ranking}</div>
         </div>
-        <div class="controls">
-          <button class="btn btn-primary" onclick="nextMaisProvavelRound()">Próxima →</button>
-        </div>
-      `;
+        <div class="controls"><button class="btn btn-primary" onclick="nextMaisProvavelRound()">Próxima pergunta →</button></div>`;
       return;
     }
 
@@ -6157,22 +6566,25 @@
     const availableDesafiosPair = (isMarried && gameVibe === 'malicious') ? dPairDeck.filter(t => !/outra pessoa da roda/i.test(t)) : dPairDeck;
 
     let promptText = '';
+    const notBlocked = t => !(isMarried && gameVibe === 'malicious') || !marriedBlockedPattern.test(t);
     if (type === 'verdade') {
       if (compatibleTargets.length > 0 && Math.random() < 0.55) {
         const target = pickRandom(compatibleTargets);
-        promptText = pickRandom(vPairDeck).replace(/\{alvo\}/g, target.name);
+        promptText = fzPick(vPairDeck, 'vdVPair').replace(/\{alvo\}/g, target.name);
       } else {
-        promptText = pickRandom(availableVerdadesSolo);
+        promptText = fzPickFiltered(vSoloDeck, 'vdVSolo', notBlocked);
       }
     } else {
       if (compatibleTargets.length > 0 && Math.random() < 0.65) {
         const target = pickRandom(compatibleTargets);
-        promptText = pickRandom(availableDesafiosPair).replace(/\{alvo\}/g, target.name);
+        promptText = fzPickFiltered(dPairDeck, 'vdDPair', t => !(isMarried && gameVibe === 'malicious') || !/outra pessoa da roda/i.test(t)).replace(/\{alvo\}/g, target.name);
       } else {
-        promptText = pickRandom(availableDesafiosSolo);
+        promptText = fzPickFiltered(dSoloDeck, 'vdDSolo', notBlocked);
       }
     }
+    fzFx('card'); fzMaybeEvent();
 
+    fzStartOptTimer();
     vdState.phase = 'shown';
     vdState.type = type;
     vdState.promptText = promptText;
@@ -6212,11 +6624,12 @@
           <span class="prompt-tag">${st.type === 'verdade' ? '😇 VERDADE • ' : '🔥 DESAFIO • '}${escapeHtml(st.playerName.toUpperCase())}</span>
           <div class="prompt-text">${escapeHtml(st.promptText)}</div>
           <div class="prompt-sub">${inn ? `Se ${escapeHtml(st.playerName)} recusar, paga prenda!` : `Se ${escapeHtml(st.playerName)} recusar, bebe!`}</div>
+          ${fzTimerHtml()}
         </div>
         ${isHost ? `
           <div class="controls">
             <button class="btn btn-primary" onclick="nextVerdadeDesafioTurn()">Concluído / Próximo →</button>
-            <button class="btn btn-secondary" onclick="nextVerdadeDesafioTurn()">${inn ? '🎲 Recusou (próximo)' : '🍺 Recusou e bebeu (próximo)'}</button>
+            <button class="btn btn-secondary" onclick="vdRefused()">${inn ? '🎲 Recusou, pagou prenda (próximo)' : '🍺 Recusou e bebeu (próximo)'}</button>
           </div>
         ` : ''}
       `;
@@ -6275,7 +6688,7 @@
   function submitRoletaQuestion() {
     const input = document.getElementById('roletaInput');
     const text = input.value.trim();
-    if (!text) return;
+    if (!text) { fzToast('Escreva uma pergunta antes de salvar!'); input.focus(); return; }
 
     const plist = getActivePlayers();
     roletaState.pool.push({ author: plist[roletaState.playerIdx].name, question: text });
@@ -6406,6 +6819,8 @@
     assumaState.currentPlayerName = nextP.name;
     assumaState.votes = {};
     assumaState.revealedAnswer = null;
+    fzMaybeEvent();
+    fzStartOptTimer();
     renderAssuma();
     if (fzMode === 'online' && fzIsHost) fzSyncAll();
   }
@@ -6420,12 +6835,20 @@
     }
   }
 
+  function fzScoreAssuma() {
+    if (fzMode !== 'online') return;
+    const losers = getActivePlayers()
+      .filter(pl => normalizeName(pl.name) !== normalizeName(assumaState.currentPlayerName) && assumaState.votes[pl.name] && assumaState.votes[pl.name] !== assumaState.revealedAnswer)
+      .map(pl => pl.name);
+    fzAddScore(losers, 1, 'assuma-' + assumaState.roundNum + '-' + assumaState.currentPlayerName + '-' + assumaState.revealedAnswer);
+  }
   function revealAssuma(answer) {
     if (fzMode === 'online' && !fzIsHost) {
       fzSendAction('assumaReveal', { answer });
       return;
     }
     assumaState.revealedAnswer = answer;
+    fzScoreAssuma(); fzFx('verdict'); fzClearFxTimers();
     renderAssuma();
     if (fzMode === 'online' && fzIsHost) fzSyncAll();
   }
@@ -6448,6 +6871,7 @@
             <div class="highlight-player" style="font-size:1.3rem; margin-bottom:14px;">Vez de: ${escapeHtml(st.currentPlayerName)}</div>
             <div class="prompt-text" style="font-size:1.42rem; margin:10px 0;">${inn ? 'Conte uma história curiosa para a roda!' : 'Conte uma confissão picante para a roda!'}</div>
             <div class="prompt-sub">A roda vota se é <strong>VERDADE</strong> ou <strong>MENTIRA</strong>.</div>
+            ${fzTimerHtml()}
           </div>
           <div class="controls">
             <div class="btn-row">
@@ -6533,17 +6957,25 @@
   // =========================================================================
   // GAME 6: BATATA QUENTE (TOQUE)
   // =========================================================================
+  function fzBatataNextRound() {
+    fzMarkConfirm('batata', 1, 'batata-' + Date.now());
+    renderBatataQuente();
+  }
   function renderBatataQuente() {
     const stage = document.getElementById('screenGame');
 
+    const altPlayers = getActivePlayers();
+    fzMarkReset('batata');
     stage.innerHTML = `
       <div id="touchArena" class="touch-arena">
         <div id="touchTimerBadge" class="touch-timer-badge hidden">3.0s</div>
         <div id="touchStatus" class="touch-status">
           <h3>Encostem os dedos na tela!</h3>
           <p>Cada jogador coloca 1 dedo aqui ao mesmo tempo.</p>
+          <p><strong id="touchCounter">👆 Dedos: 0/${altPlayers.length}</strong></p>
         </div>
       </div>
+      <div id="batataMarkArea"></div>
     `;
 
     const arena = document.getElementById('touchArena');
@@ -6552,6 +6984,10 @@
 
     const touches = new Map();
     let state = 'waiting';
+    function updateCounter() {
+      const el = document.getElementById('touchCounter');
+      if (el) el.textContent = '👆 Dedos: ' + touches.size + '/' + Math.max(altPlayers.length, touches.size);
+    }
     let armInterval = null;
     let burnInterval = null;
     let burnCountdownInterval = null;
@@ -6578,8 +7014,9 @@
         state = 'waiting';
         timerBadge.classList.add('hidden');
         statusEl.innerHTML = touches.size === 1
-          ? `<h3>1 dedo na tela...</h3><p>Aguardando mais jogadores.</p>`
-          : `<h3>Encostem os dedos na tela!</h3><p>Cada jogador coloca 1 dedo aqui ao mesmo tempo.</p>`;
+          ? `<h3>1 dedo na tela...</h3><p>Aguardando mais jogadores.</p><p><strong id="touchCounter"></strong></p>`
+          : `<h3>Encostem os dedos na tela!</h3><p>Cada jogador coloca 1 dedo aqui ao mesmo tempo.</p><p><strong id="touchCounter"></strong></p>`;
+        updateCounter();
         return;
       }
 
@@ -6589,7 +7026,8 @@
       timerBadge.style.background = 'rgba(255, 158, 0, 0.22)';
       timerBadge.style.borderColor = 'rgba(255, 158, 0, 0.55)';
       timerBadge.textContent = `Travando: ${armLeft.toFixed(1)}s`;
-      statusEl.innerHTML = `<h3>${touches.size} jogadores prontos!</h3><p>Segurem firme...</p>`;
+      statusEl.innerHTML = `<h3>${touches.size} jogadores prontos!</h3><p>Segurem firme...</p><p><strong id="touchCounter"></strong></p>`;
+      updateCounter();
 
       armInterval = setInterval(() => {
         armLeft -= 0.1;
@@ -6657,7 +7095,15 @@
             }
           });
 
-          statusEl.innerHTML = `<h3>💥 EXPLODIU!</h3><p>Quem ficou com o fogo bebe! Tirem os dedos para resetar.</p>`;
+          fzFx('boom');
+          const innB = gameVibe === 'innocent';
+          statusEl.innerHTML = `<h3>💥 EXPLODIU!</h3><p>Quem ficou com o fogo ${innB ? 'paga prenda' : 'bebe'}! Marquem abaixo e tirem os dedos.</p>`;
+          const markArea = document.getElementById('batataMarkArea');
+          if (markArea) {
+            markArea.innerHTML = fzMarkHtml('batata', innB ? '🎲 Quem pagou prenda?' : '🍺 Quem bebeu?', '') +
+              `<div class="controls" style="margin-top:10px"><button type="button" class="btn btn-primary" onclick="fzBatataNextRound()">✅ Registrar e nova rodada</button></div>`;
+          }
+          fzMaybeEvent();
         }
       }, 100);
     }
@@ -6675,6 +7121,7 @@
           touches.set(t.identifier, { el: puck });
         }
       }
+      updateCounter();
       if (state === 'waiting' || state === 'arming') scheduleArming();
     }
 
@@ -6695,11 +7142,13 @@
           touches.delete(t.identifier);
         }
       }
+      updateCounter();
       if (touches.size === 0) {
         clearTimers();
         state = 'waiting';
         timerBadge.classList.add('hidden');
-        statusEl.innerHTML = `<h3>Encostem os dedos na tela!</h3><p>Cada jogador coloca 1 dedo aqui ao mesmo tempo.</p>`;
+        statusEl.innerHTML = `<h3>Encostem os dedos na tela!</h3><p>Cada jogador coloca 1 dedo aqui ao mesmo tempo.</p><p><strong id="touchCounter"></strong></p>`;
+        updateCounter();
         return;
       }
       if (state === 'arming') scheduleArming();
@@ -6724,12 +7173,20 @@
   // =========================================================================
   // GAME 7: QUEM BEBE É O...
   // =========================================================================
-  let usedQuemBebeThemes = [];
+  let usedQuemBebeThemes = fzStoreGet('fuzue_quembebe_temas_v1', []); if (!Array.isArray(usedQuemBebeThemes)) usedQuemBebeThemes = [];
   let quemBebeState = { theme: '', assigned: [] };
 
+  function nextQuemBebeTheme() {
+    if (fzMode !== 'online') fzMarkConfirm('quemBebe', 1, 'quembebe-' + (quemBebeState.roundId || ''));
+    fzMarkReset('quemBebe');
+    fzMaybeEvent();
+    renderQuemBebe();
+  }
+  function renderQuemBebeKeep() { renderQuemBebe(quemBebeState); }
   function renderQuemBebe(customState) {
     const stage = document.getElementById('screenGame');
     const isHost = fzMode !== 'online' || fzIsHost;
+    const inn = gameVibe === 'innocent';
 
     if (!customState) {
       const plist = getActivePlayers();
@@ -6741,9 +7198,11 @@
       }
       const chosenTheme = pickRandom(availableThemes);
       usedQuemBebeThemes.push(chosenTheme);
+      fzStoreSet('fuzue_quembebe_temas_v1', usedQuemBebeThemes);
 
       const pool = shuffle(DATA.quemBebeTemas[chosenTheme]);
       quemBebeState = {
+        roundId: Date.now() + '-' + Math.random(),
         theme: chosenTheme,
         assigned: plist.map((player, idx) => ({
           playerName: player.name,
@@ -6765,11 +7224,12 @@
       <div class="prompt-card" style="justify-content:flex-start; padding-top:58px;">
         <span class="prompt-tag">TEMA: ${escapeHtml(st.theme.toUpperCase())}</span>
         <div class="assign-list" style="margin:auto 0;">${rows}</div>
-        <div class="prompt-sub">🍺 Quem gaguejar, errar o nome ou demorar bebe!</div>
+        <div class="prompt-sub">${inn ? '🎲 Quem gaguejar, errar o nome ou demorar paga prenda!' : '🍺 Quem gaguejar, errar o nome ou demorar bebe!'}</div>
+        ${fzMode !== 'online' ? fzMarkHtml('quemBebe', inn ? '🎲 Quem perdeu (pagou prenda)?' : '🍺 Quem perdeu (bebeu)?', 'renderQuemBebeKeep') : ''}
       </div>
       ${isHost ? `
         <div class="controls">
-          <button class="btn btn-primary" onclick="renderQuemBebe()">🔄 Novo tema</button>
+          <button class="btn btn-primary" onclick="nextQuemBebeTheme()">🔄 Novo tema</button>
         </div>
       ` : ''}
     `;
@@ -6804,6 +7264,9 @@
   }
 
   function nextMestreMandouRound() {
+    if (fzMode !== 'online') fzMarkConfirm('mestre', 1, 'mestre-' + mestreState.roundNum + '-' + mestreState.masterName);
+    fzMarkReset('mestre');
+    fzMaybeEvent();
     mestreState.masterIdx++;
     mestreState.roundNum++;
     if (mestreState.masterIdx >= mestreState.masterOrder.length) {
@@ -6906,6 +7369,7 @@
         <div class="prompt-text" style="font-size:1.42rem; margin:14px 0 12px;">"O Mestre mandou ${escapeHtml(namesPhrase)} ${escapeHtml(st.commandText)}"</div>
         ${masterNoticeHtml}
         <div class="prompt-sub">${inn ? '🎲 Quem recusar paga prenda!' : '🥃 Quem recusar bebe 1 shot!'}</div>
+        ${!online ? fzMarkHtml('mestre', inn ? '🎲 Quem se recusou e pagou prenda?' : '🥃 Quem se recusou e bebeu o shot?', 'renderMestreMandou') : ''}
       </div>
       ${isHost ? `
         <div class="controls">
@@ -6942,7 +7406,7 @@
     { symbol: '♣', color: 'black' }
   ];
 
-  let reiState = { deck: [], rules: {}, customEdited: {}, playerOrder: [], playerIdx: 0, currentCard: null, editingK: false };
+  let reiState = { deck: [], rules: {}, customEdited: {}, playerOrder: [], playerIdx: 0, currentCard: null, editingK: false, kingsDrawn: 0, roundId: '' };
 
   function buildReiDeck() {
     const cards = [];
@@ -6962,6 +7426,8 @@
     reiState.playerIdx = 0;
     reiState.currentCard = null;
     reiState.editingK = false;
+    reiState.kingsDrawn = 0;
+    reiState.roundId = Date.now() + '-' + Math.random();
     renderReiDoCopo();
     if (fzMode === 'online' && fzIsHost) fzSyncAll();
   }
@@ -6985,6 +7451,14 @@
     }
     reiState.currentCard = reiState.deck.pop();
     reiState.editingK = false;
+    fzFx('card'); fzMaybeEvent();
+    if (reiState.currentCard.rank === 'K') {
+      reiState.kingsDrawn = (reiState.kingsDrawn || 0) + 1;
+      if (reiState.kingsDrawn >= 4 && currentPlayer) {
+        fzAddScore([currentPlayer.name], 1, 'rei4-' + reiState.roundId);
+        fzFx('boom');
+      }
+    }
     // Já avança o ponteiro para o próximo jogador da roda poder puxar a próxima carta
     reiState.playerIdx = (reiState.playerIdx + 1) % reiState.playerOrder.length;
     renderReiDoCopo();
@@ -7071,7 +7545,7 @@
     if (!st.currentCard) {
       stage.innerHTML = `
         <div class="prompt-card">
-          <span class="prompt-tag">🃏 REI DO COPO • ${remaining} CARTAS</span>
+          <span class="prompt-tag">🃏 REI DO COPO • ${remaining} CARTAS • 👑 REIS: ${st.kingsDrawn || 0}/4</span>
           <div class="highlight-player" style="font-size:1.25rem; margin-bottom:14px;">Vez de: ${escapeHtml(nextDrawer.name)}</div>
           <div class="prompt-text" style="font-size:1.4rem; margin:8px 0;">
             ${isNextDrawerMe ? 'Toque abaixo para puxar a primeira carta!' : `Aguardando <strong>${escapeHtml(nextDrawer.name)}</strong> puxar a carta…`}
@@ -7093,7 +7567,8 @@
     stage.innerHTML = `
       <div class="prompt-card" style="padding-top:52px; padding-bottom:24px;">
         <span class="prompt-tag">CARTA DE: ${escapeHtml(cardOwner.name.toUpperCase())}</span>
-        <div class="rei-deck-pill">Restam ${remaining} carta${remaining === 1 ? '' : 's'}</div>
+        <div class="rei-deck-pill">Restam ${remaining} carta${remaining === 1 ? '' : 's'} • 👑 Reis: ${st.kingsDrawn || 0}/4</div>
+        ${(st.kingsDrawn || 0) >= 4 && card.rank === 'K' ? '<div class="fz-rule-big">👑 QUARTO REI! ' + escapeHtml(cardOwner.name) + ' bebe o copo do centro!! 🍻</div>' : (card.rank === 'K' ? '<div class="prompt-sub">👑 Rei ' + (st.kingsDrawn || 0) + ' de 4 — quem tirar o 4º bebe o copo do centro!</div>' : '')}
 
         <div class="playing-card ${card.color}">
           <div class="card-corner">
@@ -7156,10 +7631,8 @@
     if (!targetSel || !qInput) return;
     const toName = targetSel.value;
     const question = qInput.value.trim();
-    if (!toName || !question) {
-      qInput.focus();
-      return;
-    }
+    if (!toName) { fzToast('Escolha para quem é a pergunta!'); targetSel.focus(); return; }
+    if (!question) { fzToast('Escreva a pergunta secreta!'); qInput.focus(); return; }
     if (fzIsHost) {
       paranoiaState.messages.push({ from: fzMe, to: toName, question });
       paranoiaState.sentBy[fzMe] = true;
@@ -7199,11 +7672,8 @@
 
     const toName = targetSel.value;
     const question = qInput.value.trim();
-    if (!toName) return;
-    if (!question) {
-      qInput.focus();
-      return;
-    }
+    if (!toName) { fzToast('Escolha para quem é a pergunta!'); targetSel.focus(); return; }
+    if (!question) { fzToast('Escreva a pergunta secreta!'); qInput.focus(); return; }
 
     const sender = paranoiaState.senders[paranoiaState.senderIdx];
     paranoiaState.messages.push({ from: sender.name, to: toName, question });
@@ -7218,6 +7688,7 @@
   }
 
   function openParanoiaSecretQuestion() {
+    fzStartOptTimer();
     paranoiaState.subPhase = 'reading';
     renderParanoia();
   }
@@ -7272,8 +7743,23 @@
     }
   }
 
+  function fzParanoiaLocalBid(delta) {
+    paranoiaState.highestBid = Math.max(0, (paranoiaState.highestBid || 0) + delta);
+    fzFx('tick');
+    renderParanoia();
+  }
+  function fzParanoiaLocalBidder(name) {
+    paranoiaState.highestBidder = paranoiaState.highestBidder === name ? '' : name;
+    fzFx('tick');
+    renderParanoia();
+  }
   function finishParanoiaAuction() {
     if (fzMode === 'online' && !fzIsHost) return;
+    if (paranoiaState.highestBid > 0 && paranoiaState.highestBidder) {
+      fzAddScore([paranoiaState.highestBidder], paranoiaState.highestBid,
+        'paranoia-' + paranoiaState.roundNum + '-' + paranoiaState.revealIdx + '-' + paranoiaState.highestBidder);
+      fzFx('verdict');
+    }
     paranoiaState.subPhase = 'revealed';
     renderParanoia();
     if (fzMode === 'online' && fzIsHost) fzSyncAll();
@@ -7321,14 +7807,14 @@
 
         const others = plist.filter(p => normalizeName(p.name) !== normalizeName(me));
         const targets = others.length > 0 ? others : plist;
-        const optionsHtml = targets.map(t => `<option value="${escapeHtml(t.name)}">${escapeHtml(t.name)}</option>`).join('');
+        const optionsHtml = '<option value="">Pergunta para: escolha quem recebe…</option>' + shuffle([...targets]).map(t => `<option value="${escapeHtml(t.name)}">${escapeHtml(t.name)}</option>`).join('');
 
         stage.innerHTML = `
           <div class="form-box" style="flex:1; justify-content:space-between;">
             <div style="display:flex; flex-direction:column; gap:12px;">
               <span class="badge-18" style="align-self:flex-start;">👀 ENVIO SECRETO</span>
               <h3>Escolha quem recebe sua pergunta</h3>
-              <select id="paranoiaTargetSelect" aria-label="Destinatário">${optionsHtml}</select>
+              <label style="font-weight:800">Pergunta para:</label><select id="paranoiaTargetSelect" aria-label="Pergunta para">${optionsHtml}</select>
               <textarea id="paranoiaQuestionInput" rows="3" placeholder="Digite sua pergunta secreta..."></textarea>
             </div>
             <button class="btn btn-primary" onclick="submitParanoiaOnline()">🔒 Enviar pergunta</button>
@@ -7340,14 +7826,14 @@
       const sender = st.senders[st.senderIdx];
       const others = plist.filter(p => normalizeName(p.name) !== normalizeName(sender.name));
       const targets = others.length > 0 ? others : plist;
-      const optionsHtml = targets.map(t => `<option value="${escapeHtml(t.name)}">${escapeHtml(t.name)}</option>`).join('');
+      const optionsHtml = '<option value="">Pergunta para: escolha quem recebe…</option>' + shuffle([...targets]).map(t => `<option value="${escapeHtml(t.name)}">${escapeHtml(t.name)}</option>`).join('');
 
       stage.innerHTML = `
         <div class="form-box" style="flex:1; justify-content:space-between;">
           <div style="display:flex; flex-direction:column; gap:12px;">
             <span class="badge-18" style="align-self:flex-start;">👀 ENVIO ${st.senderIdx + 1}/${st.senders.length}</span>
             <h3>Passe para: <span style="color:var(--accent);">${escapeHtml(sender.name)}</span></h3>
-            <select id="paranoiaTargetSelect" aria-label="Destinatário">${optionsHtml}</select>
+            <label style="font-weight:800">Pergunta para:</label><select id="paranoiaTargetSelect" aria-label="Pergunta para">${optionsHtml}</select>
             <textarea id="paranoiaQuestionInput" rows="3" placeholder="Digite sua pergunta secreta..."></textarea>
           </div>
           <button class="btn btn-primary" onclick="submitParanoiaQuestion()">🔒 Enviar pergunta</button>
@@ -7393,6 +7879,7 @@
           <span class="prompt-tag">🤫 SÓ ${escapeHtml(currentMsg.to.toUpperCase())} VÊ</span>
           <div class="prompt-text" style="font-size:1.45rem; margin:12px 0;">"${escapeHtml(currentMsg.question)}"</div>
           <div class="prompt-sub">Fale <strong>apenas a resposta</strong> em voz alta e abra o leilão!</div>
+          ${fzTimerHtml()}
         </div>
         <div class="controls">
           <button class="btn btn-primary" onclick="startParanoiaAuction()">🔨 Abrir leilão</button>
@@ -7403,14 +7890,29 @@
 
     if (st.subPhase === 'auction') {
       if (!online) {
+        const bidUnit = inn ? 'prenda(s)' : 'shot(s)';
+        const bidderBtns = plist.map(pl => `<button type="button" class="vote-btn ${st.highestBidder === pl.name ? 'picked' : ''}" onclick="fzParanoiaLocalBidder('${escapeJsSingle(pl.name)}')">${st.highestBidder === pl.name ? '👑 ' : ''}${escapeHtml(pl.name)}</button>`).join('');
         stage.innerHTML = `
-          <div class="prompt-card">
+          <div class="prompt-card" style="padding-top:52px;">
             <span class="prompt-tag">🔨 LEILÃO • ${progressLabel}</span>
             <div class="highlight-player" style="margin-bottom:10px;">Resposta de: ${escapeHtml(currentMsg.to)}</div>
-            <div class="prompt-text" style="font-size:1.42rem; margin:12px 0;">Pergunta oculta • Façam seus lances!</div>
+            <div class="prompt-text" style="font-size:1.3rem; margin:10px 0;">Pergunta oculta • Façam seus lances!</div>
+            <div class="auction-box">
+              <div style="font-size:0.78rem; text-transform:uppercase; color:var(--muted); font-weight:700;">Lance atual</div>
+              <div class="auction-bid-big">${st.highestBid > 0 ? st.highestBid + ' ' + bidUnit : 'Nenhum lance ainda'}</div>
+              <div style="font-size:0.92rem; font-weight:800;">${st.highestBidder ? '👑 Maior lance: ' + escapeHtml(st.highestBidder) : 'Toque em quem deu o maior lance:'}</div>
+              <div class="bid-pills">
+                <button type="button" class="bid-pill-btn" onclick="fzParanoiaLocalBid(-1)">−1</button>
+                <button type="button" class="bid-pill-btn" onclick="fzParanoiaLocalBid(1)">+1 ${inn ? 'prenda' : 'shot'}</button>
+                <button type="button" class="bid-pill-btn" onclick="fzParanoiaLocalBid(2)">+2</button>
+                <button type="button" class="bid-pill-btn" onclick="fzParanoiaLocalBid(3)">+3</button>
+              </div>
+            </div>
+            <div class="prompt-sub"><strong>Quem deu o maior lance?</strong><br><small>Essa pessoa ${inn ? 'paga as prendas do lance' : 'bebe os shots do lance'} e entra no placar.</small></div>
+            <div class="vote-grid">${bidderBtns}</div>
           </div>
           <div class="controls">
-            <button class="btn btn-primary" onclick="finishParanoiaAuction()">🔓 Mostrar pergunta</button>
+            <button class="btn btn-primary" onclick="finishParanoiaAuction()">🔓 Encerrar leilão e mostrar pergunta</button>
             <button class="btn btn-secondary" onclick="nextParanoiaReveal()">Próxima pergunta →</button>
           </div>
         `;
@@ -7457,6 +7959,7 @@
         stage.innerHTML = `
           <div class="prompt-card">
             <span class="prompt-tag">🔓 PERGUNTA REVELADA • ${progressLabel}</span>
+            ${st.highestBid > 0 && st.highestBidder ? `<div class="drink-verdict-box">${inn ? '🎲' : '🥃'} ${escapeHtml(st.highestBidder)} venceu o leilão com ${st.highestBid} ${inn ? 'prenda(s)' : 'shot(s)'} e ${inn ? 'paga' : 'bebe'}!</div>` : ''}
             <div class="prompt-text" style="font-size:1.42rem; margin:12px 0;">"${escapeHtml(currentMsg.question)}"</div>
             <div class="prompt-sub">Para <strong>${escapeHtml(currentMsg.to)}</strong></div>
           </div>
@@ -7510,7 +8013,8 @@
       phase: fzMode === 'online' ? 'discuss' : 'pass',
       idx: 0,
       votes: {},
-      localVote: null
+      localVote: null,
+      roundId: Date.now() + '-' + Math.random()
     };
     renderImpostor();
     if (fzMode === 'online' && fzIsHost) fzSyncAll();
@@ -7543,8 +8047,9 @@
     if (fzMode === 'online') {
       if (fzIsHost) {
         impState.votes[fzMe] = suspectName;
-        if (Object.keys(impState.votes).length >= getActivePlayers().length) {
+        if (Object.keys(impState.votes).length >= getActivePlayers().length && impState.phase !== 'result') {
           impState.phase = 'result';
+          fzScoreImpostor();
         }
         renderImpostor();
         fzSyncAll();
@@ -7557,12 +8062,29 @@
     }
   }
 
+  function fzScoreImpostor() {
+    const plist = getActivePlayers();
+    let caught = false;
+    if (fzMode === 'online') {
+      const tally = {}; plist.forEach(pl => tally[pl.name] = 0);
+      Object.values(impState.votes).forEach(v => { if (tally[v] !== undefined) tally[v]++; });
+      const maxV = Math.max(0, ...Object.values(tally));
+      const top = maxV > 0 ? plist.filter(pl => tally[pl.name] === maxV).map(pl => pl.name) : [];
+      caught = top.length === 1 && normalizeName(top[0]) === normalizeName(impState.impostorName);
+    } else {
+      caught = !!(impState.localVote && normalizeName(impState.localVote) === normalizeName(impState.impostorName));
+    }
+    if (caught) fzAddScore([impState.impostorName], 2, 'imp-' + impState.roundId);
+    else fzAddScore(plist.filter(pl => normalizeName(pl.name) !== normalizeName(impState.impostorName)).map(pl => pl.name), 1, 'imp-' + impState.roundId);
+    fzFx('verdict');
+  }
   function impResult() {
     if (fzMode === 'local' && !impState.localVote) {
       fzToast('Escolha quem é o impostor primeiro!');
       return;
     }
     impState.phase = 'result';
+    fzScoreImpostor();
     renderImpostor();
     if (fzMode === 'online' && fzIsHost) fzSyncAll();
   }
@@ -7580,7 +8102,7 @@
     const onlineSecretBanner = online && st.phase !== 'result' ? `
       <div class="drink-verdict-box ${amIImpostor ? '' : 'safe'}" style="margin-top:0; margin-bottom:10px;">
         ${amIImpostor
-          ? `🕵️ <strong>VOCÊ É O IMPOSTOR!</strong><br><small>Disfarce pelas dicas dos outros!</small>`
+          ? `🕵️ <strong>VOCÊ É O IMPOSTOR!</strong><br><small>Dica — categoria: <strong>${escapeHtml(st.category)}</strong>. Disfarce pelas dicas dos outros!</small>`
           : `🔒 Palavra secreta: <strong>${escapeHtml(st.word)}</strong><br><small>Categoria: ${escapeHtml(st.category)}</small>`}
       </div>
     ` : '';
@@ -7604,7 +8126,7 @@
         <div class="prompt-card">
           <span class="prompt-tag">🔒 SÓ ${escapeHtml(p.name.toUpperCase())} VÊ</span>
           <div class="prompt-text">${isImp ? '🕵️ VOCÊ É O IMPOSTOR!' : escapeHtml(st.word)}</div>
-          <div class="prompt-sub">${isImp ? 'Você não recebeu a palavra. Disfarce!' : `Categoria: <strong>${escapeHtml(st.category)}</strong>`}</div>
+          <div class="prompt-sub">${isImp ? `Você não recebeu a palavra. Dica — categoria: <strong>${escapeHtml(st.category)}</strong>. Disfarce!` : `Categoria: <strong>${escapeHtml(st.category)}</strong>`}</div>
         </div>
         <div class="controls">
           <button class="btn btn-primary" onclick="impNext()">Esconder e passar →</button>
@@ -7679,11 +8201,12 @@
   // =========================================================================
   // GAME 12: VOCÊ PREFERE?
   // =========================================================================
-  let vpState = { a: '', b: '', phase: 'vote', votes: {}, countA: 0, countB: 0 };
+  let vpState = { a: '', b: '', phase: 'vote', votes: {}, countA: 0, countB: 0, voteStack: [], roundId: '' };
 
   function initVocePrefere() {
     const pair = fzPick(DATA.prefere[gameVibe], 'pref');
-    vpState = { a: pair[0], b: pair[1], phase: 'vote', votes: {}, countA: 0, countB: 0 };
+    vpState = { a: pair[0], b: pair[1], phase: 'vote', votes: {}, countA: 0, countB: 0, voteStack: [], roundId: Date.now() + '-' + Math.random() };
+    fzFx('card'); fzMaybeEvent();
     renderVocePrefere();
     if (fzMode === 'online' && fzIsHost) fzSyncAll();
   }
@@ -7692,8 +8215,9 @@
     if (fzMode === 'online') {
       if (fzIsHost) {
         vpState.votes[fzMe] = side;
-        if (Object.keys(vpState.votes).length >= getActivePlayers().length) {
+        if (Object.keys(vpState.votes).length >= getActivePlayers().length && vpState.phase !== 'result') {
           vpState.phase = 'result';
+          fzScoreVocePrefere(); fzFx('verdict');
         }
         renderVocePrefere();
         fzSyncAll();
@@ -7701,13 +8225,38 @@
         fzSendAction('prefereVote', { side });
       }
     } else {
+      const maxVotes = Math.max(1, getActivePlayers().length);
+      if (vpState.countA + vpState.countB >= maxVotes) {
+        fzToast('Todos já votaram (' + maxVotes + ')! Revele o resultado ou desfaça um voto.');
+        return;
+      }
       if (side === 'A') vpState.countA++;
       else vpState.countB++;
+      vpState.voteStack = vpState.voteStack || [];
+      vpState.voteStack.push(side);
+      fzFx('tick');
       renderVocePrefere();
     }
   }
 
+  function vpUndoVote() {
+    const last = (vpState.voteStack || []).pop();
+    if (!last) { fzToast('Nenhum voto para desfazer.'); return; }
+    if (last === 'A') vpState.countA = Math.max(0, vpState.countA - 1);
+    else vpState.countB = Math.max(0, vpState.countB - 1);
+    renderVocePrefere();
+  }
+
+  function fzScoreVocePrefere() {
+    if (fzMode !== 'online') return; // no local os votos são contagem, sem nomes
+    let a = 0, b = 0; const vA = [], vB = [];
+    Object.entries(vpState.votes).forEach(([name, side]) => { if (side === 'A') { a++; vA.push(name); } else { b++; vB.push(name); } });
+    if (a === b) return;
+    fzAddScore(a < b ? vA : vB, 1, 'vp-' + vpState.roundId);
+  }
+
   function vpResult() {
+    if (vpState.phase !== 'result') { fzScoreVocePrefere(); fzFx('verdict'); }
     vpState.phase = 'result';
     renderVocePrefere();
     if (fzMode === 'online' && fzIsHost) fzSyncAll();
@@ -7737,7 +8286,7 @@
           <div class="online-vote-status">
             ${online
               ? `Votos: <strong>${totalVotes}/${plist.length}</strong> • A minoria ${inn ? 'paga prenda' : 'bebe'}!`
-              : `Toque na escolha (${totalVotes} voto(s)) • A minoria ${inn ? 'paga prenda' : 'bebe'}!`}
+              : `Toque na escolha (${totalVotes}/${plist.length} votos) • A minoria ${inn ? 'paga prenda' : 'bebe'}!`}
           </div>
         </div>
         <div class="vote-grid">
@@ -7750,7 +8299,7 @@
             ${!online ? `<br><small style="color:var(--accent)">${st.countB} voto(s)</small>` : ''}
           </button>
         </div>
-        ${isHost ? `<div class="controls"><button class="btn btn-primary" onclick="vpResult()">🎉 Revelar resultado</button></div>` : ''}
+        ${isHost ? `<div class="controls"><button class="btn btn-primary" onclick="vpResult()">🎉 Revelar resultado</button>${!online && totalVotes > 0 ? '<button class="btn btn-secondary" onclick="vpUndoVote()">↩️ Desfazer último voto</button>' : ''}</div>` : ''}
       `;
     } else {
       let a = st.countA, b = st.countB;
@@ -7792,11 +8341,12 @@
   // =========================================================================
   // GAME 13: BOMBA DAS CATEGORIAS
   // =========================================================================
-  let bombState = { category: '', phase: 'ready' };
+  let bombState = { category: '', phase: 'ready', roundId: '' };
 
   function initBomba() {
     clearActiveHandlers();
-    bombState = { category: fzPick(DATA.categorias[gameVibe], 'cat'), phase: 'ready' };
+    bombState = { category: fzPick(DATA.categorias[gameVibe], 'cat'), phase: 'ready', roundId: Date.now() + '-' + Math.random() };
+    fzMaybeEvent();
     renderBomba();
     if (fzMode === 'online' && fzIsHost) fzSyncAll();
   }
@@ -7808,12 +8358,22 @@
     if (fzMode === 'online' && fzIsHost) fzSyncAll();
 
     const total = 20000 + Math.random() * 40000;
+    const startedAt = Date.now();
+    let lastTickAt = 0;
+    clearInterval(fzBombTickInterval);
+    fzBombTickInterval = setInterval(() => {
+      const elapsed = Date.now() - startedAt;
+      const frac = Math.min(1, elapsed / total);
+      const bar = document.getElementById('bombFuseBar');
+      if (bar) bar.style.width = (frac * 100) + '%';
+      const tickEvery = 900 - frac * 700; // tique-taque acelerando
+      if (elapsed - lastTickAt >= tickEvery) { lastTickAt = elapsed; fzFx('tick'); }
+    }, 120);
     bombTimer = setTimeout(() => {
+      clearInterval(fzBombTickInterval); fzBombTickInterval = null;
       bombState.phase = 'exploded';
       renderBomba();
-      if (navigator.vibrate) {
-        try { navigator.vibrate([150, 70, 250]); } catch (e) {}
-      }
+      fzFx('boom');
       if (fzMode === 'online' && fzIsHost) fzSyncAll();
     }, total);
   }
@@ -7839,7 +8399,8 @@
           <span class="prompt-tag">💣 PASSA A VEZ!</span>
           <div class="bomb-anim">💣</div>
           <div class="prompt-text">${escapeHtml(st.category)}</div>
-          <div class="prompt-sub">Falou? Passa pro próximo rápido!</div>
+          <div class="fz-fuse-wrap"><div id="bombFuseBar" class="fz-fuse-bar"></div></div>
+          <div class="prompt-sub">🧨 O pavio está queimando… Falou? Passa pro próximo rápido!</div>
         </div>
       `;
     } else {
@@ -7849,6 +8410,7 @@
           <div class="bomb-anim" style="animation:none">💥</div>
           <div class="prompt-text">A bomba explodiu!</div>
           <div class="drink-verdict-box">${inn ? '🎲 Quem estava na vez paga prenda!!' : '🍺 Quem estava na vez bebe 1 gole!!'}</div>
+          ${isHost ? `<div class="prompt-sub">Toque em quem estava na vez para entrar no placar:</div><div class="vote-grid">${getActivePlayers().map(pl => `<button class="vote-btn" onclick="fzBombLoser('${escapeJsSingle(pl.name)}')">${escapeHtml(pl.name)}</button>`).join('')}</div>` : ''}
         </div>
         ${isHost ? `<div class="controls"><button class="btn btn-primary" onclick="initBomba()">Outra categoria →</button></div>` : ''}
       `;
@@ -7873,7 +8435,8 @@
       phase: 'ready',
       remain: 5.0,
       votes: {},
-      resultStatus: null
+      resultStatus: null,
+      roundId: Date.now() + '-' + Math.random()
     };
     renderCinco();
     if (fzMode === 'online' && fzIsHost) fzSyncAll();
@@ -7923,6 +8486,8 @@
     } else {
       fiveState.resultStatus = choice;
       fiveState.phase = 'done';
+      if (choice === 'bebeu') fzAddScore([fiveState.playerName], 1, 'cinco-' + fiveState.roundId);
+      fzFx('verdict');
       renderCinco();
     }
   }
@@ -7944,6 +8509,8 @@
     });
     fiveState.resultStatus = okCount > failCount ? 'conseguiu' : 'bebeu';
     fiveState.phase = 'done';
+    if (fiveState.resultStatus === 'bebeu') fzAddScore([fiveState.playerName], 1, 'cinco-' + fiveState.roundId);
+    fzFx('verdict');
     renderCinco();
     if (fzMode === 'online' && fzIsHost) fzSyncAll();
   }
@@ -7955,9 +8522,11 @@
     fiveState.playerName = plist[fiveState.idx % plist.length].name;
     fiveState.prompt = fzPick(DATA.cinco[gameVibe], 'cinco');
     fiveState.phase = 'ready';
+    fzMaybeEvent();
     fiveState.remain = 5.0;
     fiveState.votes = {};
     fiveState.resultStatus = null;
+    fiveState.roundId = Date.now() + '-' + Math.random();
     renderCinco();
     if (fzMode === 'online' && fzIsHost) fzSyncAll();
   }
@@ -7978,9 +8547,10 @@
         <div class="prompt-card">
           <span class="prompt-tag">⏱️ JOGO DOS 5 SEGUNDOS • VEZ DE</span>
           <div class="highlight-player" style="font-size:1.4rem; margin-bottom:12px;">${escapeHtml(st.playerName)}</div>
-          <div class="prompt-text">${escapeHtml(st.prompt)}</div>
+          <div class="prompt-text">🤫 O tema só aparece quando o tempo começar!</div>
+          <div class="prompt-sub">Prepare-se, ${escapeHtml(st.playerName)}…</div>
         </div>
-        ${isHost ? `<div class="controls"><button class="btn btn-primary" onclick="startCinco()">⏱️ Iniciar 5s</button></div>` : ''}
+        ${isHost ? `<div class="controls"><button class="btn btn-primary" onclick="startCinco()">⏱️ Revelar tema e iniciar 5s</button></div>` : ''}
       `;
     } else if (st.phase === 'running') {
       stage.innerHTML = `
@@ -8229,16 +8799,26 @@
 
   function initQuemSou() {
     const plist = getActivePlayers();
-    const chars = shuffle([...DATA.quemSou]);
-    qsState = { assign: {}, idx: 0, phase: 'show' };
-    plist.forEach((p, i) => {
-      qsState.assign[p.name] = chars[i % chars.length];
+    qsState = { assign: {}, idx: 0, phase: 'show', roundId: Date.now() + '-' + Math.random() };
+    const usedHere = new Set();
+    plist.forEach((p) => {
+      let name = fzPick(DATA.quemSou, 'quemSou');
+      let guard = 0;
+      while (usedHere.has(name) && guard++ < DATA.quemSou.length) name = fzPick(DATA.quemSou, 'quemSou');
+      usedHere.add(name);
+      qsState.assign[p.name] = name;
     });
     renderQuemSou();
     if (fzMode === 'online' && fzIsHost) fzSyncAll();
   }
 
   function qsGuess(ok) {
+    if (!ok) {
+      const plist = getActivePlayers();
+      const cur = plist[qsState.idx % plist.length];
+      if (cur) fzAddScore([cur.name], 1, 'qs-' + qsState.roundId + '-' + qsState.idx);
+    }
+    fzFx('verdict');
     qsState.phase = ok ? 'done' : 'drank';
     renderQuemSou();
     if (fzMode === 'online' && fzIsHost) fzSyncAll();
@@ -8375,7 +8955,8 @@
       gender: document.getElementById(prefix + 'Gender').value,
       orientation: document.getElementById(prefix + 'Orientation').value,
       status,
-      partner: status === 'casado' ? document.getElementById(prefix + 'Partner').value.trim().slice(0, 18) : ''
+      partner: status === 'casado' ? document.getElementById(prefix + 'Partner').value.trim().slice(0, 18) : '',
+      needsMaliciousProfile: false
     };
   }
 
@@ -8726,8 +9307,9 @@
       fzSyncAll();
     } else if (action === 'maisProvavelVote' && currentGame === 'maisProvavel') {
       maisProvavelState.votes[sender] = payload.targetName;
-      if (Object.keys(maisProvavelState.votes).length >= getActivePlayers().length) {
+      if (Object.keys(maisProvavelState.votes).length >= getActivePlayers().length && !maisProvavelState.revealed) {
         maisProvavelState.revealed = true;
+        fzScoreMaisProvavel(); fzFx('verdict');
       }
       renderMaisProvavel();
       fzSyncAll();
@@ -8749,6 +9331,7 @@
     } else if (action === 'assumaReveal' && currentGame === 'confissao') {
       if (normalizeName(assumaState.currentPlayerName) === normalizeName(sender)) {
         assumaState.revealedAnswer = payload.answer;
+        fzScoreAssuma(); fzFx('verdict');
         renderAssuma();
         fzSyncAll();
       }
@@ -8805,15 +9388,17 @@
       }
     } else if (action === 'impostorVote' && currentGame === 'impostor') {
       impState.votes[sender] = payload.suspectName;
-      if (Object.keys(impState.votes).length >= getActivePlayers().length) {
+      if (Object.keys(impState.votes).length >= getActivePlayers().length && impState.phase !== 'result') {
         impState.phase = 'result';
+        fzScoreImpostor();
       }
       renderImpostor();
       fzSyncAll();
     } else if (action === 'prefereVote' && currentGame === 'vocePrefere') {
       vpState.votes[sender] = payload.side;
-      if (Object.keys(vpState.votes).length >= getActivePlayers().length) {
+      if (Object.keys(vpState.votes).length >= getActivePlayers().length && vpState.phase !== 'result') {
         vpState.phase = 'result';
+        fzScoreVocePrefere(); fzFx('verdict');
       }
       renderVocePrefere();
       fzSyncAll();
@@ -8977,8 +9562,10 @@
 
   // --- INIT ---
   updateFormFieldsForVibe();
+  if (players.length >= 2) fzPlayersFormCollapsed = true;
   renderPlayers();
   renderGamesGrid();
+  renderScoreBoard();
   checkUrlInviteParam();
 </script>
 </body>
