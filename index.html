@@ -1154,6 +1154,20 @@
   .fz-event-overlay{position:fixed;inset:0;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;z-index:999;padding:20px}
   .fz-event-card{background:var(--surface-2);border:3px solid var(--accent);border-radius:24px;padding:28px;text-align:center;max-width:420px;width:100%}
   .fz-alt-btn{touch-action:none;user-select:none;-webkit-user-select:none}
+  #fzTopBars{position:sticky;top:0;z-index:55;display:flex;flex-direction:column;gap:6px;padding:6px 12px 0}
+  #fzTopBars:empty{display:none}
+  .fz-mod-banner{background:linear-gradient(90deg,rgba(255,158,0,.28),rgba(255,46,99,.28));border:2px solid var(--accent);border-radius:14px;padding:10px 14px;font-weight:900;text-align:center;line-height:1.35}
+  .fz-relampago-bar{background:rgba(255,255,255,.07);border:1px solid var(--border);border-radius:14px;padding:8px 12px;font-weight:800;display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+  .fz-relampago-bar .btn{padding:8px 14px}
+  .batata-puck{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;pointer-events:none;z-index:5;transition:left .08s linear,top .08s linear}
+  .batata-puck .bp-name{background:rgba(0,0,0,.72);color:#fff;font-weight:900;font-size:.8rem;padding:2px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.45);white-space:nowrap}
+  .batata-puck .bp-potato{font-size:2.6rem;line-height:1.05;filter:drop-shadow(0 4px 10px rgba(0,0,0,.6))}
+  .batata-puck.hot .bp-potato{transform:scale(1.25)}
+  .batata-puck.hot .bp-name{border-color:#ff9e00;background:rgba(120,50,0,.85)}
+  .batata-puck.boom .bp-potato{transform:scale(1.5)}
+  .batata-puck.boom .bp-name{border-color:#ff2e63;background:rgba(140,0,40,.9)}
+  .batata-puck.out{opacity:.38}
+  .fz-wait-names{color:var(--accent);font-weight:800}
 </style>
 </head>
 <body>
@@ -1166,6 +1180,7 @@
   <button id="btnReset" class="btn-icon hidden" onclick="resetCurrentGame()">Resetar</button>
 </header>
 
+<div id="fzTopBars"></div>
 <main>
   <!-- WELCOME SCREEN -->
   <section id="screenWelcome" class="welcome-screen">
@@ -1331,6 +1346,7 @@
     <div id="fzScoreBox" class="fz-score-box"></div>
     <div class="controls" style="margin-bottom:6px">
       <button type="button" class="btn btn-accent" onclick="fzOpenRandomGame()">🎲 Jogo aleatório</button>
+      <button type="button" class="btn btn-primary" onclick="fzStartRelampago()">⚡ Noite Relâmpago (10 cartas)</button>
     </div>
 
     <div id="gamesGrid" class="games-grid"></div>
@@ -4931,15 +4947,67 @@
   let fzScore = fzStoreGet('fuzue_score_v1', {});
   if (!fzScore || typeof fzScore !== 'object' || Array.isArray(fzScore)) fzScore = {};
   const fzScoredKeys = new Set();
+  // Modificador de evento ativo (Rodada Dupla / Imunidade / Rebote / Carta Reversa):
+  // vale para a PRÓXIMA consequência registrada no placar e depois some.
+  let fzModifier = null; // {type, label}
+  let fzChampion = null; // {id, champ, most, tied, ts} sincronizado no online
+  let fzShownChampionId = null;
+  function fzModifierLabel(type) {
+    const inn = gameVibe === 'innocent';
+    return {
+      double: '🔥 RODADA DUPLA ativa: a próxima consequência vale em DOBRO!',
+      immune: '🛡️ IMUNIDADE ativa: a próxima consequência NÃO entra no placar!',
+      rebound: '🪞 REBOTE ativo: na próxima consequência, outra pessoa da roda entra junto!',
+      reverse: '↩️ CARTA REVERSA ativa: na próxima consequência, quem beberia escapa e o resto da roda entra!'
+    }[type] || '';
+  }
+  function fzRenderTopBars() {
+    const wrap = document.getElementById('fzTopBars');
+    if (!wrap) return;
+    let html = '';
+    if (fzModifier) html += `<div class="fz-mod-banner">${escapeHtml(fzModifierLabel(fzModifier.type))}</div>`;
+    if (typeof fzRelampago !== 'undefined' && fzRelampago && fzRelampago.active) {
+      const canManage = fzMode !== 'online' || fzIsHost;
+      html += `<div class="fz-relampago-bar"><span>⚡ Noite Relâmpago • Carta ${Math.min(fzRelampago.idx + 1, fzRelampago.queue.length)}/${fzRelampago.queue.length}</span>` +
+        (canManage ? `<span><button type="button" class="btn btn-primary" onclick="fzRelampagoNext()">${fzRelampago.idx + 1 >= fzRelampago.queue.length ? '🏁 Encerrar' : 'Próxima carta →'}</button> <button type="button" class="btn btn-secondary" onclick="fzRelampagoEnd()">Sair</button></span>` : '<span>Aguardando o ADM avançar…</span>') +
+        `</div>`;
+    }
+    wrap.innerHTML = html;
+  }
   function fzAddScore(names, points, dedupeKey) {
     if (fzMode === 'online' && !fzIsHost) return; // placar vale no aparelho de quem sorteia (ADM)
     if (dedupeKey) { if (fzScoredKeys.has(dedupeKey)) return; fzScoredKeys.add(dedupeKey); }
-    const list = (Array.isArray(names) ? names : [names]).filter(Boolean);
+    let list = [...new Set((Array.isArray(names) ? names : [names]).filter(Boolean))];
     if (!list.length) return;
+    let pts = points || 1;
+    if (fzModifier) {
+      const mod = fzModifier;
+      fzModifier = null; // consumido nesta consequência
+      if (mod.type === 'double') { pts = pts * 2; fzToast('🔥 RODADA DUPLA: valeu em dobro!'); }
+      else if (mod.type === 'immune') {
+        fzToast('🛡️ IMUNIDADE: ninguém entrou no placar nessa!');
+        fzRenderTopBars(); renderScoreBoard();
+        if (fzMode === 'online' && fzIsHost) fzSyncAll();
+        return;
+      } else if (mod.type === 'rebound') {
+        const others = getActivePlayers().map(pl => pl.name).filter(n => !list.includes(n));
+        if (others.length) { const extra = pickRandom(others); list.push(extra); fzToast('🪞 REBOTE: ' + extra + ' entrou junto!'); }
+      } else if (mod.type === 'reverse') {
+        const others = getActivePlayers().map(pl => pl.name).filter(n => !list.includes(n));
+        fzToast('↩️ CARTA REVERSA: inverteu a consequência!');
+        list = others;
+        if (!list.length) {
+          fzRenderTopBars(); renderScoreBoard();
+          if (fzMode === 'online' && fzIsHost) fzSyncAll();
+          return;
+        }
+      }
+      fzRenderTopBars();
+    }
     const field = gameVibe === 'innocent' ? 'prendas' : 'doses';
     list.forEach(n => {
       if (!fzScore[n]) fzScore[n] = { doses: 0, prendas: 0 };
-      fzScore[n][field] = (fzScore[n][field] || 0) + (points || 1);
+      fzScore[n][field] = (fzScore[n][field] || 0) + pts;
     });
     fzStoreSet('fuzue_score_v1', fzScore);
     renderScoreBoard();
@@ -4952,12 +5020,13 @@
     const canManage = fzMode !== 'online' || fzIsHost;
     let html;
     if (!names.length || names.every(n => fzScoreTotal(n) === 0)) {
-      html = `<strong>🏆 Placar da noite</strong><div style="color:var(--muted);font-size:.88rem;margin-top:6px">Quem ${inn ? 'pagar prenda' : 'beber'} nos jogos entra aqui automaticamente.</div>`;
+      html = `<strong>🏆 Placar da noite</strong><div style="color:var(--muted);font-size:.88rem;margin-top:6px">Quem ${inn ? 'pagar prenda' : 'beber'} nos jogos entra aqui automaticamente.</div>` +
+        (canManage ? `<div class="btn-row" style="margin-top:10px"><button type="button" class="btn btn-secondary" onclick="fzToggleVoteTimer()">⏱️ Timer de votação 20s: ${fzVoteTimerOn ? 'LIGADO' : 'desligado'}</button></div>` : '');
     } else {
       const sorted = [...names].sort((a, b) => fzScoreTotal(b) - fzScoreTotal(a));
       html = `<strong>🏆 Placar da noite</strong> <small style="color:var(--muted)">(${inn ? 'prendas' : 'doses'} acumuladas)</small>` +
         sorted.map((n, i) => `<div class="fz-score-row"><span>${i + 1}. ${escapeHtml(n)}</span><span>${inn ? '🎲' : '🍺'} ${fzScoreTotal(n)}</span></div>`).join('') +
-        (canManage ? `<div class="btn-row" style="margin-top:10px"><button type="button" class="btn btn-accent" onclick="fzShowChampion()">👑 Campeão do fuzuê</button><button type="button" class="btn btn-secondary" onclick="fzResetScore()">Zerar placar</button></div>` : '');
+        (canManage ? `<div class="btn-row" style="margin-top:10px"><button type="button" class="btn btn-accent" onclick="fzShowChampion()">👑 Campeão do fuzuê</button><button type="button" class="btn btn-secondary" onclick="fzResetScore()">Zerar placar</button><button type="button" class="btn btn-secondary" onclick="fzToggleVoteTimer()">⏱️ Timer de votação 20s: ${fzVoteTimerOn ? 'LIGADO' : 'desligado'}</button></div>` : '');
     }
     ['fzScoreBox', 'fzScoreGameBox'].forEach(id => {
       const box = document.getElementById(id);
@@ -4967,16 +5036,39 @@
     const stage = document.getElementById('screenGame');
     if (gameBox && stage) gameBox.classList.toggle('hidden', stage.classList.contains('hidden'));
   }
-  function fzResetScore() { fzScore = {}; fzScoredKeys.clear(); fzStoreSet('fuzue_score_v1', fzScore); renderScoreBoard(); if (fzMode === 'online' && fzIsHost) fzSyncAll(); fzToast('Placar zerado!'); }
+  function fzResetScore() { fzScore = {}; fzScoredKeys.clear(); fzModifier = null; fzChampion = null; fzStoreSet('fuzue_score_v1', fzScore); fzRenderTopBars(); renderScoreBoard(); if (fzMode === 'online' && fzIsHost) fzSyncAll(); fzToast('Placar zerado!'); }
+  function fzChampionHtml(c) {
+    const inn = gameVibe === 'innocent';
+    let html = `<strong>${escapeHtml(c.champ)}</strong> ${inn ? 'pagou menos prendas' : 'bebeu menos'} (${c.champTotal}) e leva a coroa da noite!`;
+    if (c.tied && c.tied.length > 1) {
+      html += `<br><br>🤝 Empate em ${c.champTotal} entre <strong>${escapeHtml(c.tied.join(', '))}</strong> — o desempate foi no sorteio e caiu para <strong>${escapeHtml(c.champ)}</strong>!`;
+    }
+    if (c.most && c.most !== c.champ) {
+      html += `<br><br>🍻 E quem mais ${inn ? 'pagou prenda' : 'bebeu'} foi <strong>${escapeHtml(c.most)}</strong> (${c.mostTotal}).`;
+    }
+    return html;
+  }
   function fzShowChampion() {
     const names = [...new Set([...players.map(p => p.name), ...Object.keys(fzScore)])];
     if (!names.length) { fzToast('Cadastre jogadores primeiro!'); return; }
-    const inn = gameVibe === 'innocent';
-    const sorted = names.sort((a, b) => fzScoreTotal(a) - fzScoreTotal(b));
-    const champ = sorted[0];
-    const most = sorted[sorted.length - 1];
-    fzShowEventOverlay('👑 CAMPEÃO DO FUZUÊ', `<strong>${escapeHtml(champ)}</strong> ${inn ? 'pagou menos prendas' : 'bebeu menos'} (${fzScoreTotal(champ)}) e leva a coroa da noite!` +
-      (most !== champ ? `<br><br>🍻 E quem mais ${inn ? 'pagou prenda' : 'bebeu'} foi <strong>${escapeHtml(most)}</strong> (${fzScoreTotal(most)}).` : ''));
+    const min = Math.min(...names.map(fzScoreTotal));
+    const max = Math.max(...names.map(fzScoreTotal));
+    const tied = names.filter(n => fzScoreTotal(n) === min);
+    const champ = tied.length === 1 ? tied[0] : pickRandom(tied); // desempate: sorteio entre os empatados
+    const mostTied = names.filter(n => fzScoreTotal(n) === max);
+    const most = mostTied.length === 1 ? mostTied[0] : pickRandom(mostTied);
+    fzChampion = { id: Date.now() + '-' + Math.random(), champ, champTotal: min, most, mostTotal: max, tied, ts: Date.now() };
+    fzShownChampionId = fzChampion.id;
+    fzShowEventOverlay('👑 CAMPEÃO DO FUZUÊ', fzChampionHtml(fzChampion));
+    fzFx('verdict');
+    if (fzMode === 'online' && fzIsHost) fzSyncAll(); // campeão aparece para todos
+  }
+  function fzApplySyncedChampion(c) {
+    if (!c || !c.id || c.id === fzShownChampionId) return;
+    if (!c.ts || Date.now() - c.ts > 60000) return; // quem entra depois não recebe tela velha
+    fzShownChampionId = c.id;
+    fzChampion = c;
+    fzShowEventOverlay('👑 CAMPEÃO DO FUZUÊ', fzChampionHtml(c));
     fzFx('verdict');
   }
 
@@ -5073,6 +5165,54 @@
         : `<div class="controls" style="margin-top:8px"><button type="button" class="btn btn-secondary" onclick="fzMarkNobody('${key}','${rerenderFn || ''}')">Ninguém / limpar</button></div>`);
   }
 
+  function fzRegisterMark(key, dedupeKey, rerenderFn) {
+    const n = fzMarkConfirm(key, 1, dedupeKey);
+    fzToast(n ? '✅ ' + n + ' registrado(s) no placar!' : 'Toque nos nomes de quem perdeu primeiro.');
+    if (rerenderFn && typeof window[rerenderFn] === 'function') window[rerenderFn]();
+    if (fzMode === 'online' && fzIsHost) fzSyncAll();
+  }
+
+  // --- Rascunhos: texto digitado sobrevive a re-render de sync (mesmo contexto) ---
+  let fzDraftCtx = null;
+  let fzDraftVals = {};
+  let fzDraftFocus = null;
+  function fzDraftCapture(ctx, ids) {
+    if (fzDraftCtx === ctx) {
+      ids.forEach(id => { const el = document.getElementById(id); if (el) fzDraftVals[id] = el.value; });
+      const a = document.activeElement;
+      fzDraftFocus = (a && ids.includes(a.id))
+        ? { id: a.id, start: a.selectionStart, end: a.selectionEnd } : null;
+    } else {
+      fzDraftVals = {};
+      fzDraftFocus = null;
+    }
+    fzDraftCtx = ctx;
+    queueMicrotask(() => {
+      if (fzDraftCtx !== ctx) return;
+      ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (el && fzDraftVals[id] !== undefined && el.value !== fzDraftVals[id]) el.value = fzDraftVals[id];
+      });
+      if (fzDraftFocus) {
+        const el = document.getElementById(fzDraftFocus.id);
+        if (el) {
+          el.focus();
+          try { el.setSelectionRange(fzDraftFocus.start, fzDraftFocus.end); } catch (e) {}
+        }
+      }
+    });
+  }
+  // Timers locais do convidado (contam a partir do endsAt sincronizado)
+  let fzFiveGuestTimer = null;
+  let fzBombGuestTimer = null;
+  let fzBatataGuestTimer = null;
+  let fzBombGuestSeen = { roundId: null, at: 0 }; // 1ª vez que o convidado viu o pavio (sem revelar o total)
+  function fzClearGuestTimers() {
+    clearInterval(fzFiveGuestTimer); fzFiveGuestTimer = null;
+    clearInterval(fzBombGuestTimer); fzBombGuestTimer = null;
+    clearInterval(fzBatataGuestTimer); fzBatataGuestTimer = null;
+  }
+
   // --- Eventos surpresa (mais variedade, em mais jogos) ---
   let fzEventCount = 0;
   let fzLastEventIdx = -1;
@@ -5141,17 +5281,144 @@
     let idx = Math.floor(Math.random() * FZ_EVENTS.length);
     if (idx === fzLastEventIdx) idx = (idx + 1) % FZ_EVENTS.length;
     fzLastEventIdx = idx;
-    fzCurrentEvent = { id: Date.now() + '-' + fzEventCount, idx };
+    fzCurrentEvent = { id: Date.now() + '-' + fzEventCount, idx, ts: Date.now() };
     fzShownEventId = fzCurrentEvent.id;
+    const modByIdx = { 0: 'double', 3: 'immune', 6: 'rebound', 7: 'reverse' };
+    if (modByIdx[idx]) { fzModifier = { type: modByIdx[idx] }; fzRenderTopBars(); }
+    fzStoreSet('fuzue_seen_event_v1', fzCurrentEvent.id);
     if (fzMode === 'online' && fzIsHost) fzSyncAll(); // evento aparece para todos
     setTimeout(() => fzDisplayEvent(idx, true), 350);
   }
   // Convidado: mostra o evento que o ADM sorteou (uma vez por evento)
   function fzApplySyncedEvent(ev) {
     if (!ev || !ev.id || ev.id === fzShownEventId) return;
+    // Evento velho (entrou/reconectou depois) não reaparece: só vale se for fresco (<60s)
+    if (!ev.ts || Date.now() - ev.ts > 60000) return;
+    if (fzStoreGet('fuzue_seen_event_v1', null) === ev.id) return;
     fzShownEventId = ev.id;
+    fzStoreSet('fuzue_seen_event_v1', ev.id);
     fzCurrentEvent = ev;
     setTimeout(() => fzDisplayEvent(ev.idx, false), 350);
+  }
+
+  // --- Votação online: quem falta votar + timer opcional de 20s (padrão DESLIGADO) ---
+  let fzVoteTimerOn = !!fzStoreGet('fuzue_votetimer20_v1', false);
+  let fzVoteCtx = null; // {key, endsAt, closeFn} no ADM
+  let fzVoteEndsAt = null; // espelho para contagem regressiva em todos os aparelhos
+  let fzVoteTimeout = null;
+  let fzVoteTickInt = null;
+  function fzToggleVoteTimer() {
+    if (fzMode === 'online' && !fzIsHost) { fzToast('Só o ADM liga/desliga o timer de votação.'); return; }
+    fzVoteTimerOn = !fzVoteTimerOn;
+    fzStoreSet('fuzue_votetimer20_v1', fzVoteTimerOn);
+    if (!fzVoteTimerOn) { fzVoteCtx = null; fzVoteEndsAt = null; clearTimeout(fzVoteTimeout); fzVoteTimeout = null; }
+    fzToast(fzVoteTimerOn ? '⏱️ Timer de votação de 20s LIGADO!' : 'Timer de votação desligado.');
+    renderScoreBoard();
+    fzRerenderCurrent();
+    if (fzMode === 'online' && fzIsHost) fzSyncAll();
+  }
+  function fzRerenderCurrent() {
+    if (!currentGame) return;
+    const map = {
+      euNunca: () => renderEuNunca(), maisProvavel: () => renderMaisProvavel(),
+      verdadeDesafio: () => renderVerdadeDesafio(), roletaPerguntas: () => renderRoleta(),
+      confissao: () => renderAssuma(), quemBebe: () => renderQuemBebe(quemBebeState),
+      mestreMandou: () => renderMestreMandou(), reiDoCopo: () => renderReiDoCopo(),
+      paranoia: () => renderParanoia(), impostor: () => renderImpostor(),
+      vocePrefere: () => renderVocePrefere(), bombaCategorias: () => renderBomba(),
+      cincoSegundos: () => renderCinco(), duasVerdades: () => renderDuasVerdades(),
+      quemSouEu: () => renderQuemSou()
+    };
+    if (map[currentGame]) map[currentGame]();
+  }
+  function fzVoteTickStart() {
+    clearInterval(fzVoteTickInt); fzVoteTickInt = null;
+    const tick = () => {
+      const el = document.getElementById('fzVoteCountdown');
+      if (!el || !fzVoteEndsAt) { clearInterval(fzVoteTickInt); fzVoteTickInt = null; return; }
+      const left = Math.max(0, Math.ceil((fzVoteEndsAt - Date.now()) / 1000));
+      el.textContent = '⏱️ Fecha em ' + left + 's';
+      if (left <= 0) { clearInterval(fzVoteTickInt); fzVoteTickInt = null; }
+    };
+    queueMicrotask(tick);
+    fzVoteTickInt = setInterval(tick, 250);
+  }
+  // Mostra quem falta votar; no ADM, arma o fechamento automático se o timer estiver ligado.
+  function fzVoteWaitHtml(key, votedNames, eligibleNames, closeFnName) {
+    if (fzMode !== 'online') return '';
+    const voted = new Set(votedNames || []);
+    const missing = (eligibleNames || []).filter(n => !voted.has(n));
+    let html = missing.length
+      ? `<br><span class="fz-wait-names">⏳ Falta votar: ${escapeHtml(missing.join(', '))}</span>`
+      : '<br><span class="fz-wait-names">✅ Todo mundo votou!</span>';
+    if (fzIsHost && fzVoteTimerOn && closeFnName && missing.length) {
+      if (!fzVoteCtx || fzVoteCtx.key !== key) {
+        fzVoteCtx = { key, endsAt: Date.now() + 20000, closeFn: closeFnName };
+        fzVoteEndsAt = fzVoteCtx.endsAt;
+        clearTimeout(fzVoteTimeout);
+        const myKey = key;
+        fzVoteTimeout = setTimeout(() => {
+          if (fzVoteCtx && fzVoteCtx.key === myKey && typeof window[closeFnName] === 'function') {
+            fzVoteCtx = null; fzVoteEndsAt = null;
+            fzToast('⏱️ Tempo de votação esgotado!');
+            window[closeFnName]();
+          }
+        }, 20000);
+        queueMicrotask(() => { if (fzMode === 'online' && fzIsHost) fzSyncAll(); });
+      }
+    }
+    if (fzVoteTimerOn && fzVoteEndsAt && fzVoteEndsAt > Date.now()) {
+      html += ` <strong id="fzVoteCountdown">⏱️ Fecha em ${Math.max(0, Math.ceil((fzVoteEndsAt - Date.now()) / 1000))}s</strong>`;
+      fzVoteTickStart();
+    }
+    if (fzIsHost) {
+      html += `<br><button type="button" class="btn btn-secondary" style="padding:6px 12px;margin-top:6px" onclick="fzToggleVoteTimer()">⏱️ Timer 20s: ${fzVoteTimerOn ? 'LIGADO' : 'desligado'}</button>`;
+    }
+    return html;
+  }
+  function fzCloseAssumaVote() {
+    if (assumaState.revealedAnswer) return;
+    assumaState.voteClosed = true;
+    fzToast('⏱️ Votação encerrada! ' + assumaState.currentPlayerName + ', revele a resposta!');
+    renderAssuma();
+    if (fzMode === 'online' && fzIsHost) fzSyncAll();
+  }
+
+  // --- Noite Relâmpago: fila de 10 cartas de jogos diferentes, sem voltar ao menu ---
+  let fzRelampago = null; // {active, queue:[gameIds], idx}
+  function fzStartRelampago() {
+    if (fzMode === 'online' && !fzIsHost) { fzToast('Só o ADM começa a Noite Relâmpago.'); return; }
+    if (players.length === 0) { fzToast('Cadastre os jogadores primeiro!'); return; }
+    const filtered = GAMES_CATALOG.filter(g => gameVibe === 'malicious' || g.innocentOk);
+    const queue = shuffle([...filtered]).slice(0, Math.min(10, filtered.length)).map(g => g.id);
+    fzRelampago = { active: true, queue, idx: 0 };
+    fzToast('⚡ Noite Relâmpago: ' + queue.length + ' cartas, sem voltar ao menu!');
+    fzRenderTopBars();
+    launchGame(queue[0]); // direto, sem modal de regras entre as cartas
+    if (fzMode === 'online' && fzIsHost) fzSyncAll();
+  }
+  function fzRelampagoNext() {
+    if (!fzRelampago || !fzRelampago.active) return;
+    if (fzMode === 'online' && !fzIsHost) return;
+    fzRelampago.idx++;
+    if (fzRelampago.idx >= fzRelampago.queue.length) {
+      fzRelampago = null;
+      fzRenderTopBars();
+      fzToast('🏁 Noite Relâmpago encerrada! Confiram o placar 👑');
+      goHome();
+      fzShowChampion();
+      return;
+    }
+    fzRenderTopBars();
+    launchGame(fzRelampago.queue[fzRelampago.idx]);
+    if (fzMode === 'online' && fzIsHost) fzSyncAll();
+  }
+  function fzRelampagoEnd() {
+    if (fzMode === 'online' && !fzIsHost) return;
+    fzRelampago = null;
+    fzRenderTopBars();
+    fzToast('⚡ Noite Relâmpago encerrada.');
+    if (fzMode === 'online' && fzIsHost) fzSyncAll();
   }
 
   // --- Cadastro recolhível / jogo aleatório / ajuda ---
@@ -5188,6 +5455,7 @@
   let fiveTimer = null;
 
   function clearActiveHandlers() {
+    fzClearGuestTimers();
     if (hotPotatoCleanup) {
       hotPotatoCleanup();
       hotPotatoCleanup = null;
@@ -5866,6 +6134,13 @@
       nameInput.focus();
       return;
     }
+    const dupLocal = players.find(p => normalizeName(p.name) === normalizeName(name));
+    if (dupLocal) {
+      fzToast('⚠️ Já tem um(a) "' + dupLocal.name + '" na roda! Use um apelido diferente (ex: ' + name + ' 2).');
+      nameInput.focus();
+      nameInput.select();
+      return;
+    }
 
     if (gameVibe === 'innocent') {
       players.push({
@@ -5886,7 +6161,15 @@
     if (status === 'casado' && partnerModeSelect.value === '__new__') {
       const partnerName = partnerNameInput.value.trim();
       if (!partnerName || normalizeName(partnerName) === normalizeName(name)) {
+        if (partnerName) fzToast('⚠️ O parceiro(a) precisa de um nome diferente do seu!');
         partnerNameInput.focus();
+        return;
+      }
+      const dupPartner = players.find(p => normalizeName(p.name) === normalizeName(partnerName));
+      if (dupPartner) {
+        fzToast('⚠️ Já tem um(a) "' + dupPartner.name + '" na roda! Use um apelido diferente para o parceiro(a).');
+        partnerNameInput.focus();
+        partnerNameInput.select();
         return;
       }
 
@@ -6005,8 +6288,10 @@
         inn ? 'A roda vota no palpite — quem errar paga prenda.' : 'A roda vota no palpite — quem errar bebe 1 shot.'
       ],
       batataQuente: [
-        'Todos encostam <strong>1 dedo na tela</strong> ao mesmo tempo.',
-        'O fogo pula por 3 segundos e explode em um jogador.'
+        '<strong>Local:</strong> todos encostam <strong>1 dedo na tela</strong> do mesmo aparelho.',
+        '<strong>Online:</strong> cada um coloca o dedo <strong>no próprio celular</strong> e todos veem onde cada dedo está, com o nome em cima da batata 🥔.',
+        'O fogo pula de dedo em dedo e explode em tempo aleatório — quem estiver com o fogo ' + (inn ? 'paga prenda' : 'bebe') + '!',
+        'Quem tirar o dedo durante a queimada fica <strong>fora</strong> e não volta; se todos tirarem, perde quem tirou por último.'
       ],
       quemBebe: [
         'Cada um recebe um apelido dentro do tema sorteado.',
@@ -6216,7 +6501,8 @@
     } else if (currentGame === 'confissao') {
       initAssuma();
     } else if (currentGame === 'batataQuente') {
-      renderBatataQuente();
+      if (fzMode === 'online' && fzIsHost) fzBatataNewOnlineRound();
+      else renderBatataQuente();
     } else if (currentGame === 'quemBebe') {
       renderQuemBebe();
     } else if (currentGame === 'mestreMandou') {
@@ -6286,6 +6572,7 @@
     fzAddScore(drinkers, 1, 'eununca-' + euNuncaState.roundId);
   }
   function revealEuNuncaNow() {
+    if (euNuncaState.revealed) return;
     euNuncaState.revealed = true;
     fzScoreEuNunca(); fzFx('verdict');
     renderEuNunca();
@@ -6331,7 +6618,7 @@
           <div class="fz-rule-big">${ruleText}</div>
           <div class="online-vote-status">
             Responderam: <strong>${answeredNames.length}/${totalPlayers}</strong>
-            ${answeredNames.length > 0 ? `<br><small>(${escapeHtml(answeredNames.join(', '))})</small>` : ''}
+            ${fzVoteWaitHtml('euNunca-' + st.roundId, answeredNames, getActivePlayers().map(pl => pl.name), 'revealEuNuncaNow')}
           </div>
         </div>
         <div class="controls">
@@ -6439,6 +6726,7 @@
     if (max > 0) fzAddScore(Object.keys(tally).filter(t => tally[t] === max), 1, 'maisprov-' + maisProvavelState.roundId);
   }
   function revealMaisProvavelNow() {
+    if (maisProvavelState.revealed) return;
     maisProvavelState.revealed = true;
     fzScoreMaisProvavel(); fzFx('verdict');
     renderMaisProvavel();
@@ -6505,6 +6793,7 @@
           <div class="online-vote-status">
             Votos: <strong>${totalVoters}/${plist.length}</strong>
             ${myVote ? `<br>Seu voto: <strong>${escapeHtml(myVote)}</strong>` : '<br>Toque em quem você escolhe:'}
+            ${fzVoteWaitHtml('maisProv-' + st.roundId, Object.keys(st.votes), plist.map(pl => pl.name), 'revealMaisProvavelNow')}
           </div>
         </div>
         <div class="vote-grid">${voteBtns}</div>
@@ -6645,7 +6934,12 @@
             </div>
             <button class="btn btn-accent" onclick="selectVDChoice(Math.random() < 0.5 ? 'verdade' : 'desafio')">🎲 Sortear</button>
           </div>
-        ` : ''}
+        ` : (isHost ? `
+          <div class="controls">
+            <button class="btn btn-accent" onclick="selectVDChoice(Math.random() < 0.5 ? 'verdade' : 'desafio')">🎲 Sortear por ${escapeHtml(st.playerName)}</button>
+            <button class="btn btn-secondary" onclick="nextVerdadeDesafioTurn()">⏭️ Pular vez de ${escapeHtml(st.playerName)}</button>
+          </div>
+        ` : '')}
       `;
     } else {
       stage.innerHTML = `
@@ -6742,7 +7036,19 @@
     drawNextRoleta();
   }
 
+  function fzRoletaMarkConfirm() {
+    const item = roletaState.currentItem;
+    const n = fzMarkConfirm('roleta', 1, 'roleta-' + (item && item.id ? item.id : 'sem-item'));
+    if (n) fzToast('✅ ' + n + ' registrado(s) no placar!');
+    renderRoleta();
+    if (fzMode === 'online' && fzIsHost) fzSyncAll();
+  }
   function drawNextRoleta() {
+    // Registra quem bebeu/pagou na pergunta anterior antes de sortear a próxima
+    if (roletaState.currentItem) {
+      fzMarkConfirm('roleta', 1, 'roleta-' + (roletaState.currentItem.id || 'sem-item'));
+    }
+    fzMarkReset('roleta');
     if (roletaState.pool.length === 0) {
       roletaState.currentItem = null;
       renderRoleta();
@@ -6754,7 +7060,7 @@
     const candidates = plist.filter(p => normalizeName(p.name) !== normalizeName(qObj.author));
     const targetObj = candidates.length > 0 ? pickRandom(candidates) : pickRandom(plist);
 
-    roletaState.currentItem = { question: qObj.question, target: targetObj.name };
+    roletaState.currentItem = { question: qObj.question, target: targetObj.name, id: Date.now() + '-' + Math.random() };
     renderRoleta();
     if (fzMode === 'online' && fzIsHost) fzSyncAll();
   }
@@ -6762,6 +7068,10 @@
   function renderRoleta(customState, viewerName) {
     const stage = document.getElementById('screenGame');
     const st = customState || roletaState;
+    fzDraftCapture('roleta|' + st.phase + '|' + (fzMode === 'online'
+      ? (viewerName || fzMe) + '|' + (!!st.perPlayer[viewerName || fzMe])
+      : st.playerIdx + '|' + st.qNum),
+      ['roletaOnlineQ1', 'roletaOnlineQ2', 'roletaInput']);
     const me = viewerName || fzMe;
     const online = fzMode === 'online';
     const isHost = !online || fzIsHost;
@@ -6816,13 +7126,14 @@
             <div class="prompt-text">"${escapeHtml(item.question)}"</div>
             <div class="highlight-player" style="font-size:1.15rem; margin-top:18px;">Quem responde: ${escapeHtml(item.target)}</div>
             <div class="prompt-sub">${inn ? `🎲 ${escapeHtml(item.target)} responde ou paga prenda!` : `🍺 ${escapeHtml(item.target)} responde ou bebe 1 shot!`}</div>
+            ${isHost ? fzMarkHtml('roleta', inn ? '🎲 Quem pagou prenda?' : '🍺 Quem bebeu?', 'renderRoleta') : ''}
           ` : `
             <div class="prompt-text">Todas as perguntas já foram sorteadas!</div>
           `}
         </div>
         ${isHost ? `
           <div class="controls">
-            ${item ? `<button class="btn btn-primary" onclick="drawNextRoleta()">🎲 Próxima pergunta</button>` : `<button class="btn btn-primary" onclick="resetCurrentGame()">Nova rodada</button>`}
+            ${item ? `<button class="btn btn-accent" onclick="fzRoletaMarkConfirm()">✅ Registrar no placar</button><button class="btn btn-primary" onclick="drawNextRoleta()">🎲 Próxima pergunta</button>` : `<button class="btn btn-primary" onclick="resetCurrentGame()">Nova rodada</button>`}
           </div>
         ` : ''}
       `;
@@ -6848,6 +7159,7 @@
     assumaState.currentPlayerName = nextP.name;
     assumaState.votes = {};
     assumaState.revealedAnswer = null;
+    assumaState.voteClosed = false;
     fzMaybeEvent();
     fzStartOptTimer();
     renderAssuma();
@@ -6870,6 +7182,14 @@
       .filter(pl => normalizeName(pl.name) !== normalizeName(assumaState.currentPlayerName) && assumaState.votes[pl.name] && assumaState.votes[pl.name] !== assumaState.revealedAnswer)
       .map(pl => pl.name);
     fzAddScore(losers, 1, 'assuma-' + assumaState.roundNum + '-' + assumaState.currentPlayerName + '-' + assumaState.revealedAnswer);
+  }
+  function fzAssumaNext() {
+    if (fzMode !== 'online') {
+      fzMarkConfirm('assumaLocal', 1, 'assuma-local-' + assumaState.roundNum + '-' + assumaState.currentPlayerName);
+      fzMarkReset('assumaLocal');
+    }
+    assumaState.roundNum++;
+    nextAssumaTurn();
   }
   function revealAssuma(answer) {
     if (fzMode === 'online' && !fzIsHost) {
@@ -6907,7 +7227,7 @@
               <button class="btn btn-primary" onclick="revealAssuma('verdade')">✅ Era VERDADE</button>
               <button class="btn btn-secondary" onclick="revealAssuma('mentira')">🤥 Era MENTIRA</button>
             </div>
-            <button class="btn btn-accent" onclick="assumaState.roundNum++; nextAssumaTurn()">⏭️ Pular</button>
+            <button class="btn btn-accent" onclick="fzAssumaNext()">⏭️ Pular</button>
           </div>
         `;
         return;
@@ -6924,7 +7244,7 @@
           <div class="prompt-text" style="font-size:1.35rem; margin:8px 0;">
             ${isStoryteller ? 'Conte sua história em voz alta!' : `Ouça <strong>${escapeHtml(st.currentPlayerName)}</strong> e dê seu palpite:`}
           </div>
-          <div class="online-vote-status">Votos: <strong>${votersCount}/${expectedVoters}</strong></div>
+          <div class="online-vote-status">Votos: <strong>${votersCount}/${expectedVoters}</strong>${st.voteClosed ? '<br><strong>⏱️ Votação encerrada — revele a resposta!</strong>' : ''}${fzVoteWaitHtml('assuma-' + st.roundNum + '-' + st.currentPlayerName, Object.keys(st.votes), plist.filter(pl => normalizeName(pl.name) !== normalizeName(st.currentPlayerName)).map(pl => pl.name), 'fzCloseAssumaVote')}</div>
         </div>
         <div class="controls">
           ${isStoryteller ? `
@@ -6942,7 +7262,7 @@
               </button>
             </div>
           `}
-          ${isHost ? `<button class="btn btn-secondary" onclick="assumaState.roundNum++; nextAssumaTurn()">⏭️ Pular</button>` : ''}
+          ${isHost ? `<button class="btn btn-secondary" onclick="fzAssumaNext()">⏭️ Pular</button>` : ''}
         </div>
       `;
     } else {
@@ -6963,7 +7283,7 @@
           verdictHtml = `<div class="drink-verdict-box safe">😎 Todo mundo acertou!</div>`;
         }
       } else {
-        verdictHtml = `<div class="drink-verdict-box">${inn ? '🎲 Quem errou paga prenda!' : '🥃 Quem errou bebe 1 shot!'}</div>`;
+        verdictHtml = `<div class="drink-verdict-box">${inn ? '🎲 Quem errou paga prenda!' : '🥃 Quem errou bebe 1 shot!'}</div>` + fzMarkHtml('assumaLocal', inn ? '🎲 Quem errou (pagou prenda)?' : '🥃 Quem errou (bebeu)?', 'renderAssuma');
       }
 
       stage.innerHTML = `
@@ -6976,7 +7296,7 @@
         </div>
         ${isHost ? `
           <div class="controls">
-            <button class="btn btn-primary" onclick="assumaState.roundNum++; nextAssumaTurn()">Próximo jogador →</button>
+            <button class="btn btn-primary" onclick="fzAssumaNext()">Próximo jogador →</button>
           </div>
         ` : ''}
       `;
@@ -6985,16 +7305,250 @@
 
   // =========================================================================
   // GAME 6: BATATA QUENTE (TOQUE)
+  // Local: multitouch num aparelho só. Online: cada um coloca o dedo NO PRÓPRIO
+  // celular; todos veem onde cada dedo está (x/y relativo) com o nome em cima
+  // da batata. O ADM coordena fases/explosão e sincroniza tudo.
+  // Regra online: aguardando (>=2 dedos) -> travando 1,5s -> queimando
+  // (explosão em tempo aleatório de 2,5s a 5s). Quem tirar o dedo durante a
+  // queimada fica FORA e não volta na rodada; se todos tirarem, perde quem
+  // tirou por último (na hora). Na explosão, perde quem estiver com o fogo.
   // =========================================================================
-  function fzBatataNextRound() {
-    fzMarkConfirm('batata', 1, 'batata-' + Date.now());
+  let batataState = { phase: 'waiting', fingerCount: 0, endsAt: null, roundId: '', lastLosers: [], fingers: {}, hotName: '', loserName: '' };
+  let fzBatataLastLosers = [];
+  let fzBatataTimers = { arm: null, boom: null, hop: null };
+  let fzBatataSyncThrottle = 0;
+  let fzBatataLeftSeq = 0; // ordem exata de quem tirou o dedo (ms pode empatar)
+  function fzBatataClearTimers() {
+    clearTimeout(fzBatataTimers.arm); clearTimeout(fzBatataTimers.boom); clearInterval(fzBatataTimers.hop);
+    fzBatataTimers = { arm: null, boom: null, hop: null };
+  }
+  function fzBatataDownNames() {
+    return Object.keys(batataState.fingers || {}).filter(n => batataState.fingers[n].down);
+  }
+  function fzBatataSyncNow() {
+    batataState.fingerCount = fzBatataDownNames().length;
+    if (fzMode === 'online' && fzIsHost) fzSyncAll();
+  }
+  function fzBatataSyncThrottled() {
+    const now = Date.now();
+    if (now - fzBatataSyncThrottle < 100) return; // no máx. ~10 syncs/s por movimento
+    fzBatataSyncThrottle = now;
+    fzBatataSyncNow();
+  }
+  // ADM: recebe o dedo de um participante (ou o próprio)
+  function fzBatataApplyFinger(name, x, y, down) {
+    if (fzMode !== 'online' || !fzIsHost) return;
+    if (!batataState.fingers) batataState.fingers = {};
+    const prev = batataState.fingers[name];
+    if (batataState.phase === 'finished') return;
+    if (batataState.phase === 'burning' && prev && prev.out) return; // tirou o dedo: não volta
+    batataState.fingers[name] = {
+      x: Math.min(1, Math.max(0, Number(x) || 0)),
+      y: Math.min(1, Math.max(0, Number(y) || 0)),
+      down: !!down,
+      out: batataState.phase === 'burning' && !down ? true : !!(prev && prev.out),
+      leftAt: !down ? Date.now() : (prev ? prev.leftAt : null),
+      leftSeq: !down ? ++fzBatataLeftSeq : (prev ? prev.leftSeq : 0)
+    };
+    const downNames = fzBatataDownNames();
+    if (batataState.phase === 'waiting' && downNames.length >= 2) {
+      batataState.phase = 'arming';
+      batataState.endsAt = Date.now() + 1500;
+      clearTimeout(fzBatataTimers.arm);
+      fzBatataTimers.arm = setTimeout(fzBatataStartBurning, 1500);
+      fzBatataSyncNow();
+    } else if (batataState.phase === 'arming' && downNames.length < 2) {
+      batataState.phase = 'waiting';
+      batataState.endsAt = null;
+      clearTimeout(fzBatataTimers.arm); fzBatataTimers.arm = null;
+      fzBatataSyncNow();
+    } else if (batataState.phase === 'burning' && downNames.length === 0) {
+      // Todo mundo tirou o dedo: perde quem tirou por último, na hora
+      const entries = Object.entries(batataState.fingers).filter(([, f]) => f.leftAt);
+      entries.sort((a, b) => (b[1].leftSeq || 0) - (a[1].leftSeq || 0));
+      fzBatataExplode(entries.length ? entries[0][0] : name);
+    } else {
+      fzBatataSyncThrottled();
+    }
+    // Atualiza a própria tela do ADM sem recriar a arena (preserva o toque)
+    if (currentGame === 'batataQuente') fzBatataOnlineUpdate(batataState);
+  }
+  function fzBatataStartBurning() {
+    if (batataState.phase !== 'arming') return;
+    if (fzBatataDownNames().length < 2) {
+      batataState.phase = 'waiting'; batataState.endsAt = null;
+      fzBatataSyncNow();
+      if (currentGame === 'batataQuente') fzBatataOnlineUpdate(batataState);
+      return;
+    }
+    batataState.phase = 'burning';
+    const burnMs = 2500 + Math.random() * 2500; // explosão aleatória: 2,5s a 5s
+    batataState.endsAt = Date.now() + burnMs;
+    const hop = () => {
+      const down = fzBatataDownNames();
+      if (!down.length) return;
+      batataState.hotName = pickRandom(down);
+      fzBatataSyncNow();
+      if (currentGame === 'batataQuente') fzBatataOnlineUpdate(batataState);
+    };
+    hop();
+    clearInterval(fzBatataTimers.hop);
+    fzBatataTimers.hop = setInterval(hop, 300); // fogo pula ~3x/s, sincronizado
+    clearTimeout(fzBatataTimers.boom);
+    fzBatataTimers.boom = setTimeout(() => {
+      const down = fzBatataDownNames();
+      const loser = down.includes(batataState.hotName) ? batataState.hotName
+        : (down.length ? pickRandom(down) : batataState.loserName);
+      fzBatataExplode(loser);
+    }, burnMs);
+    fzBatataSyncNow();
+    if (currentGame === 'batataQuente') fzBatataOnlineUpdate(batataState);
+  }
+  function fzBatataExplode(loserName) {
+    if (batataState.phase === 'finished') return;
+    fzBatataClearTimers();
+    batataState.phase = 'finished';
+    batataState.endsAt = null;
+    batataState.loserName = loserName || '';
+    batataState.hotName = loserName || '';
+    fzBatataLastLosers = loserName ? [loserName] : [];
+    batataState.lastLosers = fzBatataLastLosers;
+    fzFx('boom');
+    if (loserName) fzAddScore([loserName], 1, 'batata-' + batataState.roundId); // uma única vez (dedupe)
+    fzBatataSyncNow();
+    if (currentGame === 'batataQuente') fzBatataOnlineUpdate(batataState);
+    fzMaybeEvent();
+  }
+  function fzBatataNewOnlineRound() {
+    if (fzMode !== 'online' || !fzIsHost) return;
+    fzBatataClearTimers();
+    batataState = {
+      phase: 'waiting', fingerCount: 0, endsAt: null,
+      roundId: Date.now() + '-' + Math.random(),
+      lastLosers: fzBatataLastLosers, fingers: {}, hotName: '', loserName: ''
+    };
+    fzBatataSyncNow();
     renderBatataQuente();
   }
-  function renderBatataQuente() {
+  function fzBatataNextRound() {
+    if (fzMode === 'online') { fzBatataNewOnlineRound(); return; }
+    fzBatataLastLosers = [...fzMarkState('batata').selected];
+    fzMarkConfirm('batata', 1, 'batata-' + (batataState.roundId || Date.now()));
+    renderBatataQuente();
+  }
+  // Arena online: criada uma vez por rodada; syncs só atualizam posições/status
+  function fzBatataOnlineRender(st) {
     const stage = document.getElementById('screenGame');
+    const inn = gameVibe === 'innocent';
+    stage.innerHTML = `
+      <div id="touchArena" class="touch-arena" data-round="${escapeHtml(st.roundId || '')}">
+        <div id="touchTimerBadge" class="touch-timer-badge hidden">🥔</div>
+        <div id="touchStatus" class="touch-status"></div>
+        <div id="batataPucks"></div>
+      </div>
+      <div id="batataOnlineControls"></div>
+    `;
+    const arena = document.getElementById('touchArena');
+    let lastSent = 0;
+    let myDown = false;
+    const sendFinger = (clientX, clientY, down, force) => {
+      const now = Date.now();
+      if (!force && now - lastSent < 100) return; // throttle ~10/s no movimento
+      lastSent = now;
+      const rect = arena.getBoundingClientRect();
+      const x = rect.width ? (clientX - rect.left) / rect.width : 0.5;
+      const y = rect.height ? (clientY - rect.top) / rect.height : 0.5;
+      if (fzIsHost) fzBatataApplyFinger(fzMe, x, y, down);
+      else fzSendAction('batataFinger', { x, y, down });
+    };
+    const onDown = e => {
+      e.preventDefault();
+      myDown = true;
+      try { arena.setPointerCapture(e.pointerId); } catch (err) {}
+      sendFinger(e.clientX, e.clientY, true, true);
+    };
+    const onMove = e => { if (myDown) { e.preventDefault(); sendFinger(e.clientX, e.clientY, true, false); } };
+    const onUp = e => {
+      if (!myDown) return;
+      myDown = false;
+      sendFinger(e.clientX, e.clientY, false, true);
+    };
+    arena.addEventListener('pointerdown', onDown);
+    arena.addEventListener('pointermove', onMove);
+    arena.addEventListener('pointerup', onUp);
+    arena.addEventListener('pointercancel', onUp);
+    hotPotatoCleanup = () => {
+      arena.removeEventListener('pointerdown', onDown);
+      arena.removeEventListener('pointermove', onMove);
+      arena.removeEventListener('pointerup', onUp);
+      arena.removeEventListener('pointercancel', onUp);
+      if (fzIsHost) fzBatataClearTimers();
+    };
+    fzBatataOnlineUpdate(st);
+  }
+  function fzBatataOnlineUpdate(st) {
+    const arena = document.getElementById('touchArena');
+    if (!arena) return;
+    if (arena.dataset.round !== (st.roundId || '')) { fzBatataOnlineRender(st); return; }
+    const inn = gameVibe === 'innocent';
+    const fingers = st.fingers || {};
+    const downNames = Object.keys(fingers).filter(n => fingers[n].down);
+    const statusEl = document.getElementById('touchStatus');
+    const badge = document.getElementById('touchTimerBadge');
+    const pucks = document.getElementById('batataPucks');
+    if (pucks) {
+      pucks.innerHTML = Object.entries(fingers).map(([name, f]) => {
+        const isHot = st.phase === 'burning' && st.hotName === name && f.down;
+        const isLoser = st.phase === 'finished' && st.loserName === name;
+        const cls = 'batata-puck' + (isLoser ? ' boom' : isHot ? ' hot' : '') + (!f.down ? ' out' : '');
+        const symbol = isLoser || isHot ? '🔥' : '🥔';
+        return `<div class="${cls}" style="left:${(f.x * 100).toFixed(1)}%;top:${(f.y * 100).toFixed(1)}%"><span class="bp-name">${escapeHtml(name)}${f.out ? ' ✖ fora' : ''}</span><span class="bp-potato">${symbol}</span></div>`;
+      }).join('');
+    }
+    if (badge) {
+      if (st.phase === 'arming') { badge.classList.remove('hidden'); badge.textContent = '✋ Travando…'; }
+      else if (st.phase === 'burning') { badge.classList.remove('hidden'); badge.textContent = '🔥 QUEIMANDO!'; }
+      else if (st.phase === 'finished') { badge.classList.remove('hidden'); badge.textContent = '💥 EXPLODIU!'; }
+      else badge.classList.add('hidden');
+    }
+    if (statusEl) {
+      if (st.phase === 'waiting') {
+        statusEl.innerHTML = `<h3>🥔 Coloquem o dedo na tela!</h3><p>Cada um no <strong>próprio celular</strong> — todos veem onde cada dedo está.</p><p><strong>👆 Dedos: ${downNames.length}/${getActivePlayers().length}</strong> (mínimo 2 para começar)</p>`;
+      } else if (st.phase === 'arming') {
+        statusEl.innerHTML = `<h3>✋ Segurem firme…</h3><p><strong>👆 Dedos: ${downNames.length}</strong></p>`;
+      } else if (st.phase === 'burning') {
+        statusEl.innerHTML = `<h3>🔥 BATATA QUENTE!</h3><p>Não tire o dedo: quem tirar fica <strong>fora</strong> e não volta. Se todos tirarem, perde quem tirou por último!</p>`;
+      } else if (st.phase === 'finished') {
+        statusEl.innerHTML = st.loserName
+          ? `<h3>💥 EXPLODIU!</h3><p><strong>${escapeHtml(st.loserName)}</strong> ficou com o fogo e ${inn ? 'paga prenda' : 'bebe'}! 🍺<br><small>Já entrou no placar.</small></p>`
+          : `<h3>💥 EXPLODIU!</h3>`;
+      }
+    }
+    const controls = document.getElementById('batataOnlineControls');
+    if (controls) {
+      controls.innerHTML = st.phase === 'finished'
+        ? (fzIsHost
+          ? `<div class="controls" style="margin-top:10px"><button type="button" class="btn btn-primary" onclick="fzBatataNextRound()">🔄 Nova rodada</button></div>`
+          : '<div class="online-vote-status" style="text-align:center;margin-top:10px;">Aguardando o ADM começar outra rodada…</div>')
+        : (st.lastLosers && st.lastLosers.length
+          ? `<div class="prompt-sub" style="text-align:center;margin-top:8px;">Rodada anterior: <strong>${escapeHtml(st.lastLosers.join(', '))}</strong> ${inn ? 'pagou prenda' : 'bebeu'} 🍺</div>` : '');
+    }
+  }
+  function renderBatataQuente(customState, viewerName) {
+    const stage = document.getElementById('screenGame');
+    clearInterval(fzBatataGuestTimer); fzBatataGuestTimer = null;
+
+    if (fzMode === 'online') {
+      const st = customState || batataState;
+      const arena = document.getElementById('touchArena');
+      if (arena && arena.dataset.round === (st.roundId || '')) fzBatataOnlineUpdate(st);
+      else fzBatataOnlineRender(st);
+      return;
+    }
 
     const altPlayers = getActivePlayers();
     fzMarkReset('batata');
+    batataState = { phase: 'waiting', fingerCount: 0, endsAt: null, roundId: Date.now() + '-' + Math.random(), lastLosers: fzBatataLastLosers, fingers: {}, hotName: '', loserName: '' };
     stage.innerHTML = `
       <div id="touchArena" class="touch-arena">
         <div id="touchTimerBadge" class="touch-timer-badge hidden">3.0s</div>
@@ -7021,6 +7575,7 @@
     let burnInterval = null;
     let burnCountdownInterval = null;
     let currentHotId = null;
+    let lastLiftedId = null;
 
     function updatePosition(puck, clientX, clientY) {
       const rect = arena.getBoundingClientRect();
@@ -7110,7 +7665,9 @@
           state = 'finished';
           timerBadge.textContent = '💥 0.0s';
           const ids = Array.from(touches.keys());
-          const loserId = ids.includes(currentHotId) ? currentHotId : pickRandom(ids);
+          const loserId = ids.length
+            ? (ids.includes(currentHotId) ? currentHotId : pickRandom(ids))
+            : lastLiftedId;
 
           touches.forEach((t, id) => {
             if (id === loserId) {
@@ -7126,7 +7683,9 @@
 
           fzFx('boom');
           const innB = gameVibe === 'innocent';
-          statusEl.innerHTML = `<h3>💥 EXPLODIU!</h3><p>Quem ficou com o fogo ${innB ? 'paga prenda' : 'bebe'}! Marquem abaixo e tirem os dedos.</p>`;
+          statusEl.innerHTML = ids.length
+            ? `<h3>💥 EXPLODIU!</h3><p>Quem ficou com o fogo ${innB ? 'paga prenda' : 'bebe'}! Marquem abaixo e tirem os dedos.</p>`
+            : `<h3>💥 EXPLODIU!</h3><p>Todo mundo tirou o dedo: quem tirou por último (último a segurar) ${innB ? 'paga prenda' : 'bebe'}! Marquem abaixo.</p>`;
           const markArea = document.getElementById('batataMarkArea');
           if (markArea) {
             markArea.innerHTML = fzMarkHtml('batata', innB ? '🎲 Quem pagou prenda?' : '🍺 Quem bebeu?', '') +
@@ -7169,9 +7728,16 @@
         if (item) {
           item.el.remove();
           touches.delete(t.identifier);
+          lastLiftedId = t.identifier;
         }
       }
       updateCounter();
+      if (state === 'burning') {
+        if (touches.size === 0) {
+          statusEl.innerHTML = `<h3>🔥 A batata continua queimando!</h3><p>Quem tirou o dedo por último perde se explodir assim…</p>`;
+        }
+        return;
+      }
       if (touches.size === 0) {
         clearTimers();
         state = 'waiting';
@@ -7195,8 +7761,6 @@
       arena.removeEventListener('touchend', handleTouchEnd);
       arena.removeEventListener('touchcancel', handleTouchEnd);
     };
-
-    if (fzMode === 'online' && fzIsHost) fzSyncAll();
   }
 
   // =========================================================================
@@ -7206,7 +7770,7 @@
   let quemBebeState = { theme: '', assigned: [] };
 
   function nextQuemBebeTheme() {
-    if (fzMode !== 'online') fzMarkConfirm('quemBebe', 1, 'quembebe-' + (quemBebeState.roundId || ''));
+    fzMarkConfirm('quemBebe', 1, 'quembebe-' + (quemBebeState.roundId || ''));
     fzMarkReset('quemBebe');
     fzMaybeEvent();
     renderQuemBebe();
@@ -7254,10 +7818,11 @@
         <span class="prompt-tag">TEMA: ${escapeHtml(st.theme.toUpperCase())}</span>
         <div class="assign-list" style="margin:auto 0;">${rows}</div>
         <div class="prompt-sub">${inn ? '🎲 Quem gaguejar, errar o nome ou demorar paga prenda!' : '🍺 Quem gaguejar, errar o nome ou demorar bebe!'}</div>
-        ${fzMode !== 'online' ? fzMarkHtml('quemBebe', inn ? '🎲 Quem perdeu (pagou prenda)?' : '🍺 Quem perdeu (bebeu)?', 'renderQuemBebeKeep') : ''}
+        ${isHost ? fzMarkHtml('quemBebe', inn ? '🎲 Quem perdeu (pagou prenda)?' : '🍺 Quem perdeu (bebeu)?', 'renderQuemBebeKeep') : ''}
       </div>
       ${isHost ? `
         <div class="controls">
+          <button class="btn btn-accent" onclick="fzRegisterMark('quemBebe','quembebe-' + (quemBebeState.roundId || ''),'renderQuemBebeKeep')">✅ Registrar no placar</button>
           <button class="btn btn-primary" onclick="nextQuemBebeTheme()">🔄 Novo tema</button>
         </div>
       ` : ''}
@@ -7293,7 +7858,7 @@
   }
 
   function nextMestreMandouRound() {
-    if (fzMode !== 'online') fzMarkConfirm('mestre', 1, 'mestre-' + mestreState.roundNum + '-' + mestreState.masterName);
+    fzMarkConfirm('mestre', 1, 'mestre-' + mestreState.roundNum + '-' + mestreState.masterName);
     fzMarkReset('mestre');
     fzMaybeEvent();
     mestreState.masterIdx++;
@@ -7342,6 +7907,8 @@
   function renderMestreMandou(customState, viewerName) {
     const stage = document.getElementById('screenGame');
     const st = customState || mestreState;
+    fzDraftCapture('mestre|' + st.phase + '|' + st.roundNum + '|' + st.masterName,
+      ['mestreCommandInput']);
     const me = viewerName || fzMe;
     const online = fzMode === 'online';
     const isHost = !online || fzIsHost;
@@ -7356,6 +7923,7 @@
             <div class="highlight-player" style="font-size:1.35rem; margin-bottom:14px;">Mestre: ${escapeHtml(st.masterName)}</div>
             <div class="prompt-text" style="font-size:1.35rem;">Aguardando <strong>${escapeHtml(st.masterName)}</strong> escolher os números e digitar a ordem…</div>
           </div>
+          ${isHost ? `<div class="controls"><button class="btn btn-secondary" onclick="nextMestreMandouRound()">⏭️ Pular rodada (ADM)</button></div>` : ''}
         `;
         return;
       }
@@ -7398,10 +7966,11 @@
         <div class="prompt-text" style="font-size:1.42rem; margin:14px 0 12px;">"O Mestre mandou ${escapeHtml(namesPhrase)} ${escapeHtml(st.commandText)}"</div>
         ${masterNoticeHtml}
         <div class="prompt-sub">${inn ? '🎲 Quem recusar paga prenda!' : '🥃 Quem recusar bebe 1 shot!'}</div>
-        ${!online ? fzMarkHtml('mestre', inn ? '🎲 Quem se recusou e pagou prenda?' : '🥃 Quem se recusou e bebeu o shot?', 'renderMestreMandou') : ''}
+        ${isHost ? fzMarkHtml('mestre', inn ? '🎲 Quem se recusou e pagou prenda?' : '🥃 Quem se recusou e bebeu o shot?', 'renderMestreMandou') : ''}
       </div>
       ${isHost ? `
         <div class="controls">
+          <button class="btn btn-accent" onclick="fzRegisterMark('mestre','mestre-' + mestreState.roundNum + '-' + mestreState.masterName,'renderMestreMandou')">✅ Registrar no placar</button>
           <button class="btn btn-primary" onclick="nextMestreMandouRound()">🔄 Próxima rodada</button>
         </div>
       ` : ''}
@@ -7435,7 +8004,7 @@
     { symbol: '♣', color: 'black' }
   ];
 
-  let reiState = { deck: [], rules: {}, customEdited: {}, playerOrder: [], playerIdx: 0, currentCard: null, editingK: false, kingsDrawn: 0, roundId: '' };
+  let reiState = { deck: [], rules: {}, customEdited: {}, playerOrder: [], playerIdx: 0, currentCard: null, editingK: false, kingsDrawn: 0, roundId: '', gameOver: false, cupDrinker: '' };
 
   function buildReiDeck() {
     const cards = [];
@@ -7456,16 +8025,28 @@
     reiState.currentCard = null;
     reiState.editingK = false;
     reiState.kingsDrawn = 0;
+    reiState.gameOver = false;
+    reiState.cupDrinker = '';
     reiState.roundId = Date.now() + '-' + Math.random();
+    reiState.cardSeq = 0;
+    fzMarkReset('rei');
     renderReiDoCopo();
     if (fzMode === 'online' && fzIsHost) fzSyncAll();
   }
 
-  function drawReiCard() {
+  function fzReiSkipTurn() {
+    if (fzMode === 'online' && !fzIsHost) return;
+    if (!reiState.playerOrder.length || reiState.gameOver) return;
+    reiState.playerIdx = (reiState.playerIdx + 1) % reiState.playerOrder.length;
+    fzToast('⏭️ Vez pulada! Agora é ' + reiState.playerOrder[reiState.playerIdx].name + '.');
+    renderReiDoCopo();
+    if (fzMode === 'online' && fzIsHost) fzSyncAll();
+  }
+  function drawReiCard(forceHost) {
     const currentPlayer = reiState.playerOrder[reiState.playerIdx];
     if (fzMode === 'online') {
       const isTurn = currentPlayer && normalizeName(currentPlayer.name) === normalizeName(fzMe);
-      if (!isTurn) {
+      if (!isTurn && !(forceHost && fzIsHost)) {
         fzToast(`Agora é a vez de ${currentPlayer ? currentPlayer.name : 'outro jogador'} puxar!`);
         return;
       }
@@ -7474,22 +8055,36 @@
         return;
       }
     }
+    // Registra quem bebeu pela carta anterior antes de puxar a próxima
+    if (reiState.currentCard) {
+      fzMarkConfirm('rei', 1, 'rei-carta-' + reiState.roundId + '-' + (reiState.cardSeq || 0));
+    }
+    fzMarkReset('rei');
 
+    if (reiState.gameOver) return; // 4º Rei já saiu: jogo encerrado, sem reembaralhar
     if (reiState.deck.length === 0) {
-      reiState.deck = buildReiDeck();
+      // Baralho acabou sem o 4º Rei (não deveria acontecer): reembaralha só com os Reis que faltam
+      const kingsLeft = Math.max(0, 4 - (reiState.kingsDrawn || 0));
+      let kingsKept = 0;
+      reiState.deck = buildReiDeck().filter(c => c.rank !== 'K' || ++kingsKept <= kingsLeft);
     }
     reiState.currentCard = reiState.deck.pop();
+    reiState.cardSeq = (reiState.cardSeq || 0) + 1;
     reiState.editingK = false;
     fzFx('card'); fzMaybeEvent();
     if (reiState.currentCard.rank === 'K') {
       reiState.kingsDrawn = (reiState.kingsDrawn || 0) + 1;
       if (reiState.kingsDrawn >= 4 && currentPlayer) {
+        reiState.gameOver = true;
+        reiState.cupDrinker = currentPlayer.name;
         fzAddScore([currentPlayer.name], 1, 'rei4-' + reiState.roundId);
         fzFx('boom');
       }
     }
     // Já avança o ponteiro para o próximo jogador da roda poder puxar a próxima carta
-    reiState.playerIdx = (reiState.playerIdx + 1) % reiState.playerOrder.length;
+    if (!reiState.gameOver) {
+      reiState.playerIdx = (reiState.playerIdx + 1) % reiState.playerOrder.length;
+    }
     renderReiDoCopo();
     if (fzMode === 'online' && fzIsHost) fzSyncAll();
   }
@@ -7537,15 +8132,32 @@
   function renderReiDoCopo(customState, viewerName) {
     const stage = document.getElementById('screenGame');
     const st = customState || reiState;
+    fzDraftCapture('rei|' + (st.editingK ? 'edit' : 'play') + '|' + st.roundId,
+      ['reiEditRuleInput', 'reiEditRankSelect']);
     const me = viewerName || fzMe;
     const online = fzMode === 'online';
     const nextDrawer = st.playerOrder[st.playerIdx];
     const prevIdx = (st.playerIdx - 1 + st.playerOrder.length) % st.playerOrder.length;
     const cardOwner = st.currentCard ? st.playerOrder[prevIdx] : nextDrawer;
 
+    const inn = gameVibe === 'innocent';
     const isNextDrawerMe = !online || (nextDrawer && normalizeName(nextDrawer.name) === normalizeName(me));
     const isCardOwnerMe = !online || (cardOwner && normalizeName(cardOwner.name) === normalizeName(me));
     const remaining = st.deck.length;
+
+    if (st.gameOver) {
+      const innR = gameVibe === 'innocent';
+      stage.innerHTML = `
+        <div class="prompt-card">
+          <span class="prompt-tag">👑 QUARTO REI • FIM DE JOGO</span>
+          <div class="prompt-text" style="font-size:1.6rem;">👑 ${escapeHtml(st.cupDrinker || '')} tirou o 4º Rei!</div>
+          <div class="drink-verdict-box">${innR ? '🎲' : '🍻'} ${escapeHtml(st.cupDrinker || '')} ${innR ? 'paga a prenda do copo do centro!!' : 'bebe o copo do centro!!'} (já entrou no placar)</div>
+          <div class="prompt-sub">Reis: 4/4 • O baralho não reembaralha — acabou essa partida.</div>
+        </div>
+        ${(!online || fzIsHost) ? `<div class="controls"><button class="btn btn-primary" onclick="initReiDoCopo()">🃏 Nova partida</button></div>` : '<div class="online-vote-status" style="text-align:center;">Aguardando o ADM começar outra partida…</div>'}
+      `;
+      return;
+    }
 
     if (st.editingK) {
       const optionsHtml = REI_RANKS.map(r =>
@@ -7584,7 +8196,12 @@
           <div class="controls">
             <button class="btn btn-primary" onclick="drawReiCard()">🃏 Puxar carta</button>
           </div>
-        ` : ''}
+        ` : (fzIsHost ? `
+          <div class="controls">
+            <button class="btn btn-accent" onclick="drawReiCard(true)">🃏 Puxar por ${escapeHtml(nextDrawer.name)} (ADM)</button>
+            <button class="btn btn-secondary" onclick="fzReiSkipTurn()">⏭️ Pular vez de ${escapeHtml(nextDrawer.name)}</button>
+          </div>
+        ` : '')}
       `;
       return;
     }
@@ -7614,6 +8231,7 @@
         ${isModified ? '<span class="custom-rule-badge">👑 Regra alterada</span>' : ''}
         <div class="prompt-text" style="font-size:1.28rem; margin:6px 0;">${escapeHtml(ruleText)}</div>
         <div class="prompt-sub">Próximo a puxar: <strong>${escapeHtml(nextDrawer.name)}</strong></div>
+        ${(!online || fzIsHost) ? fzMarkHtml('rei', inn ? '🎲 Quem pagou prenda por esta carta?' : '🍺 Quem bebeu por esta carta?', 'renderReiDoCopo') : ''}
       </div>
 
       <div class="controls">
@@ -7621,6 +8239,7 @@
         ${isNextDrawerMe
           ? `<button class="btn btn-primary" onclick="drawReiCard()">🃏 Sua vez (${escapeHtml(nextDrawer.name)}) • Puxar carta</button>`
           : `<button class="btn btn-secondary" disabled>⏳ Aguardando ${escapeHtml(nextDrawer.name)} puxar…</button>`}
+        ${!isNextDrawerMe && fzIsHost ? `<button class="btn btn-accent" onclick="drawReiCard(true)">🃏 Puxar por ${escapeHtml(nextDrawer.name)} (ADM)</button><button class="btn btn-secondary" onclick="fzReiSkipTurn()">⏭️ Pular vez</button>` : ''}
       </div>
     `;
   }
@@ -7760,6 +8379,8 @@
       input.focus();
       return;
     }
+    input.value = '';
+    delete fzDraftVals.paranoiaCustomBidInput;
     if (fzMode === 'online') {
       if (fzIsHost) {
         paranoiaState.highestBid = val;
@@ -7811,6 +8432,9 @@
   function renderParanoia(customState, viewerName) {
     const stage = document.getElementById('screenGame');
     const st = customState || paranoiaState;
+    fzDraftCapture('paranoia|' + st.subPhase + '|' + st.roundNum + '|' + st.revealIdx + '|' +
+      (fzMode === 'online' ? (viewerName || fzMe) + '|' + (!!st.sentBy[viewerName || fzMe]) : st.senderIdx),
+      ['paranoiaQuestionInput', 'paranoiaTargetSelect', 'paranoiaCustomBidInput']);
     const me = viewerName || fzMe;
     const online = fzMode === 'online';
     const isHost = !online || fzIsHost;
@@ -8108,6 +8732,7 @@
     fzFx('verdict');
   }
   function impResult() {
+    if (impState.phase === 'result') return;
     if (fzMode === 'local' && !impState.localVote) {
       fzToast('Escolha quem é o impostor primeiro!');
       return;
@@ -8189,6 +8814,7 @@
           <div class="prompt-text" style="font-size:1.42rem;">Quem é o impostor? 🤔</div>
           <div class="prompt-sub">
             ${online ? `Votos: <strong>${Object.keys(st.votes).length}/${plist.length}</strong>` : 'Toque no suspeito:'}
+            ${online ? fzVoteWaitHtml('imp-' + st.roundId, Object.keys(st.votes), plist.map(pl => pl.name), 'impResult') : ''}
           </div>
         </div>
         <div class="vote-grid">${btns}</div>
@@ -8233,6 +8859,10 @@
   let vpState = { a: '', b: '', phase: 'vote', votes: {}, countA: 0, countB: 0, voteStack: [], roundId: '' };
 
   function initVocePrefere() {
+    if (fzMode !== 'online' && vpState && vpState.roundId) {
+      fzMarkConfirm('vpLocal', 1, 'vp-local-' + vpState.roundId);
+    }
+    fzMarkReset('vpLocal');
     const pair = fzPick(DATA.prefere[gameVibe], 'pref');
     vpState = { a: pair[0], b: pair[1], phase: 'vote', votes: {}, countA: 0, countB: 0, voteStack: [], roundId: Date.now() + '-' + Math.random() };
     fzFx('card'); fzMaybeEvent();
@@ -8314,7 +8944,7 @@
           </div>
           <div class="online-vote-status">
             ${online
-              ? `Votos: <strong>${totalVotes}/${plist.length}</strong> • A minoria ${inn ? 'paga prenda' : 'bebe'}!`
+              ? `Votos: <strong>${totalVotes}/${plist.length}</strong> • A minoria ${inn ? 'paga prenda' : 'bebe'}!${fzVoteWaitHtml('vp-' + st.roundId, Object.keys(st.votes), plist.map(pl => pl.name), 'vpResult')}`
               : `Toque na escolha (${totalVotes}/${plist.length} votos) • A minoria ${inn ? 'paga prenda' : 'bebe'}!`}
           </div>
         </div>
@@ -8361,6 +8991,7 @@
           <span class="prompt-tag">⚖️ RESULTADO</span>
           <div class="prompt-text" style="font-size:1.3rem;">Opção A: ${a} • Opção B: ${b}</div>
           ${verdictHtml}
+          ${!online ? fzMarkHtml('vpLocal', inn ? '🎲 Quem pagou prenda (minoria)?' : '🍺 Quem bebeu (minoria)?', 'renderVocePrefere') : ''}
         </div>
         ${isHost ? `<div class="controls"><button class="btn btn-primary" onclick="initVocePrefere()">Próxima →</button></div>` : ''}
       `;
@@ -8370,11 +9001,11 @@
   // =========================================================================
   // GAME 13: BOMBA DAS CATEGORIAS
   // =========================================================================
-  let bombState = { category: '', phase: 'ready', roundId: '' };
+  let bombState = { category: '', phase: 'ready', roundId: '', endsAt: null, startedAt: null };
 
   function initBomba() {
     clearActiveHandlers();
-    bombState = { category: fzPick(DATA.categorias[gameVibe], 'cat'), phase: 'ready', roundId: Date.now() + '-' + Math.random() };
+    bombState = { category: fzPick(DATA.categorias[gameVibe], 'cat'), phase: 'ready', roundId: Date.now() + '-' + Math.random(), endsAt: null, startedAt: null };
     fzMaybeEvent();
     renderBomba();
     if (fzMode === 'online' && fzIsHost) fzSyncAll();
@@ -8382,19 +9013,22 @@
 
   function startBomba() {
     clearActiveHandlers();
+    const total = 20000 + Math.random() * 40000;
+    const startedAt = Date.now();
     bombState.phase = 'ticking';
+    bombState.startedAt = startedAt;
+    bombState.endsAt = startedAt + total; // convidados contam localmente a partir daqui
     renderBomba();
     if (fzMode === 'online' && fzIsHost) fzSyncAll();
 
-    const total = 20000 + Math.random() * 40000;
-    const startedAt = Date.now();
     let lastTickAt = 0;
     clearInterval(fzBombTickInterval);
     fzBombTickInterval = setInterval(() => {
       const elapsed = Date.now() - startedAt;
       const frac = Math.min(1, elapsed / total);
       const bar = document.getElementById('bombFuseBar');
-      if (bar) bar.style.width = (frac * 100) + '%';
+      // Não-linear (raiz) + pulso: a barra anda sem entregar o tempo exato restante
+      if (bar) bar.style.width = Math.min(100, Math.sqrt(frac) * 97 + Math.sin(elapsed / 350) * 1.5) + '%';
       const tickEvery = 900 - frac * 700; // tique-taque acelerando
       if (elapsed - lastTickAt >= tickEvery) { lastTickAt = elapsed; fzFx('tick'); }
     }, 120);
@@ -8410,6 +9044,23 @@
   function renderBomba(customState) {
     const stage = document.getElementById('screenGame');
     const st = customState || bombState;
+    clearInterval(fzBombGuestTimer); fzBombGuestTimer = null;
+    // Convidado: pavio anda no aparelho dele a partir do endsAt sincronizado
+    if (fzMode === 'online' && !fzIsHost && st.phase === 'ticking' && st.endsAt) {
+      if (fzBombGuestSeen.roundId !== st.roundId) fzBombGuestSeen = { roundId: st.roundId, at: Date.now() };
+      const startedAtG = fzBombGuestSeen.at;
+      const totalG = Math.max(1000, st.endsAt - startedAtG);
+      const tickGuest = () => {
+        const bar = document.getElementById('bombFuseBar');
+        if (!bar) { clearInterval(fzBombGuestTimer); fzBombGuestTimer = null; return; }
+        const elapsed = Date.now() - startedAtG;
+        const frac = Math.min(1, Math.max(0, elapsed / totalG));
+        bar.style.width = Math.min(100, Math.sqrt(frac) * 97 + Math.sin(elapsed / 350) * 1.5) + '%';
+        if (frac >= 1) { clearInterval(fzBombGuestTimer); fzBombGuestTimer = null; }
+      };
+      queueMicrotask(tickGuest);
+      fzBombGuestTimer = setInterval(tickGuest, 120);
+    }
     const isHost = fzMode !== 'online' || fzIsHost;
     const inn = gameVibe === 'innocent';
 
@@ -8463,6 +9114,7 @@
       prompt: fzPick(DATA.cinco[gameVibe], 'cinco'),
       phase: 'ready',
       remain: 7.0,
+      endsAt: null,
       votes: {},
       resultStatus: null,
       roundId: Date.now() + '-' + Math.random()
@@ -8475,13 +9127,14 @@
     clearActiveHandlers();
     fiveState.phase = 'running';
     fiveState.remain = 7.0;
+    fiveState.endsAt = Date.now() + 7000; // convidados contam localmente a partir daqui
     fiveState.votes = {};
     fiveState.resultStatus = null;
     renderCinco();
     if (fzMode === 'online' && fzIsHost) fzSyncAll();
 
     fiveTimer = setInterval(() => {
-      fiveState.remain = Math.max(0, Math.round((fiveState.remain - 0.1) * 10) / 10);
+      fiveState.remain = Math.max(0, Math.round(((fiveState.endsAt - Date.now()) / 1000) * 10) / 10);
       const el = document.getElementById('fiveNum');
       if (el) el.textContent = fiveState.remain.toFixed(1) + 's';
       if (fiveState.remain <= 0) {
@@ -8530,6 +9183,7 @@
   }
 
   function finalizeCincoVoting() {
+    if (fiveState.phase !== 'voting') return;
     let okCount = 0;
     let failCount = 0;
     Object.values(fiveState.votes).forEach(v => {
@@ -8553,6 +9207,7 @@
     fiveState.phase = 'ready';
     fzMaybeEvent();
     fiveState.remain = 7.0;
+    fiveState.endsAt = null;
     fiveState.votes = {};
     fiveState.resultStatus = null;
     fiveState.roundId = Date.now() + '-' + Math.random();
@@ -8563,6 +9218,18 @@
   function renderCinco(customState, viewerName) {
     const stage = document.getElementById('screenGame');
     const st = customState || fiveState;
+    clearInterval(fzFiveGuestTimer); fzFiveGuestTimer = null;
+    if (fzMode === 'online' && !fzIsHost && st.phase === 'running' && st.endsAt) {
+      const tickGuest = () => {
+        const el = document.getElementById('fiveNum');
+        if (!el) { clearInterval(fzFiveGuestTimer); fzFiveGuestTimer = null; return; }
+        const left = Math.max(0, (st.endsAt - Date.now()) / 1000);
+        el.textContent = left.toFixed(1) + 's';
+        if (left <= 0) { clearInterval(fzFiveGuestTimer); fzFiveGuestTimer = null; }
+      };
+      queueMicrotask(tickGuest);
+      fzFiveGuestTimer = setInterval(tickGuest, 100);
+    }
     const me = viewerName || fzMe;
     const online = fzMode === 'online';
     const isHost = !online || fzIsHost;
@@ -8585,7 +9252,7 @@
       stage.innerHTML = `
         <div class="prompt-card">
           <span class="prompt-tag">⏱️ VALENDO, ${escapeHtml(st.playerName.toUpperCase())}!</span>
-          <div class="timer-big" id="fiveNum">${st.remain.toFixed(1)}s</div>
+          <div class="timer-big" id="fiveNum">${(st.endsAt ? Math.max(0, (st.endsAt - Date.now()) / 1000) : st.remain).toFixed(1)}s</div>
           <div class="prompt-text" style="font-size:1.25rem;">${escapeHtml(st.prompt)}</div>
         </div>
         ${isHost ? `<div class="controls"><button class="btn btn-secondary" onclick="openCincoVoting()">⏹️ Encerrar tempo e votar</button></div>` : ''}
@@ -8617,6 +9284,7 @@
           <div class="prompt-text" style="font-size:1.32rem;">${escapeHtml(st.playerName)} conseguiu falar os 3 dentro do tempo?</div>
           <div class="online-vote-status">
             Votos: <strong>${votedCount}/${eligibleCount}</strong> (A maioria vence!)
+            ${fzVoteWaitHtml('cinco-' + st.roundId, Object.keys(st.votes), plist.filter(pl => normalizeName(pl.name) !== normalizeName(st.playerName)).map(pl => pl.name), 'finalizeCincoVoting')}
           </div>
         </div>
         ${!isSubject ? `
@@ -8664,7 +9332,7 @@
   // =========================================================================
   // GAME 15: 2 VERDADES, 1 MENTIRA
   // =========================================================================
-  let dvState = { idx: 0, playerName: '', idea: '', phase: 'idea', lie: null, votes: {}, localVote: null };
+  let dvState = { idx: 0, playerName: '', idea: '', phase: 'idea', lie: null, votes: {}, localVote: null, roundId: '' };
 
   function initDuasVerdades() {
     const plist = getActivePlayers();
@@ -8675,7 +9343,8 @@
       phase: 'idea',
       lie: null,
       votes: {},
-      localVote: null
+      localVote: null,
+      roundId: Date.now() + '-' + Math.random()
     };
     renderDuasVerdades();
     if (fzMode === 'online' && fzIsHost) fzSyncAll();
@@ -8710,16 +9379,35 @@
   }
 
   function dvReveal() {
+    if (dvState.phase === 'result') return;
     if (fzMode === 'local' && dvState.localVote === null) {
       fzToast('Vote primeiro!');
       return;
     }
     dvState.phase = 'result';
+    const dvKey = 'dv-' + (dvState.roundId || (dvState.idx + '-' + dvState.playerName + '-' + dvState.lie));
+    if (fzMode === 'online') {
+      // Quem errou entra no placar; se a roda acertou (ninguém errou), entra quem contou
+      const losers = getActivePlayers()
+        .filter(p => normalizeName(p.name) !== normalizeName(dvState.playerName) && dvState.votes[p.name] && dvState.votes[p.name] !== dvState.lie)
+        .map(p => p.name);
+      fzAddScore(losers.length ? losers : [dvState.playerName], 1, dvKey);
+      fzFx('verdict');
+    } else if (dvState.localVote === dvState.lie) {
+      fzAddScore([dvState.playerName], 1, dvKey);
+      fzFx('verdict');
+    } else {
+      fzMarkReset('duasVerdades'); // local e errou: marcar quem errou na tela de resultado
+    }
     renderDuasVerdades();
     if (fzMode === 'online' && fzIsHost) fzSyncAll();
   }
 
   function dvNext() {
+    if (fzMode !== 'online') {
+      fzMarkConfirm('duasVerdades', 1, 'dv-local-' + (dvState.roundId || dvState.idx));
+      fzMarkReset('duasVerdades');
+    }
     const plist = getActivePlayers();
     dvState.idx++;
     dvState.playerName = plist[dvState.idx % plist.length].name;
@@ -8728,6 +9416,7 @@
     dvState.lie = null;
     dvState.votes = {};
     dvState.localVote = null;
+    dvState.roundId = Date.now() + '-' + Math.random();
     renderDuasVerdades();
     if (fzMode === 'online' && fzIsHost) fzSyncAll();
   }
@@ -8776,7 +9465,7 @@
           <span class="prompt-tag">🤥 VOTAÇÃO</span>
           <div class="prompt-text" style="font-size:1.38rem;">Qual afirmação de ${escapeHtml(st.playerName)} é a MENTIRA?</div>
           <div class="prompt-sub">
-            ${online ? `Votos: <strong>${Object.keys(st.votes).length}/${expectedVoters}</strong>` : 'Toque na afirmação falsa:'}
+            ${online ? `Votos: <strong>${Object.keys(st.votes).length}/${expectedVoters}</strong>${fzVoteWaitHtml('dv-' + st.roundId, Object.keys(st.votes), plist.filter(pl => normalizeName(pl.name) !== normalizeName(st.playerName)).map(pl => pl.name), 'dvReveal')}` : 'Toque na afirmação falsa:'}
           </div>
         </div>
         ${(!online || !isStoryteller) ? `
@@ -8815,6 +9504,7 @@
           <span class="prompt-tag">🤥 REVELAÇÃO</span>
           <div class="prompt-text" style="font-size:1.55rem;">A mentira era a <strong>nº ${st.lie}</strong>!</div>
           ${verdictHtml}
+          ${!online && st.localVote !== st.lie ? fzMarkHtml('duasVerdades', inn ? '🎲 Quem errou (pagou prenda)?' : '🍺 Quem errou (bebeu)?', 'renderDuasVerdades') : ''}
         </div>
         ${isHost ? `<div class="controls"><button class="btn btn-primary" onclick="dvNext()">Próximo jogador →</button></div>` : ''}
       `;
@@ -9084,6 +9774,14 @@
           const p = msg.profile;
           p.name = String(p.name || 'Jogador').trim().slice(0, 18);
           const lowerName = p.name.toLowerCase();
+          const dupIdx = players.findIndex(x => normalizeName(x.name) === normalizeName(p.name));
+          if (dupIdx >= 0 && !msg.reconnect) {
+            // Nome já está na sala: não rouba o perfil de quem já entrou
+            try {
+              conn.send({ type: 'joinRejected', message: '⚠️ Já tem um(a) "' + players[dupIdx].name + '" nesta sala! Entre com um apelido diferente (ex: ' + p.name + ' 2). Se for você reconectando, peça pro ADM remover o nome antigo.' });
+            } catch (e) {}
+            return;
+          }
           fzConns[lowerName] = conn;
           fzOnlineStatus[lowerName] = true;
           fzLastSeen[lowerName] = Date.now();
@@ -9281,13 +9979,14 @@
       verdadeDesafio: vdState,
       roletaPerguntas: roletaState,
       confissao: assumaState,
+      batataQuente: batataState,
       quemBebe: quemBebeState,
       mestreMandou: mestreState,
       reiDoCopo: reiState,
       paranoia: paranoiaState,
       impostor: impState,
       vocePrefere: vpState,
-      bombaCategorias: bombState,
+      bombaCategorias: { ...bombState, startedAt: null }, // sem startedAt: convidado não calcula o tempo exato
       cincoSegundos: fiveState,
       duasVerdades: dvState,
       quemSouEu: qsState
@@ -9300,7 +9999,11 @@
       vibeEpoch: fzVibeEpoch,
       currentGame,
       fzScore,
-      fzCurrentEvent,
+      fzModifier,
+      fzChampion: (fzChampion && fzChampion.ts && Date.now() - fzChampion.ts < 60000) ? fzChampion : null,
+      fzVoteTimer: { on: fzVoteTimerOn, endsAt: fzVoteEndsAt },
+      fzRelampago,
+      fzCurrentEvent: (fzCurrentEvent && fzCurrentEvent.ts && Date.now() - fzCurrentEvent.ts < 60000) ? fzCurrentEvent : null,
       inLobby: !document.getElementById('screenOnlineLobby').classList.contains('hidden'),
       gameState: currentGame ? gameStates[currentGame] : null
     };
@@ -9453,6 +10156,8 @@
       dvState.votes[sender] = payload.n;
       renderDuasVerdades();
       fzSyncAll();
+    } else if (action === 'batataFinger' && currentGame === 'batataQuente') {
+      fzBatataApplyFinger(sender, payload.x, payload.y, payload.down);
     } else if (action === 'updateMaliciousProfile') {
       const pObj = findPlayerByFuzzyName(sender, players);
       if (pObj) {
@@ -9472,6 +10177,18 @@
   function fzHandleSync(msg) {
     if (msg.type === 'ping' || msg.type === 'pong') return;
 
+    if (msg.type === 'joinRejected') {
+      fzWasKicked = true; // não tenta reconectar com o mesmo nome
+      alert(msg.message || 'Esse nome já está na sala. Use um apelido diferente.');
+      backToWelcomeMode();
+      const panel = document.getElementById('onlinePanel');
+      if (panel) panel.classList.remove('hidden');
+      showOnlineForm('join');
+      const nameInput = document.getElementById('jnName');
+      if (nameInput) { nameInput.focus(); nameInput.select(); }
+      return;
+    }
+
     if (msg.type === 'kicked') {
       fzWasKicked = true;
       fzDestroyPeerCleanly();
@@ -9490,6 +10207,11 @@
       renderScoreBoard();
     }
     if (msg.fzCurrentEvent) fzApplySyncedEvent(msg.fzCurrentEvent);
+    if ('fzModifier' in msg) { fzModifier = msg.fzModifier || null; }
+    if (msg.fzChampion) fzApplySyncedChampion(msg.fzChampion);
+    if (msg.fzVoteTimer) { fzVoteTimerOn = !!msg.fzVoteTimer.on; fzVoteEndsAt = msg.fzVoteTimer.endsAt || null; }
+    if ('fzRelampago' in msg) { fzRelampago = msg.fzRelampago || null; }
+    fzRenderTopBars();
     if (msg.onlineStatus) {
       fzOnlineStatus = msg.onlineStatus;
     }
@@ -9547,7 +10269,8 @@
       assumaState = gs;
       renderAssuma(gs, fzMe);
     } else if (currentGame === 'batataQuente') {
-      renderBatataQuente();
+      batataState = gs;
+      renderBatataQuente(gs, fzMe);
     } else if (currentGame === 'quemBebe') {
       quemBebeState = gs;
       renderQuemBebe(gs);
@@ -9604,6 +10327,7 @@
   renderPlayers();
   renderGamesGrid();
   renderScoreBoard();
+  fzRenderTopBars();
   checkUrlInviteParam();
 </script>
 </body>
