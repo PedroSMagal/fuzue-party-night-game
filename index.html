@@ -1338,6 +1338,7 @@
 
   <!-- GAME STAGE -->
   <section id="screenGame" class="stage hidden"></section>
+  <div id="fzScoreGameBox" class="fz-score-box hidden"></div>
 </main>
 
 <footer class="app-footer">Feito por Magal</footer>
@@ -4667,10 +4668,10 @@
     {
       id: 'cincoSegundos',
       emoji: '⏱️',
-      title: '14. Jogo dos 5 segundos',
+      title: '14. Jogo dos 7 segundos',
       innocentOk: true,
-      descMalicious: 'Cite 3 coisas em 5 segundos. No final a roda vota se você conseguiu!',
-      descInnocent: 'Cite 3 coisas em 5 segundos. No final a roda vota se você conseguiu!'
+      descMalicious: 'Cite 3 coisas em 7 segundos. No final a roda vota se você conseguiu!',
+      descInnocent: 'Cite 3 coisas em 7 segundos. No final a roda vota se você conseguiu!'
     },
     {
       id: 'duasVerdades',
@@ -4942,23 +4943,31 @@
     });
     fzStoreSet('fuzue_score_v1', fzScore);
     renderScoreBoard();
+    if (fzMode === 'online' && fzIsHost) fzSyncAll(); // placar aparece para todos
   }
   function fzScoreTotal(n) { const s = fzScore[n] || {}; return (s.doses || 0) + (s.prendas || 0); }
   function renderScoreBoard() {
-    const box = document.getElementById('fzScoreBox');
-    if (!box) return;
     const names = [...new Set([...players.map(p => p.name), ...Object.keys(fzScore)])];
     const inn = gameVibe === 'innocent';
+    const canManage = fzMode !== 'online' || fzIsHost;
+    let html;
     if (!names.length || names.every(n => fzScoreTotal(n) === 0)) {
-      box.innerHTML = `<strong>🏆 Placar da noite</strong><div style="color:var(--muted);font-size:.88rem;margin-top:6px">Quem ${inn ? 'pagar prenda' : 'beber'} nos jogos entra aqui automaticamente.</div>`;
-      return;
+      html = `<strong>🏆 Placar da noite</strong><div style="color:var(--muted);font-size:.88rem;margin-top:6px">Quem ${inn ? 'pagar prenda' : 'beber'} nos jogos entra aqui automaticamente.</div>`;
+    } else {
+      const sorted = [...names].sort((a, b) => fzScoreTotal(b) - fzScoreTotal(a));
+      html = `<strong>🏆 Placar da noite</strong> <small style="color:var(--muted)">(${inn ? 'prendas' : 'doses'} acumuladas)</small>` +
+        sorted.map((n, i) => `<div class="fz-score-row"><span>${i + 1}. ${escapeHtml(n)}</span><span>${inn ? '🎲' : '🍺'} ${fzScoreTotal(n)}</span></div>`).join('') +
+        (canManage ? `<div class="btn-row" style="margin-top:10px"><button type="button" class="btn btn-accent" onclick="fzShowChampion()">👑 Campeão do fuzuê</button><button type="button" class="btn btn-secondary" onclick="fzResetScore()">Zerar placar</button></div>` : '');
     }
-    const sorted = names.sort((a, b) => fzScoreTotal(b) - fzScoreTotal(a));
-    box.innerHTML = `<strong>🏆 Placar da noite</strong> <small style="color:var(--muted)">(${inn ? 'prendas' : 'doses'} acumuladas)</small>` +
-      sorted.map((n, i) => `<div class="fz-score-row"><span>${i + 1}. ${escapeHtml(n)}</span><span>${inn ? '🎲' : '🍺'} ${fzScoreTotal(n)}</span></div>`).join('') +
-      `<div class="btn-row" style="margin-top:10px"><button type="button" class="btn btn-accent" onclick="fzShowChampion()">👑 Campeão do fuzuê</button><button type="button" class="btn btn-secondary" onclick="fzResetScore()">Zerar placar</button></div>`;
+    ['fzScoreBox', 'fzScoreGameBox'].forEach(id => {
+      const box = document.getElementById(id);
+      if (box) box.innerHTML = html;
+    });
+    const gameBox = document.getElementById('fzScoreGameBox');
+    const stage = document.getElementById('screenGame');
+    if (gameBox && stage) gameBox.classList.toggle('hidden', stage.classList.contains('hidden'));
   }
-  function fzResetScore() { fzScore = {}; fzScoredKeys.clear(); fzStoreSet('fuzue_score_v1', fzScore); renderScoreBoard(); fzToast('Placar zerado!'); }
+  function fzResetScore() { fzScore = {}; fzScoredKeys.clear(); fzStoreSet('fuzue_score_v1', fzScore); renderScoreBoard(); if (fzMode === 'online' && fzIsHost) fzSyncAll(); fzToast('Placar zerado!'); }
   function fzShowChampion() {
     const names = [...new Set([...players.map(p => p.name), ...Object.keys(fzScore)])];
     if (!names.length) { fzToast('Cadastre jogadores primeiro!'); return; }
@@ -5067,6 +5076,8 @@
   // --- Eventos surpresa (mais variedade, em mais jogos) ---
   let fzEventCount = 0;
   let fzLastEventIdx = -1;
+  let fzCurrentEvent = null; // {id, idx} — sincronizado para todos no online
+  let fzShownEventId = null;
   // [título, textoMalicioso, textoInocente, tipo] tipo: info|todos|marcar
   const FZ_EVENTS = [
     ['🔥 RODADA DUPLA', 'A próxima consequência vale em DOBRO (2 doses)!', 'A próxima prenda vale em DOBRO!', 'info'],
@@ -5081,7 +5092,7 @@
     ['🗳️ VOTAÇÃO EXPRESSA', 'Votação rápida: quem é o(a) mais provável de aprontar hoje? O mais votado bebe!', 'Votação rápida: quem é o(a) mais provável de aprontar hoje? O mais votado paga prenda!', 'marcar'],
     ['🎲 SORTE OU AZAR', 'Quem está na vez escolhe: cara ou coroa. Errou, bebe dobrado; acertou, escolhe quem bebe!', 'Quem está na vez escolhe: cara ou coroa. Errou, prenda dobrada; acertou, escolhe quem paga!', 'marcar'],
     ['🧊 CONGELADO', 'Todo mundo congela! O último a ficar imóvel bebe.', 'Todo mundo congela! O último a ficar imóvel paga prenda.', 'marcar'],
-    ['📱 CELULAR NA MESA', 'Celulares no centro da mesa: o primeiro que pegar o seu, bebe!', 'Celulares no centro da mesa: o primeiro que pegar o seu, paga prenda!', 'marcar'],
+    ['🥶 PRIMEIRO A SE MEXER', 'Todo mundo congela a partir de agora: o primeiro a se mexer, bebe!', 'Todo mundo congela a partir de agora: o primeiro a se mexer, paga prenda!', 'marcar'],
     ['🤐 SILÊNCIO PREMIADO', '1 minuto sem falar: quem quebrar o silêncio, bebe!', '1 minuto sem falar: quem quebrar o silêncio, paga prenda!', 'marcar'],
     ['🏆 DUELO RÁPIDO', 'Dois jogadores se encaram sem rir por 20 segundos: quem rir primeiro, bebe!', 'Dois jogadores se encaram sem rir por 20 segundos: quem rir primeiro, paga prenda!', 'marcar'],
     ['🌊 ONDA DA RODA', 'A onda passa pela roda: quem errar o ritmo, bebe!', 'A onda passa pela roda: quem errar o ritmo, paga prenda!', 'marcar']
@@ -5105,17 +5116,13 @@
     fzToast('✅ Todo mundo entrou no placar!');
     fzCloseEventOverlay();
   }
-  function fzMaybeEvent() {
-    fzEventCount++;
-    if (fzEventCount % 6 !== 0) return;
-    let idx = Math.floor(Math.random() * FZ_EVENTS.length);
-    if (idx === fzLastEventIdx) idx = (idx + 1) % FZ_EVENTS.length;
-    fzLastEventIdx = idx;
+  function fzDisplayEvent(idx, withControls) {
     const ev = FZ_EVENTS[idx];
+    if (!ev) return;
     const inn = gameVibe === 'innocent';
     const txt = inn ? ev[2] : ev[1];
     let extra = '';
-    if (fzMode !== 'online' || fzIsHost) {
+    if (withControls) {
       if (ev[3] === 'todos') {
         extra = `<div class="controls" style="margin-bottom:10px"><button type="button" class="btn btn-accent" onclick="fzEventAllConfirm()">${inn ? '🎲 Registrar prenda de todos' : '🍺 Registrar dose de todos'}</button></div>`;
       } else if (ev[3] === 'marcar') {
@@ -5124,7 +5131,27 @@
           `<div class="controls" style="margin-bottom:10px"><button type="button" class="btn btn-accent" onclick="fzEventMarkConfirm()">✅ Registrar no placar</button></div>`;
       }
     }
-    setTimeout(() => { fzShowEventOverlay('⚡ EVENTO SURPRESA<br>' + ev[0], escapeHtml(txt), extra); fzFx('verdict'); }, 350);
+    fzShowEventOverlay('⚡ EVENTO SURPRESA<br>' + ev[0], escapeHtml(txt), extra);
+    fzFx('verdict');
+  }
+  function fzMaybeEvent() {
+    if (fzMode === 'online' && !fzIsHost) return; // só o ADM sorteia; o evento vai para todos via sync
+    fzEventCount++;
+    if (fzEventCount % 6 !== 0) return;
+    let idx = Math.floor(Math.random() * FZ_EVENTS.length);
+    if (idx === fzLastEventIdx) idx = (idx + 1) % FZ_EVENTS.length;
+    fzLastEventIdx = idx;
+    fzCurrentEvent = { id: Date.now() + '-' + fzEventCount, idx };
+    fzShownEventId = fzCurrentEvent.id;
+    if (fzMode === 'online' && fzIsHost) fzSyncAll(); // evento aparece para todos
+    setTimeout(() => fzDisplayEvent(idx, true), 350);
+  }
+  // Convidado: mostra o evento que o ADM sorteou (uma vez por evento)
+  function fzApplySyncedEvent(ev) {
+    if (!ev || !ev.id || ev.id === fzShownEventId) return;
+    fzShownEventId = ev.id;
+    fzCurrentEvent = ev;
+    setTimeout(() => fzDisplayEvent(ev.idx, false), 350);
   }
 
   // --- Cadastro recolhível / jogo aleatório / ajuda ---
@@ -5946,7 +5973,7 @@
     impostor: '11. Impostor',
     vocePrefere: '12. Você Prefere?',
     bombaCategorias: '13. Bomba das Categorias',
-    cincoSegundos: '14. Jogo dos 5 segundos',
+    cincoSegundos: '14. Jogo dos 7 segundos',
     duasVerdades: '15. 2 Verdades, 1 Mentira',
     quemSouEu: '16. Quem Sou Eu?'
   };
@@ -6012,7 +6039,7 @@
         inn ? 'Explodiu na sua vez? Paga prenda!' : 'Explodiu na sua vez? Bebe!'
       ],
       cincoSegundos: [
-        'O jogador da vez tem <strong>5 segundos</strong> para citar 3 coisas do tema.',
+        'O jogador da vez tem <strong>7 segundos</strong> para citar 3 coisas do tema.',
         'Ao final, a roda vota se <strong>Conseguiu</strong> ou <strong>Falhou</strong> — a maioria vence.'
       ],
       duasVerdades: [
@@ -6064,6 +6091,7 @@
     document.getElementById('btnBack').classList.add('hidden');
     document.getElementById('btnReset').classList.add('hidden');
     document.getElementById('headerTitle').textContent = '🔥 FUZUÊ 🔥';
+    renderScoreBoard();
   }
 
   let fzCatalogScrollY = 0;
@@ -6143,6 +6171,7 @@
     document.getElementById('btnReset').classList.remove('hidden');
     const hb2 = document.getElementById('btnHelp'); if (hb2) hb2.classList.remove('hidden');
     fzMarks = {}; // marcações pendentes não vazam entre jogos
+    renderScoreBoard();
     resetCurrentGame();
   }
 
@@ -8418,10 +8447,10 @@
   }
 
   // =========================================================================
-  // GAME 14: 5 SEGUNDOS (Votação da roda: Conseguiu vs Bebeu/Falhou)
+  // GAME 14: 7 SEGUNDOS (Votação da roda: Conseguiu vs Bebeu/Falhou)
   // =========================================================================
   let fiveState = {
-    idx: 0, playerName: '', prompt: '', phase: 'ready', remain: 5.0,
+    idx: 0, playerName: '', prompt: '', phase: 'ready', remain: 7.0,
     votes: {}, resultStatus: null
   };
 
@@ -8433,7 +8462,7 @@
       playerName: plist[0].name,
       prompt: fzPick(DATA.cinco[gameVibe], 'cinco'),
       phase: 'ready',
-      remain: 5.0,
+      remain: 7.0,
       votes: {},
       resultStatus: null,
       roundId: Date.now() + '-' + Math.random()
@@ -8445,7 +8474,7 @@
   function startCinco() {
     clearActiveHandlers();
     fiveState.phase = 'running';
-    fiveState.remain = 5.0;
+    fiveState.remain = 7.0;
     fiveState.votes = {};
     fiveState.resultStatus = null;
     renderCinco();
@@ -8523,7 +8552,7 @@
     fiveState.prompt = fzPick(DATA.cinco[gameVibe], 'cinco');
     fiveState.phase = 'ready';
     fzMaybeEvent();
-    fiveState.remain = 5.0;
+    fiveState.remain = 7.0;
     fiveState.votes = {};
     fiveState.resultStatus = null;
     fiveState.roundId = Date.now() + '-' + Math.random();
@@ -8545,12 +8574,12 @@
     if (st.phase === 'ready') {
       stage.innerHTML = `
         <div class="prompt-card">
-          <span class="prompt-tag">⏱️ JOGO DOS 5 SEGUNDOS • VEZ DE</span>
+          <span class="prompt-tag">⏱️ JOGO DOS 7 SEGUNDOS • VEZ DE</span>
           <div class="highlight-player" style="font-size:1.4rem; margin-bottom:12px;">${escapeHtml(st.playerName)}</div>
           <div class="prompt-text">🤫 O tema só aparece quando o tempo começar!</div>
           <div class="prompt-sub">Prepare-se, ${escapeHtml(st.playerName)}…</div>
         </div>
-        ${isHost ? `<div class="controls"><button class="btn btn-primary" onclick="startCinco()">⏱️ Revelar tema e iniciar 5s</button></div>` : ''}
+        ${isHost ? `<div class="controls"><button class="btn btn-primary" onclick="startCinco()">⏱️ Revelar tema e iniciar 7s</button></div>` : ''}
       `;
     } else if (st.phase === 'running') {
       stage.innerHTML = `
@@ -9242,6 +9271,7 @@
       : 'Aguardando o ADM escolher a próxima brincadeira.';
     renderPlayers();
     renderGamesGrid();
+    renderScoreBoard();
   }
 
   function fzBuildSnapshot() {
@@ -9269,6 +9299,8 @@
       gameVibe,
       vibeEpoch: fzVibeEpoch,
       currentGame,
+      fzScore,
+      fzCurrentEvent,
       inLobby: !document.getElementById('screenOnlineLobby').classList.contains('hidden'),
       gameState: currentGame ? gameStates[currentGame] : null
     };
@@ -9453,6 +9485,11 @@
     if (Array.isArray(msg.players)) {
       players = msg.players;
     }
+    if (msg.fzScore && typeof msg.fzScore === 'object') {
+      fzScore = msg.fzScore;
+      renderScoreBoard();
+    }
+    if (msg.fzCurrentEvent) fzApplySyncedEvent(msg.fzCurrentEvent);
     if (msg.onlineStatus) {
       fzOnlineStatus = msg.onlineStatus;
     }
@@ -9489,6 +9526,7 @@
     document.getElementById('btnBack').classList.add('hidden');
     document.getElementById('btnReset').classList.add('hidden');
     document.getElementById('headerTitle').textContent = getDisplayGameTitle(currentGame) || '🔥 FUZUÊ 🔥';
+    renderScoreBoard();
 
     const gs = msg.gameState;
     if (!gs) return;
