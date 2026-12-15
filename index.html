@@ -5223,11 +5223,11 @@
     ['🔥 RODADA DUPLA', 'A próxima consequência vale em DOBRO (2 doses)!', 'A próxima prenda vale em DOBRO!', 'info'],
     ['🍻 TODOS JUNTOS', 'Todo mundo bebe um gole agora!', 'Todo mundo paga uma prenda leve agora!', 'todos'],
     ['🔄 TROCA DE LUGAR', 'Todo mundo troca de lugar com quem está à esquerda!', 'Todo mundo troca de lugar com quem está à esquerda!', 'info'],
-    ['🛡️ IMUNIDADE', 'Quem está na vez ganhou imunidade na próxima rodada: se perder, não bebe!', 'Quem está na vez ganhou imunidade na próxima prenda!', 'info'],
+    ['🛡️ IMUNIDADE', 'Imunidade da roda: a próxima consequência, de quem for, NÃO entra no placar!', 'Imunidade da roda: a próxima prenda, de quem for, NÃO entra no placar!', 'info'],
     ['👑 REI/RAINHA DA RODA', 'Quem está na vez escolhe alguém para beber junto na próxima consequência!', 'Quem está na vez escolhe alguém para pagar a próxima prenda junto!', 'info'],
     ['🎭 MÍMICA RELÂMPAGO', 'Alguém da roda faz uma mímica em 10 segundos; quem errar o palpite, bebe!', 'Alguém da roda faz uma mímica em 10 segundos; quem errar o palpite, paga prenda!', 'marcar'],
-    ['🪞 ESPELHO / REBOTE', 'Quem beber na próxima rodada escolhe outra pessoa para beber junto (rebote)!', 'Quem pagar prenda na próxima rodada escolhe outra pessoa para pagar junto (rebote)!', 'info'],
-    ['↩️ CARTA REVERSA', 'A consequência da próxima rodada inverte: quem ganharia, bebe; quem beberia, escapa!', 'A consequência da próxima rodada inverte: quem ganharia paga prenda; quem pagaria, escapa!', 'info'],
+    ['🪞 ESPELHO / REBOTE', 'Na próxima consequência, o app sorteia outra pessoa da roda para beber junto (rebote)!', 'Na próxima prenda, o app sorteia outra pessoa da roda para pagar junto (rebote)!', 'info'],
+    ['↩️ CARTA REVERSA', 'A próxima consequência inverte: quem beberia escapa e o resto da roda entra no placar!', 'A próxima prenda inverte: quem pagaria escapa e o resto da roda entra no placar!', 'info'],
     ['⚡ DESAFIO RELÂMPAGO', 'Desafio de 15 segundos para a roda: quem não cumprir, bebe!', 'Desafio de 15 segundos para a roda: quem não cumprir, paga prenda!', 'marcar'],
     ['🗳️ VOTAÇÃO EXPRESSA', 'Votação rápida: quem é o(a) mais provável de aprontar hoje? O mais votado bebe!', 'Votação rápida: quem é o(a) mais provável de aprontar hoje? O mais votado paga prenda!', 'marcar'],
     ['🎲 SORTE OU AZAR', 'Quem está na vez escolhe: cara ou coroa. Errou, bebe dobrado; acertou, escolhe quem bebe!', 'Quem está na vez escolhe: cara ou coroa. Errou, prenda dobrada; acertou, escolhe quem paga!', 'marcar'],
@@ -5307,11 +5307,18 @@
   let fzVoteEndsAt = null; // espelho para contagem regressiva em todos os aparelhos
   let fzVoteTimeout = null;
   let fzVoteTickInt = null;
+  // Cancela o fechamento automático pendente (troca de jogo/carta/home).
+  // Sem isso o timer disparava no jogo abandonado e sobrescrevia a tela do ADM.
+  function fzClearVoteTimer() {
+    clearTimeout(fzVoteTimeout); fzVoteTimeout = null;
+    clearInterval(fzVoteTickInt); fzVoteTickInt = null;
+    fzVoteCtx = null; fzVoteEndsAt = null;
+  }
   function fzToggleVoteTimer() {
     if (fzMode === 'online' && !fzIsHost) { fzToast('Só o ADM liga/desliga o timer de votação.'); return; }
     fzVoteTimerOn = !fzVoteTimerOn;
     fzStoreSet('fuzue_votetimer20_v1', fzVoteTimerOn);
-    if (!fzVoteTimerOn) { fzVoteCtx = null; fzVoteEndsAt = null; clearTimeout(fzVoteTimeout); fzVoteTimeout = null; }
+    if (!fzVoteTimerOn) fzClearVoteTimer();
     fzToast(fzVoteTimerOn ? '⏱️ Timer de votação de 20s LIGADO!' : 'Timer de votação desligado.');
     renderScoreBoard();
     fzRerenderCurrent();
@@ -5351,17 +5358,22 @@
     let html = missing.length
       ? `<br><span class="fz-wait-names">⏳ Falta votar: ${escapeHtml(missing.join(', '))}</span>`
       : '<br><span class="fz-wait-names">✅ Todo mundo votou!</span>';
+    if (fzIsHost && !missing.length && fzVoteCtx && fzVoteCtx.key === key) fzClearVoteTimer();
     if (fzIsHost && fzVoteTimerOn && closeFnName && missing.length) {
       if (!fzVoteCtx || fzVoteCtx.key !== key) {
-        fzVoteCtx = { key, endsAt: Date.now() + 20000, closeFn: closeFnName };
+        fzVoteCtx = { key, game: currentGame, endsAt: Date.now() + 20000, closeFn: closeFnName };
         fzVoteEndsAt = fzVoteCtx.endsAt;
         clearTimeout(fzVoteTimeout);
-        const myKey = key;
+        const myKey = key, myGame = currentGame;
         fzVoteTimeout = setTimeout(() => {
-          if (fzVoteCtx && fzVoteCtx.key === myKey && typeof window[closeFnName] === 'function') {
-            fzVoteCtx = null; fzVoteEndsAt = null;
+          // Guarda dupla: só fecha se ainda for o mesmo jogo e a mesma rodada
+          // de quando o timer foi armado (a chave já carrega o roundId).
+          if (fzVoteCtx && fzVoteCtx.key === myKey && currentGame === myGame && typeof window[closeFnName] === 'function') {
+            fzClearVoteTimer();
             fzToast('⏱️ Tempo de votação esgotado!');
             window[closeFnName]();
+          } else if (fzVoteCtx && fzVoteCtx.key === myKey) {
+            fzClearVoteTimer(); // jogo/rodada mudou: descarta sem fechar nada
           }
         }, 20000);
         queueMicrotask(() => { if (fzMode === 'online' && fzIsHost) fzSyncAll(); });
@@ -5385,11 +5397,41 @@
   }
 
   // --- Noite Relâmpago: fila de 10 cartas de jogos diferentes, sem voltar ao menu ---
+  // Só jogos RÁPIDOS: fora os de coleta longa (Roleta, Paranóia), os de
+  // dedução/espera (Impostor, Quem Sou Eu, 2 Verdades) e a Batata (arena).
+  // Ficam: Eu Nunca, Mais Provável, Verdade ou Desafio, Assuma, Quem Bebe,
+  // Mestre Mandou, Rei do Copo, Você Prefere, Bomba e 7 Segundos.
+  const FZ_RELAMPAGO_EXCLUDE = ['roletaPerguntas', 'paranoia', 'impostor', 'batataQuente', 'quemSouEu', 'duasVerdades'];
   let fzRelampago = null; // {active, queue:[gameIds], idx}
+  // Ao avançar de carta, registra marcações pendentes do jogo atual com a
+  // MESMA chave de dedupe que o próprio jogo usaria (nunca conta dobrado).
+  function fzFlushPendingMarks() {
+    const dedupeByKey = {
+      euNunca: () => 'eununca-local-' + (euNuncaState.roundId || ''),
+      roleta: () => 'roleta-' + (roletaState.currentItem && roletaState.currentItem.id ? roletaState.currentItem.id : 'sem-item'),
+      assumaLocal: () => 'assuma-local-' + assumaState.roundNum + '-' + assumaState.currentPlayerName,
+      batata: () => 'batata-' + (batataState.roundId || ''),
+      quemBebe: () => 'quembebe-' + (quemBebeState.roundId || ''),
+      mestre: () => 'mestre-' + mestreState.roundNum + '-' + mestreState.masterName,
+      rei: () => 'rei-carta-' + reiState.roundId + '-' + (reiState.cardSeq || 0),
+      vpLocal: () => 'vp-local-' + vpState.roundId,
+      duasVerdades: () => 'dv-local-' + (dvState.roundId || dvState.idx),
+      evento: () => 'evento-' + fzEventCount + '-' + Date.now()
+    };
+    let total = 0;
+    Object.keys(fzMarks).forEach(key => {
+      const m = fzMarks[key];
+      if (!m || m.scored || !m.selected || !m.selected.length) return;
+      const dedupe = dedupeByKey[key] ? dedupeByKey[key]() : 'relampago-' + currentGame + '-' + key;
+      total += fzMarkConfirm(key, 1, dedupe);
+    });
+    if (total) fzToast('✅ ' + total + ' marcação(ões) pendente(s) registrada(s) no placar!');
+    return total;
+  }
   function fzStartRelampago() {
     if (fzMode === 'online' && !fzIsHost) { fzToast('Só o ADM começa a Noite Relâmpago.'); return; }
     if (players.length === 0) { fzToast('Cadastre os jogadores primeiro!'); return; }
-    const filtered = GAMES_CATALOG.filter(g => gameVibe === 'malicious' || g.innocentOk);
+    const filtered = GAMES_CATALOG.filter(g => (gameVibe === 'malicious' || g.innocentOk) && !FZ_RELAMPAGO_EXCLUDE.includes(g.id));
     const queue = shuffle([...filtered]).slice(0, Math.min(10, filtered.length)).map(g => g.id);
     fzRelampago = { active: true, queue, idx: 0 };
     fzToast('⚡ Noite Relâmpago: ' + queue.length + ' cartas, sem voltar ao menu!');
@@ -5400,6 +5442,8 @@
   function fzRelampagoNext() {
     if (!fzRelampago || !fzRelampago.active) return;
     if (fzMode === 'online' && !fzIsHost) return;
+    fzFlushPendingMarks(); // placar não subconta quem perdeu na carta que sai
+    fzClearVoteTimer();    // votação armada não fecha na próxima carta
     fzRelampago.idx++;
     if (fzRelampago.idx >= fzRelampago.queue.length) {
       fzRelampago = null;
@@ -5415,6 +5459,8 @@
   }
   function fzRelampagoEnd() {
     if (fzMode === 'online' && !fzIsHost) return;
+    fzFlushPendingMarks();
+    fzClearVoteTimer();
     fzRelampago = null;
     fzRenderTopBars();
     fzToast('⚡ Noite Relâmpago encerrada.');
@@ -5455,6 +5501,7 @@
   let fiveTimer = null;
 
   function clearActiveHandlers() {
+    fzClearVoteTimer(); // trocar de jogo/carta/rodada cancela fechamento pendente
     fzClearGuestTimers();
     if (hotPotatoCleanup) {
       hotPotatoCleanup();
@@ -6291,7 +6338,7 @@
         '<strong>Local:</strong> todos encostam <strong>1 dedo na tela</strong> do mesmo aparelho.',
         '<strong>Online:</strong> cada um coloca o dedo <strong>no próprio celular</strong> e todos veem onde cada dedo está, com o nome em cima da batata 🥔.',
         'O fogo pula de dedo em dedo e explode em tempo aleatório — quem estiver com o fogo ' + (inn ? 'paga prenda' : 'bebe') + '!',
-        'Quem tirar o dedo durante a queimada fica <strong>fora</strong> e não volta; se todos tirarem, perde quem tirou por último.'
+        'Quem tirar o dedo durante a queimada fica <strong>fora</strong> e não volta; se todos tirarem, perde quem tirou por último. A lista de participantes fecha quando a batata trava: quem encostar depois só assiste na rodada.'
       ],
       quemBebe: [
         'Cada um recebe um apelido dentro do tema sorteado.',
@@ -7313,14 +7360,67 @@
   // queimada fica FORA e não volta na rodada; se todos tirarem, perde quem
   // tirou por último (na hora). Na explosão, perde quem estiver com o fogo.
   // =========================================================================
-  let batataState = { phase: 'waiting', fingerCount: 0, endsAt: null, roundId: '', lastLosers: [], fingers: {}, hotName: '', loserName: '' };
+  let batataState = { phase: 'waiting', fingerCount: 0, endsAt: null, roundId: '', lastLosers: [], fingers: {}, participants: [], hotName: '', loserName: '' };
   let fzBatataLastLosers = [];
-  let fzBatataTimers = { arm: null, boom: null, hop: null };
+  let fzBatataTimers = { arm: null, boom: null, hop: null, sweep: null };
+  // Heartbeat do dedo: quem está com o dedo na tela reenvia a posição a cada
+  // 700ms; sem sinal por 2,5s (desconectou/fechou o app) o dedo vira "fora".
+  const FZ_BATATA_FINGER_TIMEOUT_MS = 2500;
   let fzBatataSyncThrottle = 0;
   let fzBatataLeftSeq = 0; // ordem exata de quem tirou o dedo (ms pode empatar)
   function fzBatataClearTimers() {
-    clearTimeout(fzBatataTimers.arm); clearTimeout(fzBatataTimers.boom); clearInterval(fzBatataTimers.hop);
-    fzBatataTimers = { arm: null, boom: null, hop: null };
+    clearTimeout(fzBatataTimers.arm); clearTimeout(fzBatataTimers.boom);
+    clearInterval(fzBatataTimers.hop); clearInterval(fzBatataTimers.sweep);
+    fzBatataTimers = { arm: null, boom: null, hop: null, sweep: null };
+  }
+  // Participantes da rodada = quem estava com o dedo quando a batata travou
+  // (fim do "arming", início da queimada). Quem encosta depois só assiste.
+  function fzBatataParticipants() {
+    const parts = batataState.participants || [];
+    return parts.length ? parts : fzBatataDownNames();
+  }
+  function fzBatataParticipantDownNames() {
+    const parts = fzBatataParticipants();
+    return fzBatataDownNames().filter(n => parts.includes(n));
+  }
+  // ADM: dedo sem heartbeat (ou conexão caída) vira "fora" — não fica
+  // "down" fantasma podendo perder offline nem travar a rodada.
+  function fzBatataSweepStaleFingers() {
+    if (fzMode !== 'online' || !fzIsHost) return;
+    if (batataState.phase !== 'arming' && batataState.phase !== 'burning') return;
+    const now = Date.now();
+    let changed = false;
+    Object.entries(batataState.fingers || {}).forEach(([name, f]) => {
+      if (!f.down) return;
+      const offline = fzOnlineStatus[name.toLowerCase()] === false;
+      const stale = f.lastAt && (now - f.lastAt > FZ_BATATA_FINGER_TIMEOUT_MS);
+      if (offline || stale) {
+        f.down = false;
+        f.out = batataState.phase === 'burning' ? true : f.out;
+        f.leftAt = now;
+        f.leftSeq = ++fzBatataLeftSeq;
+        changed = true;
+      }
+    });
+    if (!changed) return;
+    const downNames = fzBatataParticipantDownNames();
+    if (batataState.phase === 'arming' && fzBatataDownNames().length < 2) {
+      batataState.phase = 'waiting'; batataState.endsAt = null;
+      clearTimeout(fzBatataTimers.arm); fzBatataTimers.arm = null;
+      fzBatataSyncNow();
+    } else if (batataState.phase === 'burning' && downNames.length === 0) {
+      const parts = fzBatataParticipants();
+      const entries = Object.entries(batataState.fingers).filter(([n, f]) => f.leftAt && parts.includes(n));
+      entries.sort((a, b) => (b[1].leftSeq || 0) - (a[1].leftSeq || 0));
+      if (entries.length) fzBatataExplode(entries[0][0]);
+    } else {
+      fzBatataSyncNow();
+    }
+    if (currentGame === 'batataQuente') fzBatataOnlineUpdate(batataState);
+  }
+  function fzBatataStartSweep() {
+    clearInterval(fzBatataTimers.sweep);
+    fzBatataTimers.sweep = setInterval(fzBatataSweepStaleFingers, 300);
   }
   function fzBatataDownNames() {
     return Object.keys(batataState.fingers || {}).filter(n => batataState.fingers[n].down);
@@ -7342,13 +7442,16 @@
     const prev = batataState.fingers[name];
     if (batataState.phase === 'finished') return;
     if (batataState.phase === 'burning' && prev && prev.out) return; // tirou o dedo: não volta
+    // Lista fechada: quem não estava com o dedo quando travou só assiste.
+    if (batataState.phase === 'burning' && down && !fzBatataParticipants().includes(name)) return;
     batataState.fingers[name] = {
       x: Math.min(1, Math.max(0, Number(x) || 0)),
       y: Math.min(1, Math.max(0, Number(y) || 0)),
       down: !!down,
       out: batataState.phase === 'burning' && !down ? true : !!(prev && prev.out),
       leftAt: !down ? Date.now() : (prev ? prev.leftAt : null),
-      leftSeq: !down ? ++fzBatataLeftSeq : (prev ? prev.leftSeq : 0)
+      leftSeq: !down ? ++fzBatataLeftSeq : (prev ? prev.leftSeq : 0),
+      lastAt: Date.now() // heartbeat do dedo (ver sweep)
     };
     const downNames = fzBatataDownNames();
     if (batataState.phase === 'waiting' && downNames.length >= 2) {
@@ -7356,15 +7459,17 @@
       batataState.endsAt = Date.now() + 1500;
       clearTimeout(fzBatataTimers.arm);
       fzBatataTimers.arm = setTimeout(fzBatataStartBurning, 1500);
+      fzBatataStartSweep();
       fzBatataSyncNow();
     } else if (batataState.phase === 'arming' && downNames.length < 2) {
       batataState.phase = 'waiting';
       batataState.endsAt = null;
       clearTimeout(fzBatataTimers.arm); fzBatataTimers.arm = null;
       fzBatataSyncNow();
-    } else if (batataState.phase === 'burning' && downNames.length === 0) {
+    } else if (batataState.phase === 'burning' && fzBatataParticipantDownNames().length === 0) {
       // Todo mundo tirou o dedo: perde quem tirou por último, na hora
-      const entries = Object.entries(batataState.fingers).filter(([, f]) => f.leftAt);
+      const parts = fzBatataParticipants();
+      const entries = Object.entries(batataState.fingers).filter(([n, f]) => f.leftAt && parts.includes(n));
       entries.sort((a, b) => (b[1].leftSeq || 0) - (a[1].leftSeq || 0));
       fzBatataExplode(entries.length ? entries[0][0] : name);
     } else {
@@ -7382,10 +7487,12 @@
       return;
     }
     batataState.phase = 'burning';
+    batataState.participants = fzBatataDownNames(); // lista FECHADA a partir daqui
+    fzBatataStartSweep();
     const burnMs = 2500 + Math.random() * 2500; // explosão aleatória: 2,5s a 5s
     batataState.endsAt = Date.now() + burnMs;
     const hop = () => {
-      const down = fzBatataDownNames();
+      const down = fzBatataParticipantDownNames();
       if (!down.length) return;
       batataState.hotName = pickRandom(down);
       fzBatataSyncNow();
@@ -7396,7 +7503,7 @@
     fzBatataTimers.hop = setInterval(hop, 300); // fogo pula ~3x/s, sincronizado
     clearTimeout(fzBatataTimers.boom);
     fzBatataTimers.boom = setTimeout(() => {
-      const down = fzBatataDownNames();
+      const down = fzBatataParticipantDownNames();
       const loser = down.includes(batataState.hotName) ? batataState.hotName
         : (down.length ? pickRandom(down) : batataState.loserName);
       fzBatataExplode(loser);
@@ -7451,6 +7558,7 @@
     const arena = document.getElementById('touchArena');
     let lastSent = 0;
     let myDown = false;
+    let lastClientX = 0, lastClientY = 0, heartbeatInt = null;
     const sendFinger = (clientX, clientY, down, force) => {
       const now = Date.now();
       if (!force && now - lastSent < 100) return; // throttle ~10/s no movimento
@@ -7464,13 +7572,18 @@
     const onDown = e => {
       e.preventDefault();
       myDown = true;
+      lastClientX = e.clientX; lastClientY = e.clientY;
       try { arena.setPointerCapture(e.pointerId); } catch (err) {}
       sendFinger(e.clientX, e.clientY, true, true);
+      // Heartbeat: prova pro ADM que o dedo continua na tela (700ms)
+      clearInterval(heartbeatInt);
+      heartbeatInt = setInterval(() => { if (myDown) sendFinger(lastClientX, lastClientY, true, true); }, 700);
     };
-    const onMove = e => { if (myDown) { e.preventDefault(); sendFinger(e.clientX, e.clientY, true, false); } };
+    const onMove = e => { if (myDown) { e.preventDefault(); lastClientX = e.clientX; lastClientY = e.clientY; sendFinger(e.clientX, e.clientY, true, false); } };
     const onUp = e => {
       if (!myDown) return;
       myDown = false;
+      clearInterval(heartbeatInt); heartbeatInt = null;
       sendFinger(e.clientX, e.clientY, false, true);
     };
     arena.addEventListener('pointerdown', onDown);
@@ -7478,6 +7591,7 @@
     arena.addEventListener('pointerup', onUp);
     arena.addEventListener('pointercancel', onUp);
     hotPotatoCleanup = () => {
+      clearInterval(heartbeatInt); heartbeatInt = null;
       arena.removeEventListener('pointerdown', onDown);
       arena.removeEventListener('pointermove', onMove);
       arena.removeEventListener('pointerup', onUp);
@@ -7515,9 +7629,13 @@
       if (st.phase === 'waiting') {
         statusEl.innerHTML = `<h3>🥔 Coloquem o dedo na tela!</h3><p>Cada um no <strong>próprio celular</strong> — todos veem onde cada dedo está.</p><p><strong>👆 Dedos: ${downNames.length}/${getActivePlayers().length}</strong> (mínimo 2 para começar)</p>`;
       } else if (st.phase === 'arming') {
-        statusEl.innerHTML = `<h3>✋ Segurem firme…</h3><p><strong>👆 Dedos: ${downNames.length}</strong></p>`;
+        statusEl.innerHTML = `<h3>✋ Segurem firme…</h3><p><strong>👆 Dedos: ${downNames.length}</strong> — quem não encostar até travar só assiste!</p>`;
       } else if (st.phase === 'burning') {
-        statusEl.innerHTML = `<h3>🔥 BATATA QUENTE!</h3><p>Não tire o dedo: quem tirar fica <strong>fora</strong> e não volta. Se todos tirarem, perde quem tirou por último!</p>`;
+        const parts = st.participants || [];
+        const spectator = fzMe && parts.length && !parts.includes(fzMe);
+        statusEl.innerHTML = spectator
+          ? `<h3>👀 Você só assiste nesta rodada</h3><p>A lista fechou quando a batata travou. Na próxima, encoste o dedo antes!</p>`
+          : `<h3>🔥 BATATA QUENTE!</h3><p>Não tire o dedo: quem tirar fica <strong>fora</strong> e não volta. Se todos tirarem, perde quem tirou por último!</p>`;
       } else if (st.phase === 'finished') {
         statusEl.innerHTML = st.loserName
           ? `<h3>💥 EXPLODIU!</h3><p><strong>${escapeHtml(st.loserName)}</strong> ficou com o fogo e ${inn ? 'paga prenda' : 'bebe'}! 🍺<br><small>Já entrou no placar.</small></p>`
@@ -7548,7 +7666,7 @@
 
     const altPlayers = getActivePlayers();
     fzMarkReset('batata');
-    batataState = { phase: 'waiting', fingerCount: 0, endsAt: null, roundId: Date.now() + '-' + Math.random(), lastLosers: fzBatataLastLosers, fingers: {}, hotName: '', loserName: '' };
+    batataState = { phase: 'waiting', fingerCount: 0, endsAt: null, roundId: Date.now() + '-' + Math.random(), lastLosers: fzBatataLastLosers, fingers: {}, participants: [], hotName: '', loserName: '' };
     stage.innerHTML = `
       <div id="touchArena" class="touch-arena">
         <div id="touchTimerBadge" class="touch-timer-badge hidden">3.0s</div>
@@ -10035,12 +10153,12 @@
   function fzApplyGuestAction(action, payload, sender) {
     if (!fzIsHost || !sender) return;
 
-    if (action === 'euNuncaAnswer' && currentGame === 'euNunca') {
+    if (action === 'euNuncaAnswer' && currentGame === 'euNunca' && !euNuncaState.revealed) {
       euNuncaState.responses[sender] = payload.choice;
       checkEuNuncaAutoReveal();
       renderEuNunca();
       fzSyncAll();
-    } else if (action === 'maisProvavelVote' && currentGame === 'maisProvavel') {
+    } else if (action === 'maisProvavelVote' && currentGame === 'maisProvavel' && !maisProvavelState.revealed) {
       maisProvavelState.votes[sender] = payload.targetName;
       if (Object.keys(maisProvavelState.votes).length >= getActivePlayers().length && !maisProvavelState.revealed) {
         maisProvavelState.revealed = true;
@@ -10059,7 +10177,7 @@
       checkRoletaOnlineReady();
       renderRoleta();
       fzSyncAll();
-    } else if (action === 'assumaVote' && currentGame === 'confissao') {
+    } else if (action === 'assumaVote' && currentGame === 'confissao' && !assumaState.voteClosed && !assumaState.revealedAnswer) {
       assumaState.votes[sender] = payload.guess;
       renderAssuma();
       fzSyncAll();
@@ -10121,7 +10239,7 @@
         renderParanoia();
         fzSyncAll();
       }
-    } else if (action === 'impostorVote' && currentGame === 'impostor') {
+    } else if (action === 'impostorVote' && currentGame === 'impostor' && impState.phase === 'vote') {
       impState.votes[sender] = payload.suspectName;
       if (Object.keys(impState.votes).length >= getActivePlayers().length && impState.phase !== 'result') {
         impState.phase = 'result';
@@ -10129,7 +10247,7 @@
       }
       renderImpostor();
       fzSyncAll();
-    } else if (action === 'prefereVote' && currentGame === 'vocePrefere') {
+    } else if (action === 'prefereVote' && currentGame === 'vocePrefere' && vpState.phase === 'vote') {
       vpState.votes[sender] = payload.side;
       if (Object.keys(vpState.votes).length >= getActivePlayers().length && vpState.phase !== 'result') {
         vpState.phase = 'result';
@@ -10152,7 +10270,8 @@
         renderDuasVerdades();
         fzSyncAll();
       }
-    } else if (action === 'dvVote' && currentGame === 'duasVerdades') {
+    } else if (action === 'dvVote' && currentGame === 'duasVerdades' && dvState.phase === 'vote'
+        && normalizeName(sender) !== normalizeName(dvState.playerName)) {
       dvState.votes[sender] = payload.n;
       renderDuasVerdades();
       fzSyncAll();
