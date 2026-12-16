@@ -1157,8 +1157,6 @@
   #fzTopBars{position:sticky;top:0;z-index:55;display:flex;flex-direction:column;gap:6px;padding:6px 12px 0}
   #fzTopBars:empty{display:none}
   .fz-mod-banner{background:linear-gradient(90deg,rgba(255,158,0,.28),rgba(255,46,99,.28));border:2px solid var(--accent);border-radius:14px;padding:10px 14px;font-weight:900;text-align:center;line-height:1.35}
-  .fz-relampago-bar{background:rgba(255,255,255,.07);border:1px solid var(--border);border-radius:14px;padding:8px 12px;font-weight:800;display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-  .fz-relampago-bar .btn{padding:8px 14px}
   .batata-puck{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;pointer-events:none;z-index:5;transition:left .08s linear,top .08s linear}
   .batata-puck .bp-name{background:rgba(0,0,0,.72);color:#fff;font-weight:900;font-size:.8rem;padding:2px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.45);white-space:nowrap}
   .batata-puck .bp-potato{font-size:2.6rem;line-height:1.05;filter:drop-shadow(0 4px 10px rgba(0,0,0,.6))}
@@ -1346,7 +1344,6 @@
     <div id="fzScoreBox" class="fz-score-box"></div>
     <div class="controls" style="margin-bottom:6px">
       <button type="button" class="btn btn-accent" onclick="fzOpenRandomGame()">🎲 Jogo aleatório</button>
-      <button type="button" class="btn btn-primary" onclick="fzStartRelampago()">⚡ Noite Relâmpago (10 cartas)</button>
     </div>
 
     <div id="gamesGrid" class="games-grid"></div>
@@ -1354,7 +1351,6 @@
 
   <!-- GAME STAGE -->
   <section id="screenGame" class="stage hidden"></section>
-  <div id="fzScoreGameBox" class="fz-score-box hidden"></div>
 </main>
 
 <footer class="app-footer">Feito por Magal</footer>
@@ -4966,12 +4962,6 @@
     if (!wrap) return;
     let html = '';
     if (fzModifier) html += `<div class="fz-mod-banner">${escapeHtml(fzModifierLabel(fzModifier.type))}</div>`;
-    if (typeof fzRelampago !== 'undefined' && fzRelampago && fzRelampago.active) {
-      const canManage = fzMode !== 'online' || fzIsHost;
-      html += `<div class="fz-relampago-bar"><span>⚡ Noite Relâmpago • Carta ${Math.min(fzRelampago.idx + 1, fzRelampago.queue.length)}/${fzRelampago.queue.length}</span>` +
-        (canManage ? `<span><button type="button" class="btn btn-primary" onclick="fzRelampagoNext()">${fzRelampago.idx + 1 >= fzRelampago.queue.length ? '🏁 Encerrar' : 'Próxima carta →'}</button> <button type="button" class="btn btn-secondary" onclick="fzRelampagoEnd()">Sair</button></span>` : '<span>Aguardando o ADM avançar…</span>') +
-        `</div>`;
-    }
     wrap.innerHTML = html;
   }
   function fzAddScore(names, points, dedupeKey) {
@@ -5028,13 +5018,8 @@
         sorted.map((n, i) => `<div class="fz-score-row"><span>${i + 1}. ${escapeHtml(n)}</span><span>${inn ? '🎲' : '🍺'} ${fzScoreTotal(n)}</span></div>`).join('') +
         (canManage ? `<div class="btn-row" style="margin-top:10px"><button type="button" class="btn btn-accent" onclick="fzShowChampion()">👑 Campeão do fuzuê</button><button type="button" class="btn btn-secondary" onclick="fzResetScore()">Zerar placar</button><button type="button" class="btn btn-secondary" onclick="fzToggleVoteTimer()">⏱️ Timer de votação 20s: ${fzVoteTimerOn ? 'LIGADO' : 'desligado'}</button></div>` : '');
     }
-    ['fzScoreBox', 'fzScoreGameBox'].forEach(id => {
-      const box = document.getElementById(id);
-      if (box) box.innerHTML = html;
-    });
-    const gameBox = document.getElementById('fzScoreGameBox');
-    const stage = document.getElementById('screenGame');
-    if (gameBox && stage) gameBox.classList.toggle('hidden', stage.classList.contains('hidden'));
+    const box = document.getElementById('fzScoreBox'); // placar só na tela inicial
+    if (box) box.innerHTML = html;
   }
   function fzResetScore() { fzScore = {}; fzScoredKeys.clear(); fzModifier = null; fzChampion = null; fzStoreSet('fuzue_score_v1', fzScore); fzRenderTopBars(); renderScoreBoard(); if (fzMode === 'online' && fzIsHost) fzSyncAll(); fzToast('Placar zerado!'); }
   function fzChampionHtml(c) {
@@ -5393,77 +5378,6 @@
     assumaState.voteClosed = true;
     fzToast('⏱️ Votação encerrada! ' + assumaState.currentPlayerName + ', revele a resposta!');
     renderAssuma();
-    if (fzMode === 'online' && fzIsHost) fzSyncAll();
-  }
-
-  // --- Noite Relâmpago: fila de 10 cartas de jogos diferentes, sem voltar ao menu ---
-  // Só jogos RÁPIDOS: fora os de coleta longa (Roleta, Paranóia), os de
-  // dedução/espera (Impostor, Quem Sou Eu, 2 Verdades) e a Batata (arena).
-  // Ficam: Eu Nunca, Mais Provável, Verdade ou Desafio, Assuma, Quem Bebe,
-  // Mestre Mandou, Rei do Copo, Você Prefere, Bomba e 7 Segundos.
-  const FZ_RELAMPAGO_EXCLUDE = ['roletaPerguntas', 'paranoia', 'impostor', 'batataQuente', 'quemSouEu', 'duasVerdades'];
-  let fzRelampago = null; // {active, queue:[gameIds], idx}
-  // Ao avançar de carta, registra marcações pendentes do jogo atual com a
-  // MESMA chave de dedupe que o próprio jogo usaria (nunca conta dobrado).
-  function fzFlushPendingMarks() {
-    const dedupeByKey = {
-      euNunca: () => 'eununca-local-' + (euNuncaState.roundId || ''),
-      roleta: () => 'roleta-' + (roletaState.currentItem && roletaState.currentItem.id ? roletaState.currentItem.id : 'sem-item'),
-      assumaLocal: () => 'assuma-local-' + assumaState.roundNum + '-' + assumaState.currentPlayerName,
-      batata: () => 'batata-' + (batataState.roundId || ''),
-      quemBebe: () => 'quembebe-' + (quemBebeState.roundId || ''),
-      mestre: () => 'mestre-' + mestreState.roundNum + '-' + mestreState.masterName,
-      rei: () => 'rei-carta-' + reiState.roundId + '-' + (reiState.cardSeq || 0),
-      vpLocal: () => 'vp-local-' + vpState.roundId,
-      duasVerdades: () => 'dv-local-' + (dvState.roundId || dvState.idx),
-      evento: () => 'evento-' + fzEventCount + '-' + Date.now()
-    };
-    let total = 0;
-    Object.keys(fzMarks).forEach(key => {
-      const m = fzMarks[key];
-      if (!m || m.scored || !m.selected || !m.selected.length) return;
-      const dedupe = dedupeByKey[key] ? dedupeByKey[key]() : 'relampago-' + currentGame + '-' + key;
-      total += fzMarkConfirm(key, 1, dedupe);
-    });
-    if (total) fzToast('✅ ' + total + ' marcação(ões) pendente(s) registrada(s) no placar!');
-    return total;
-  }
-  function fzStartRelampago() {
-    if (fzMode === 'online' && !fzIsHost) { fzToast('Só o ADM começa a Noite Relâmpago.'); return; }
-    if (players.length === 0) { fzToast('Cadastre os jogadores primeiro!'); return; }
-    const filtered = GAMES_CATALOG.filter(g => (gameVibe === 'malicious' || g.innocentOk) && !FZ_RELAMPAGO_EXCLUDE.includes(g.id));
-    const queue = shuffle([...filtered]).slice(0, Math.min(10, filtered.length)).map(g => g.id);
-    fzRelampago = { active: true, queue, idx: 0 };
-    fzToast('⚡ Noite Relâmpago: ' + queue.length + ' cartas, sem voltar ao menu!');
-    fzRenderTopBars();
-    launchGame(queue[0]); // direto, sem modal de regras entre as cartas
-    if (fzMode === 'online' && fzIsHost) fzSyncAll();
-  }
-  function fzRelampagoNext() {
-    if (!fzRelampago || !fzRelampago.active) return;
-    if (fzMode === 'online' && !fzIsHost) return;
-    fzFlushPendingMarks(); // placar não subconta quem perdeu na carta que sai
-    fzClearVoteTimer();    // votação armada não fecha na próxima carta
-    fzRelampago.idx++;
-    if (fzRelampago.idx >= fzRelampago.queue.length) {
-      fzRelampago = null;
-      fzRenderTopBars();
-      fzToast('🏁 Noite Relâmpago encerrada! Confiram o placar 👑');
-      goHome();
-      fzShowChampion();
-      return;
-    }
-    fzRenderTopBars();
-    launchGame(fzRelampago.queue[fzRelampago.idx]);
-    if (fzMode === 'online' && fzIsHost) fzSyncAll();
-  }
-  function fzRelampagoEnd() {
-    if (fzMode === 'online' && !fzIsHost) return;
-    fzFlushPendingMarks();
-    fzClearVoteTimer();
-    fzRelampago = null;
-    fzRenderTopBars();
-    fzToast('⚡ Noite Relâmpago encerrada.');
     if (fzMode === 'online' && fzIsHost) fzSyncAll();
   }
 
@@ -10120,7 +10034,6 @@
       fzModifier,
       fzChampion: (fzChampion && fzChampion.ts && Date.now() - fzChampion.ts < 60000) ? fzChampion : null,
       fzVoteTimer: { on: fzVoteTimerOn, endsAt: fzVoteEndsAt },
-      fzRelampago,
       fzCurrentEvent: (fzCurrentEvent && fzCurrentEvent.ts && Date.now() - fzCurrentEvent.ts < 60000) ? fzCurrentEvent : null,
       inLobby: !document.getElementById('screenOnlineLobby').classList.contains('hidden'),
       gameState: currentGame ? gameStates[currentGame] : null
@@ -10329,7 +10242,6 @@
     if ('fzModifier' in msg) { fzModifier = msg.fzModifier || null; }
     if (msg.fzChampion) fzApplySyncedChampion(msg.fzChampion);
     if (msg.fzVoteTimer) { fzVoteTimerOn = !!msg.fzVoteTimer.on; fzVoteEndsAt = msg.fzVoteTimer.endsAt || null; }
-    if ('fzRelampago' in msg) { fzRelampago = msg.fzRelampago || null; }
     fzRenderTopBars();
     if (msg.onlineStatus) {
       fzOnlineStatus = msg.onlineStatus;
